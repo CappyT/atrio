@@ -64,3 +64,19 @@ All run with the system identity (UID 1000).
 - Present: Punktfunk, Dolphin, melonDS, Azahar, ARMSX2, Obtainium, Syncthing, WG Tunnel, the keyboard.
 - Absent: ES-DE, RetroArch, PPSSPP, Flycast, Settings, Files, Gallery.
 - The Lawnicons pack (Apache-2.0) has RetroArch, PPSSPP, Dolphin, melonDS, Azahar, ARMSX2 and generic system icons. It has no icon for ES-DE, Flycast or Punktfunk.
+
+## Read paths
+
+Measured on 2026-12-17 from the app process of Atrio (debug build, UID of the app), with `app/src/androidTest/kotlin/sh/cappyt/atrio/device/ReadPathMeasureTest.kt`. The test logs each result with the tag `AtrioReadPath`. Every value has a direct read, so the Hub sends no Root Helper command for a reading.
+
+| Value | Path | Result | How measured |
+|---|---|---|---|
+| `fan_mode` | `Settings.System.getInt` and `getString` | Returns `4`, the same as `settings get system fan_mode`. No exception | `settingsReads` |
+| `performance_mode` | `Settings.System.getInt` and `getString` | Returns `1`, the same as `settings get system performance_mode` | `settingsReads` |
+| `temp_abxy_layout_mode` | `Settings.System.getInt` and `getString` | Returns `1`, the same as `settings get system temp_abxy_layout_mode` | `settingsReads` |
+| `fan_mode` change event | `ContentObserver` on `Settings.System.getUriFor("fan_mode")` | Fires with `content://settings/system/fan_mode` 0.17 s after the test logged READY and the script ran `adb shell settings put system fan_mode 5`. The script then set the key back to 4 | `observerFiresOnChange`, run with `-e observerChange 1` inside `tools/with-device` |
+| `/sys/class/thermal/thermal_zone*/type` | `File.readText()` | 95 of 95 zones readable | `thermalReads` |
+| `/sys/class/thermal/thermal_zone*/temp` | `File.readText()` | 67 of 95 zones readable. The other 28 throw `IOException: Invalid argument` (EINVAL), as `cat` does from the shell. All 18 zones whose type contains `cpu` are readable (`adb shell`: 18 of 18) | `thermalReads` and a `for` loop over adb |
+
+- The observer is measured on `fan_mode` only. `performance_mode` and `temp_abxy_layout_mode` use the same provider and the same call, and are not changed for the measurement.
+- A temperature file holds thousandths of a degree, for example `36600`.
