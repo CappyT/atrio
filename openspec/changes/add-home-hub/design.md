@@ -268,7 +268,7 @@ Accent and Plate:
 - The shared components are: plate, focus ring, legend, readings row, page layout with a side menu, option row, switch, list panel, message. Pages use them and add no size of their own.
 - The option row takes an optional icon in front of its label.
 - A switch that is off has an Ink raised track and a Paper knob at the left. A message has the look of the readings bar of the Overlay.
-- `design` holds the line glyphs of the mock, and a battery glyph with a bolt for the charging state.
+- `design` holds the line glyphs of the mock, and a battery glyph with a bolt for the charging state. It also holds the glyphs that the pages need and the mock does not have: a speaker, an eye with a line, a circle with an "i", two arrows, and a gear with teeth.
 - A text style cannot make a line lower than the font. Pages draw the clock and the titles with the `Label` component, which sets the line box.
 - Motion: a focus change animates the size, the colours and the ring of a plate, and the highlight of a row, over 120 ms with an ease-out curve. A held direction moves 8 times per second, so each change ends before the next. A page change fades over 150 ms. The dock and the grid scroll with an animation to keep the focus in view. The section "Motion" of `docs/design/README.md` has each value.
 - `design` gives the motion helpers that pages use: `PageFade` for a page change, `KeepInView` for a row or a grid, and `dockFocusMargin` for the space of a plate in the dock.
@@ -367,7 +367,10 @@ Home screen, as in `docs/design/screens/1-home.png`:
 - The secondary action (Y) is the Device button. Until phase 2 it starts `com.rp.settings/com.ro.settings.activity.MainSettingsActivity`.
 - Options (X) opens a list panel over the dock, in the style of the session card of `docs/design/screens/5-overlay.png`: the name of the app, then rows of 44 dp with an icon. Rows for an app: move, remove from the home screen, hide, app info, settings of Atrio. For the Library plate the panel has one row: settings of Atrio.
 - In the panel, up and down move, confirm runs the row, and back closes the panel. "Remove from the home screen" returns the app to the Library. "App info" opens the app details page of the system.
-- Move mode: left and right move the plate, confirm keeps the new place, back restores the old place.
+- Move mode: left and right move the plate, confirm keeps the new place, back restores the old place. The plate slides to its new place with the focus timing.
+- While the panel is open or move mode is on, the name and its line fade out, and the other actions do nothing. A tap outside the panel closes it.
+- The panel rows have these glyphs: two arrows for move, a cross for remove, an eye with a line for hide, a circle with an "i" for app info, a gear for the settings of Atrio.
+- The "Opened on" form shows day, month and year. Its Italian text is "Ultima apertura:" with the date.
 - Legend: Open, Options, Device, Library. With the panel open: Select, Close. In move mode: Move (with the key text "D-pad"), Keep, Cancel.
 
 Library page, as in `docs/design/screens/2-library.png`:
