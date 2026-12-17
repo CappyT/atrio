@@ -1,0 +1,144 @@
+package sh.cappyt.atrio
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import sh.cappyt.atrio.input.Action
+import sh.cappyt.atrio.input.Outcome
+
+class ActionRoutingTest {
+    private class Rig {
+        val pages = PageStack()
+        val reported = mutableListOf<Outcome>()
+        val logged = mutableListOf<Triple<Action, Page, Outcome>>()
+        val router = ActionRouter(pages, { reported += it }, { a, p, o -> logged += Triple(a, p, o) })
+    }
+
+    private fun Rig.at(page: Page) {
+        pages.reset()
+        if (page != Page.Home) pages.push(page)
+    }
+
+    @Test
+    fun defaultOfEachActionForEachPage() {
+        val expected = mapOf(
+            Action.Back to mapOf(Page.Home to Fallback.Nothing, Page.Library to Fallback.Pop, Page.Settings to Fallback.Pop),
+            Action.Home to mapOf(Page.Home to Fallback.Reset, Page.Library to Fallback.Reset, Page.Settings to Fallback.Reset),
+            Action.Settings to mapOf(Page.Home to Fallback.OpenSettings, Page.Library to Fallback.OpenSettings, Page.Settings to Fallback.Nothing),
+            Action.Library to mapOf(Page.Home to Fallback.OpenLibrary, Page.Library to Fallback.Nothing, Page.Settings to Fallback.Nothing),
+        )
+        for (action in Action.entries) {
+            for (page in Page.entries) {
+                assertEquals(expected[action]?.get(page) ?: Fallback.Nothing, fallbackFor(action, page), "$action on $page")
+            }
+        }
+    }
+
+    @Test
+    fun feedbackOfEachOutcome() {
+        assertNull(feedbackFor(Outcome.NotHandled))
+        assertNull(feedbackFor(Outcome.Silent))
+        assertEquals(FeedbackCall.FocusMove, feedbackFor(Outcome.Moved))
+        assertEquals(FeedbackCall.Confirm, feedbackFor(Outcome.Confirmed))
+        assertEquals(FeedbackCall.Back, feedbackFor(Outcome.Closed))
+        assertEquals(FeedbackCall.PageOpen, feedbackFor(Outcome.Opened))
+        assertEquals(Outcome.entries.size, 6)
+    }
+
+    @Test
+    fun libraryOpensFromHomeThenBackReturns() {
+        val rig = Rig()
+        assertEquals(Outcome.Opened, rig.router.act(Action.Library))
+        assertEquals(Page.Library, rig.pages.top)
+        assertEquals(Outcome.Closed, rig.router.act(Action.Back))
+        assertEquals(Page.Home, rig.pages.top)
+        assertEquals(Outcome.NotHandled, rig.router.act(Action.Back))
+        assertEquals(Page.Home, rig.pages.top)
+        assertEquals(listOf(Outcome.Opened, Outcome.Closed, Outcome.NotHandled), rig.reported)
+    }
+
+    @Test
+    fun homeResetsTheStackWithNoFeedback() {
+        val rig = Rig()
+        rig.at(Page.Library)
+        rig.pages.push(Page.Settings)
+        assertEquals(Outcome.Silent, rig.router.act(Action.Home))
+        assertEquals(Page.Home, rig.pages.top)
+        assertEquals(false, rig.pages.pop())
+        assertNull(feedbackFor(rig.reported.last()))
+    }
+
+    @Test
+    fun settingsOpensOnceAndLibraryOnlyFromHome() {
+        val rig = Rig()
+        assertEquals(Outcome.Opened, rig.router.act(Action.Settings))
+        assertEquals(Outcome.NotHandled, rig.router.act(Action.Settings))
+        assertEquals(Outcome.NotHandled, rig.router.act(Action.Library))
+        assertEquals(Page.Settings, rig.pages.top)
+    }
+
+    @Test
+    fun anOtherActionDoesNothingByDefault() {
+        val rig = Rig()
+        for (action in listOf(Action.Confirm, Action.Options, Action.Secondary, Action.MoveLeft)) {
+            assertEquals(Outcome.NotHandled, rig.router.act(action))
+        }
+        assertEquals(Page.Home, rig.pages.top)
+    }
+
+    @Test
+    fun theHandlerOfThePageInFrontAnswersFirst() {
+        val rig = Rig()
+        rig.at(Page.Library)
+        rig.router.register(rig.pages.topId) { if (it == Action.Back) Outcome.Silent else Outcome.Moved }
+        assertEquals(Outcome.Silent, rig.router.act(Action.Back))
+        assertEquals(Page.Library, rig.pages.top)
+        assertEquals(Outcome.Moved, rig.router.act(Action.MoveDown))
+    }
+
+    @Test
+    fun aHandlerThatDoesNotHandleLeavesTheDefault() {
+        val rig = Rig()
+        rig.at(Page.Settings)
+        rig.router.register(rig.pages.topId) { Outcome.NotHandled }
+        assertEquals(Outcome.Closed, rig.router.act(Action.Back))
+        assertEquals(Page.Home, rig.pages.top)
+    }
+
+    @Test
+    fun aHandlerOfAPageUnderTheTopIsNotUsed() {
+        val rig = Rig()
+        rig.router.register(rig.pages.topId) { Outcome.Confirmed }
+        rig.at(Page.Library)
+        assertEquals(Outcome.NotHandled, rig.router.act(Action.Confirm))
+    }
+
+    @Test
+    fun unregisterRemovesOnlyItsOwnHandler() {
+        val rig = Rig()
+        val id = rig.pages.topId
+        val first = rig.router.register(id) { Outcome.Confirmed }
+        val second = rig.router.register(id) { Outcome.Moved }
+        first()
+        assertEquals(Outcome.Moved, rig.router.act(Action.Confirm))
+        second()
+        assertEquals(Outcome.NotHandled, rig.router.act(Action.Confirm))
+    }
+
+    @Test
+    fun eachActionIsLoggedWithItsPageAndOutcome() {
+        val rig = Rig()
+        rig.router.act(Action.Library)
+        assertEquals(listOf(Triple(Action.Library, Page.Home, Outcome.Opened)), rig.logged)
+        assertTrue(rig.reported.single() == Outcome.Opened)
+    }
+
+    @Test
+    fun readingsRunOnlyWhenResumedOnHomeOrLibrary() {
+        assertEquals(true, readingsActive(true, Page.Home))
+        assertEquals(true, readingsActive(true, Page.Library))
+        assertEquals(false, readingsActive(true, Page.Settings))
+        for (page in Page.entries) assertEquals(false, readingsActive(false, page))
+    }
+}

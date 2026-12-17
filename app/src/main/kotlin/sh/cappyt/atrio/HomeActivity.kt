@@ -2,40 +2,77 @@ package sh.cappyt.atrio
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import java.time.LocalDateTime
+import kotlinx.coroutines.launch
+import sh.cappyt.atrio.backdrop.BACKDROP_WALLPAPER
+import sh.cappyt.atrio.backdrop.FullVeil
+import sh.cappyt.atrio.backdrop.HomeVeil
+import sh.cappyt.atrio.backdrop.Landscape
+import sh.cappyt.atrio.backdrop.paletteAt
+import sh.cappyt.atrio.design.ComponentColors
+import sh.cappyt.atrio.design.LocalComponentColors
+import sh.cappyt.atrio.design.Message
+import sh.cappyt.atrio.design.PageFade
+import sh.cappyt.atrio.design.Sizes
 import sh.cappyt.atrio.home.HomeScreen
+import sh.cappyt.atrio.input.Action
+import sh.cappyt.atrio.input.KeyMap
 import sh.cappyt.atrio.library.LibraryPage
 import sh.cappyt.atrio.settings.SettingsPage
+import sh.cappyt.atrio.setup.SetupResult
+
+private val MessageBottom = 12.dp
+private val MessageMaxWidth = 380.dp
 
 class HomeActivity : ComponentActivity() {
     private val pages = PageStack()
     private val wallClock = { LocalDateTime.now() }
+    private val keyPresses = KeyPresses()
     private lateinit var hub: Hub
+    private lateinit var stick: StickDriver
+    private val roleDialog = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        hub = Hub(pages, wallClock)
+        hub = Hub(this, pages, wallClock)
+        stick = StickDriver(lifecycleScope, SystemClock::uptimeMillis, hub::act)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        // No Backdrop mode exists yet: always show the system wallpaper.
-        window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
         }
         handle(intent)
+        lifecycleScope.launch { hub.backdrop.showsWallpaper.collect { showWallpaper(it) } }
         setContent { Content(hub) }
+        lifecycleScope.launch { setUpHome() }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -44,23 +81,70 @@ class HomeActivity : ComponentActivity() {
         handle(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        hub.resume()
+    }
+
+    override fun onPause() {
+        stick.stop()
+        hub.pause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        hub.close()
+        super.onDestroy()
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         DebugOptions.logKey(event)
-        return super.dispatchKeyEvent(event)
+        val action = KeyMap.actionFor(event.keyCode, hub.controllerStyle.value) ?: return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN && keyPresses.shouldRun(action, event.repeatCount, event.eventTime)) {
+            hub.act(action)
+        }
+        return true
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        val joystick = event.source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
+        if (!joystick || event.action != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(event)
+        stick.update(event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y))
+        // The hat axes are the D-pad: the platform turns them into D-pad keys, which the key map handles.
+        val hat = event.getAxisValue(MotionEvent.AXIS_HAT_X) != 0f || event.getAxisValue(MotionEvent.AXIS_HAT_Y) != 0f
+        return if (hat) super.dispatchGenericMotionEvent(event) else true
     }
 
     private fun handle(intent: Intent) {
         if (intent.hasCategory(Intent.CATEGORY_HOME)) pages.reset()
         hub.clock = DebugOptions.clock(intent) ?: wallClock
+        hub.applyDebugSetting(intent)
         DebugOptions.startPage(intent)?.takeIf { it != Page.Home }?.let(pages::push)
     }
+
+    private fun showWallpaper(show: Boolean) {
+        if (show) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+        }
+    }
+
+    private suspend fun setUpHome() {
+        val result = hub.setup.runAtStart()
+        if (result is SetupResult.NeedsDialog) {
+            hub.say(getString(result.message))
+            roleDialog.launch(result.dialog)
+        }
+    }
 }
+
+private data class PageKey(val id: Int, val page: Page)
 
 @Composable
 private fun Content(hub: Hub) {
     val holder = rememberSaveableStateHolder()
-    BackHandler { hub.pages.pop() }
-    val page = hub.pages.top
+    BackHandler { hub.act(Action.Back) }
     val known = remember { mutableSetOf<Int>() }
     val live = hub.pages.ids.toSet()
     SideEffect {
@@ -68,11 +152,37 @@ private fun Content(hub: Hub) {
         known.clear()
         known.addAll(live)
     }
-    holder.SaveableStateProvider(hub.pages.topId) {
-        when (page) {
-            Page.Home -> HomeScreen(hub)
-            Page.Library -> LibraryPage(hub)
-            Page.Settings -> SettingsPage(hub)
+    val onWallpaper by hub.backdrop.showsWallpaper
+        .collectAsStateWithLifecycle(hub.store.state.value.backdrop == BACKDROP_WALLPAPER)
+    val colors by hub.backdrop.colors.collectAsStateWithLifecycle(ComponentColors())
+    val veilInput by hub.backdrop.veilInput.collectAsStateWithLifecycle(if (onWallpaper) Color.White else null)
+    val message by hub.message.text.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalComponentColors provides colors) {
+        Box(Modifier.fillMaxSize()) {
+            if (!onWallpaper) {
+                val palette by hub.palettes.collectAsStateWithLifecycle(paletteAt(hub.clock().toLocalTime()))
+                Landscape(palette)
+            }
+            PageFade(hub.pages.top == Page.Home) { home -> if (home) HomeVeil(veilInput) else FullVeil() }
+            PageFade(PageKey(hub.pages.topId, hub.pages.top)) { key ->
+                CompositionLocalProvider(LocalPageId provides key.id) {
+                    holder.SaveableStateProvider(key.id) {
+                        when (key.page) {
+                            Page.Home -> HomeScreen(hub)
+                            Page.Library -> LibraryPage(hub)
+                            Page.Settings -> SettingsPage(hub)
+                        }
+                    }
+                }
+            }
+            message?.let {
+                Message(
+                    it,
+                    Modifier.align(Alignment.BottomStart)
+                        .padding(start = Sizes.ScreenSide, bottom = MessageBottom)
+                        .widthIn(max = MessageMaxWidth),
+                )
+            }
         }
     }
 }

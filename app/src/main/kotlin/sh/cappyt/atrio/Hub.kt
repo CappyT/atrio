@@ -1,5 +1,223 @@
 package sh.cappyt.atrio
 
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.stringResource
 import java.time.LocalDateTime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import sh.cappyt.atrio.apps.Apps
+import sh.cappyt.atrio.backdrop.BackdropState
+import sh.cappyt.atrio.backdrop.landscapeColors
+import sh.cappyt.atrio.backdrop.landscapePalettes
+import sh.cappyt.atrio.backdrop.wallpaperColors
+import sh.cappyt.atrio.design.Glyphs
+import sh.cappyt.atrio.design.LegendEntry
+import sh.cappyt.atrio.design.Reading
+import sh.cappyt.atrio.design.alphaMaskPainter
+import sh.cappyt.atrio.device.DeviceReadings
+import sh.cappyt.atrio.device.DeviceState
+import sh.cappyt.atrio.device.ModeValue
+import sh.cappyt.atrio.device.VendorKeys
+import sh.cappyt.atrio.device.VendorSettings
+import sh.cappyt.atrio.feedback.Feedback
+import sh.cappyt.atrio.icons.DeviceIconSources
+import sh.cappyt.atrio.icons.IconResolver
+import sh.cappyt.atrio.icons.MASK_SIZE
+import sh.cappyt.atrio.icons.OwnerImages
+import sh.cappyt.atrio.input.Action
+import sh.cappyt.atrio.input.ControllerStyle
+import sh.cappyt.atrio.input.KeyMap
+import sh.cappyt.atrio.input.Outcome
+import sh.cappyt.atrio.root.RootShell
+import sh.cappyt.atrio.setup.homeSetup
+import sh.cappyt.atrio.store.HubStore
 
-class Hub(val pages: PageStack, var clock: () -> LocalDateTime)
+/** The id of the stack entry whose page is composing. The activity provides it, and [Hub.ActionHandler] reads it. */
+internal val LocalPageId = compositionLocalOf { -1 }
+
+/**
+ * The shared objects of the app and the wiring between them. The activity builds it in `onCreate` and closes it in
+ * `onDestroy`. A page reaches every shared object through it.
+ */
+class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : AutoCloseable {
+    private val appContext = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val clockFlow = MutableStateFlow(clock)
+    private val resumed = MutableStateFlow(false)
+    private val vendor = VendorSettings(appContext.contentResolver)
+
+    var clock: () -> LocalDateTime = clock
+        set(value) {
+            field = value
+            clockFlow.value = value
+        }
+
+    val store = HubStore.open(appContext)
+    val apps = Apps(appContext, store)
+    val root = RootShell()
+    val setup = homeSetup(appContext, store, root)
+    val ownerImages = OwnerImages(appContext.resources, appContext.filesDir, ::iconsChanged)
+    val icons = IconResolver(DeviceIconSources(appContext, ownerImages))
+
+    private val deviceReadings = DeviceReadings(appContext, vendor, scope)
+
+    /** The device readings. They run only while the activity is resumed and a page that shows them is in front. */
+    val readings: StateFlow<DeviceState> = deviceReadings.state
+
+    /** The value of `temp_abxy_layout_mode`. It follows the setting while the activity is resumed. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val controllerStyle: StateFlow<Int> = resumed
+        .flatMapLatest { if (it) vendor.observeInt(VendorKeys.ControllerStyle) else emptyFlow() }
+        .filterNotNull()
+        .stateIn(scope, SharingStarted.Eagerly, vendor.readInt(VendorKeys.ControllerStyle) ?: ControllerStyle.RETRO)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal val palettes = clockFlow.flatMapLatest { landscapePalettes(it) }
+
+    internal val backdrop = BackdropState(store.backdrop, wallpaperColors(appContext), landscapeColors(palettes))
+
+    internal val message = MessageTimer(scope)
+
+    private val feedback = Feedback(appContext, store.sounds, store.haptics)
+    private val router = ActionRouter(pages, ::report, DebugOptions::logAction)
+
+    private var iconPack by mutableStateOf(store.state.value.iconPack)
+    private var iconEpoch by mutableIntStateOf(0)
+
+    init {
+        scope.launch {
+            combine(resumed, snapshotFlow { pages.top }, ::readingsActive)
+                .distinctUntilChanged()
+                .collect { if (it) deviceReadings.start() else deviceReadings.stop() }
+        }
+        scope.launch { store.iconPack.collect { iconPack = it } }
+    }
+
+    internal fun resume() {
+        resumed.value = true
+    }
+
+    internal fun pause() {
+        resumed.value = false
+    }
+
+    /** Runs [action] as a key press does, and plays the feedback of its outcome. A tap on a legend entry calls it. */
+    fun act(action: Action) {
+        router.act(action)
+    }
+
+    /** Plays the feedback of an outcome that came from a touch. */
+    fun report(outcome: Outcome) {
+        when (feedbackFor(outcome)) {
+            FeedbackCall.FocusMove -> feedback.focusMove()
+            FeedbackCall.Confirm -> feedback.confirm()
+            FeedbackCall.Back -> feedback.back()
+            FeedbackCall.PageOpen -> feedback.pageOpen()
+            null -> Unit
+        }
+    }
+
+    /** Shows [text] at the bottom left for 4 s. It replaces the message on the screen. */
+    fun say(text: String) = message.say(text)
+
+    /** The page in front registers its handler of actions. It answers each action before the default does. */
+    @Composable
+    fun ActionHandler(handler: (Action) -> Outcome) {
+        val id = LocalPageId.current
+        val latest = rememberUpdatedState(handler)
+        DisposableEffect(id) {
+            val unregister = router.register(id) { latest.value(it) }
+            onDispose(unregister)
+        }
+    }
+
+    /**
+     * The painter of the icon of [component], or null while the first one loads. A new icon loads off the main thread
+     * and the last painter stays until it is ready. It loads again when the icon pack or an owner image changes.
+     */
+    @Composable
+    fun appIcon(component: String): Painter? {
+        val pack = iconPack
+        val epoch = iconEpoch
+        var painter by remember(component) { mutableStateOf<Painter?>(null) }
+        LaunchedEffect(component, pack, epoch) {
+            painter = withContext(Dispatchers.Default) {
+                icons.resolve(component, pack)?.let { alphaMaskPainter(it.mask, MASK_SIZE, MASK_SIZE) }
+            }
+        }
+        return painter
+    }
+
+    /** The entries of the readings row. A reading that the Hub cannot read has no entry. */
+    @Composable
+    fun readingsRow(): List<Reading> {
+        val state by readings.collectAsState()
+        val temperature = rememberVectorPainter(Glyphs.Temp)
+        val fan = rememberVectorPainter(Glyphs.Fan)
+        val performance = rememberVectorPainter(Glyphs.Bolt)
+        val battery = rememberVectorPainter(Glyphs.Battery)
+        val charging = rememberVectorPainter(Glyphs.BatteryCharging)
+        return buildList {
+            state.cpuTemperature?.let { add(Reading(temperature, stringResource(R.string.hub_temperature, wholeDegrees(it)))) }
+            state.fanMode?.let { add(Reading(fan, modeText(it, fanModeText(it)))) }
+            state.performanceMode?.let { add(Reading(performance, modeText(it, performanceModeText(it)))) }
+            state.battery?.let {
+                add(Reading(if (it.charging) charging else battery, stringResource(R.string.hub_battery, it.level)))
+            }
+        }
+    }
+
+    /** A legend entry that shows the letter printed on the button of [action] for the controller style now in use. */
+    @Composable
+    fun legendEntry(action: Action, text: String): LegendEntry {
+        val style by controllerStyle.collectAsState()
+        return LegendEntry(KeyMap.labelFor(action, style).orEmpty(), text) { act(action) }
+    }
+
+    /** The debug option `atrio.set`. */
+    internal fun applyDebugSetting(intent: Intent) = store.update { DebugOptions.setting(intent, it) }
+
+    override fun close() {
+        deviceReadings.stop()
+        scope.cancel()
+        feedback.close()
+        apps.close()
+    }
+
+    private fun iconsChanged() {
+        icons.invalidate()
+        iconEpoch++
+    }
+}
+
+@Composable
+private fun modeText(mode: ModeValue, res: Int?): String = res?.let { stringResource(it) } ?: mode.value.toString()

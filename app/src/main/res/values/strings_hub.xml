@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_temperature">%1$d°</string>
+    <string name="hub_battery">%1$d%%</string>
+    <string name="hub_fan_off">Off</string>
+    <string name="hub_fan_quiet">Quiet</string>
+    <string name="hub_fan_smart">Smart</string>
+    <string name="hub_fan_sport">Sport</string>
+    <string name="hub_fan_custom">Custom</string>
+    <string name="hub_performance_standard">Standard</string>
+    <string name="hub_performance_performance">Performance</string>
+    <string name="hub_performance_high">Maximum</string>
+</resources>
