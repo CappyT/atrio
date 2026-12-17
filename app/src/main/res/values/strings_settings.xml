@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_backdrop">Backdrop</string>
+    <string name="settings_section_icons">Icons</string>
+    <string name="settings_section_feedback">Sound and haptics</string>
+    <string name="settings_section_hidden">Hidden Apps</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_backdrop_landscape">Built-in landscape</string>
+    <string name="settings_backdrop_wallpaper">System wallpaper</string>
+    <string name="settings_backdrop_in_use">In use</string>
+    <string name="settings_icon_pack">Icon pack</string>
+    <string name="settings_icon_pack_none">None</string>
+    <string name="settings_source_owner">Your image</string>
+    <string name="settings_source_app">App icon</string>
+    <string name="settings_source_pack">Icon pack</string>
+    <string name="settings_source_silhouette">Silhouette</string>
+    <string name="settings_sounds">Interface sounds</string>
+    <string name="settings_haptics">Haptics</string>
+    <string name="settings_hidden_none">No app is hidden</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_root_helper" translatable="false">Root Helper</string>
+    <string name="settings_root_available">Available</string>
+    <string name="settings_root_not_available">Not available</string>
+    <string name="settings_home_app">Home app</string>
+    <string name="settings_home_atrio" translatable="false">Atrio</string>
+    <string name="settings_home_other">Another app</string>
+    <string name="settings_font">Font</string>
+    <string name="settings_font_value" translatable="false">Bricolage Grotesque, SIL Open Font License 1.1</string>
+    <string name="settings_legend_open">Open</string>
+    <string name="settings_legend_change">Change</string>
+    <string name="settings_legend_remove_image">Remove image</string>
+    <string name="settings_legend_back">Back</string>
+</resources>

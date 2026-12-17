@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_section_backdrop">Sfondo</string>
+    <string name="settings_section_icons">Icone</string>
+    <string name="settings_section_feedback">Suoni e vibrazione</string>
+    <string name="settings_section_hidden">App nascoste</string>
+    <string name="settings_section_about">Informazioni</string>
+    <string name="settings_backdrop_landscape">Paesaggio integrato</string>
+    <string name="settings_backdrop_wallpaper">Sfondo di sistema</string>
+    <string name="settings_backdrop_in_use">In uso</string>
+    <string name="settings_icon_pack">Pacchetto di icone</string>
+    <string name="settings_icon_pack_none">Nessuno</string>
+    <string name="settings_source_owner">Tua immagine</string>
+    <string name="settings_source_app">Icona dell\'app</string>
+    <string name="settings_source_pack">Pacchetto di icone</string>
+    <string name="settings_source_silhouette">Sagoma</string>
+    <string name="settings_sounds">Suoni dell\'interfaccia</string>
+    <string name="settings_haptics">Vibrazione</string>
+    <string name="settings_hidden_none">Nessuna app nascosta</string>
+    <string name="settings_version">Versione</string>
+    <string name="settings_root_available">Disponibile</string>
+    <string name="settings_root_not_available">Non disponibile</string>
+    <string name="settings_home_app">App home</string>
+    <string name="settings_home_other">Un\'altra app</string>
+    <string name="settings_font">Carattere</string>
+    <string name="settings_legend_open">Apri</string>
+    <string name="settings_legend_change">Modifica</string>
+    <string name="settings_legend_remove_image">Rimuovi immagine</string>
+    <string name="settings_legend_back">Indietro</string>
+</resources>
