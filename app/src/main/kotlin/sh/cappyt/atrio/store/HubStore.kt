@@ -1,0 +1,79 @@
+package sh.cappyt.atrio.store
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+class HubStore(private val prefs: SharedPreferences) {
+    private val lock = Any()
+    private val current = MutableStateFlow(read(prefs))
+
+    val state: StateFlow<HubState> = current
+    val pinned: Flow<List<String>> = field { it.pinned }
+    val hidden: Flow<Set<String>> = field { it.hidden }
+    val backdrop: Flow<String> = field { it.backdrop }
+    val iconPack: Flow<String> = field { it.iconPack }
+    val sounds: Flow<Boolean> = field { it.sounds }
+    val haptics: Flow<Boolean> = field { it.haptics }
+    val opened: Flow<Map<String, Long>> = field { it.opened }
+    val setupDone: Flow<Boolean> = field { it.setupDone }
+
+    fun update(transform: (HubState) -> HubState) {
+        synchronized(lock) {
+            val next = transform(current.value)
+            if (next == current.value) return
+            write(prefs, next)
+            current.value = next
+        }
+    }
+
+    private fun <T> field(select: (HubState) -> T): Flow<T> = current.map(select).distinctUntilChanged()
+
+    companion object {
+        fun open(context: Context): HubStore =
+            HubStore(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))
+
+        private const val FILE = "hub"
+        private const val PINNED = "pinned"
+        private const val HIDDEN = "hidden"
+        private const val BACKDROP = "backdrop"
+        private const val ICON_PACK = "icon_pack"
+        private const val SOUNDS = "sounds"
+        private const val HAPTICS = "haptics"
+        private const val SETUP_DONE = "setup_done"
+        private const val OPENED = "opened:"
+
+        private fun read(prefs: SharedPreferences): HubState {
+            val defaults = HubState()
+            return HubState(
+                pinned = prefs.getString(PINNED, "").orEmpty().lines().filter { it.isNotEmpty() },
+                hidden = prefs.getStringSet(HIDDEN, null).orEmpty().toSet(),
+                backdrop = prefs.getString(BACKDROP, defaults.backdrop) ?: defaults.backdrop,
+                iconPack = prefs.getString(ICON_PACK, defaults.iconPack) ?: defaults.iconPack,
+                sounds = prefs.getBoolean(SOUNDS, defaults.sounds),
+                haptics = prefs.getBoolean(HAPTICS, defaults.haptics),
+                opened = prefs.all.entries
+                    .filter { it.key.startsWith(OPENED) && it.value is Long }
+                    .associate { it.key.removePrefix(OPENED) to it.value as Long },
+                setupDone = prefs.getBoolean(SETUP_DONE, defaults.setupDone),
+            )
+        }
+
+        private fun write(prefs: SharedPreferences, state: HubState) {
+            val editor = prefs.edit().clear()
+            editor.putString(PINNED, state.pinned.joinToString("\n"))
+            editor.putStringSet(HIDDEN, state.hidden)
+            editor.putString(BACKDROP, state.backdrop)
+            editor.putString(ICON_PACK, state.iconPack)
+            editor.putBoolean(SOUNDS, state.sounds)
+            editor.putBoolean(HAPTICS, state.haptics)
+            editor.putBoolean(SETUP_DONE, state.setupDone)
+            for ((component, at) in state.opened) editor.putLong(OPENED + component, at)
+            editor.apply()
+        }
+    }
+}
