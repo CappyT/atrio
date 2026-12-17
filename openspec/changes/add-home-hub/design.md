@@ -356,7 +356,8 @@ Rules for each page:
 - A list or a grid that is longer than its area scrolls, and keeps the item in focus in view.
 - A list or a grid that holds more than it shows has a scroll thumb at its right edge: 3 dp wide, Paper at 40 %, with round ends. Its length is the share of the items in view, and its place follows the scroll.
 - A list fades to nothing over 24 dp at an edge where more rows exist, so no row is cut with a hard line.
-- A text under a plate never passes the width of its cell: it ends with an ellipsis.
+- A text under a plate is narrower than its cell by 4 dp at each side, and ends with an ellipsis when it is longer.
+- The scroll thumb is 3 dp to the right of the list or the grid, so the focus ring of a full-width row does not cover it.
 - When the items change, the focus stays on the same item if it is still there, and moves to the nearest item if not.
 
 Home screen, as in `docs/design/screens/1-home.png`:
