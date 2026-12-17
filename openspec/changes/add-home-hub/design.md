@@ -457,7 +457,7 @@ Instrumented tests and visual checks run on the debug build. Checks of the home 
 
 Visual check: the agent starts the debug build with `atrio.time` 19:00 and the landscape, and takes a screenshot. It measures in pixels the elements that the task names (1 dp is 2.306 px, tolerance 2 px) and compares the layout with the render. The main session looks at the screenshot before it accepts the task.
 
-Frame check, on the `release` build: `dumpsys gfxinfo` over 20 focus moves, with the static system wallpaper and with the landscape. At most 5 % of the frames are janky. Over that value with the landscape, the main session opens a new Backdrop task that lowers the cloud rate or the mesh detail.
+Frame check, on the `release` build: `dumpsys gfxinfo` over 20 focus moves, with the static system wallpaper and with the landscape. At most 5 % of the frames are janky. The limit reads the line "Janky frames" of `gfxinfo`: it counts a frame that misses its frame deadline, so the screen shows it late. The line "Janky frames (legacy)" is not the limit: it counts each frame that takes more than one refresh interval (8.3 ms at 120 Hz), also when the frame reaches the screen in time. Over that value with the landscape, the main session opens a new Backdrop task that lowers the cloud rate or the mesh detail.
 
 ## Risks / Trade-offs
 
