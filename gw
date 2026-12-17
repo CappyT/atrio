@@ -42,4 +42,9 @@ fi
 
 export GRADLE_OPTS="${props[*]} ${GRADLE_OPTS:-}"
 # One Gradle build at a time across every worktree: keeps memory and cores bounded.
-exec flock "$scratch/build.lock" "${GW_GRADLE:-$root/gradlew}" "${props[@]}" "$@"
+run=(flock "$scratch/build.lock" "${GW_GRADLE:-$root/gradlew}" "${props[@]}" "$@")
+# A connected task installs and removes the app: it takes the device lock first, unless the caller holds it.
+if [[ -z "${ATRIO_DEVICE_LOCK:-}" && " $* " == *onnected* ]]; then
+  exec "$root/tools/with-device" "${run[@]}"
+fi
+exec "${run[@]}"

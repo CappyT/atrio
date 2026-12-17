@@ -9,4 +9,5 @@ if [[ -z "$scratch" ]] || ! mkdir -p "$scratch" 2>/dev/null; then
   scratch="$root/.scratch"
   mkdir -p "$scratch"
 fi
+export ATRIO_DEVICE_LOCK=1
 exec flock "$scratch/device.lock" "$@"
