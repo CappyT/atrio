@@ -199,7 +199,7 @@ The veil belongs to `backdrop`. It is Ink (`#14132B`) with an alpha that changes
 - Mock veil of the home screen, from the top: alpha 0.80 at 0 %, 0 at 30 % and at 40 %, 0.85 at 76 %, 0.95 at 100 %, linear between.
 - Full veil of the Library and settings pages: alpha 0.84 everywhere.
 - The home screen has two text bands: from the top to 96 dp, and from 210 dp to the bottom.
-- A pure function takes one Backdrop colour and returns the alpha that gives Paper text a contrast of 4.5 to 1 over it. Over white the result is about 0.65.
+- A pure function takes one Backdrop colour and returns the alpha that gives Paper text a contrast of 4.5 to 1 over it. Over white the result is 0.60.
 - Inside a text band the veil alpha is the larger of the mock alpha and the result of the function. Outside the bands the alpha returns to the mock alpha over 40 dp.
 - The input colour is the brightest palette colour under the band for the landscape. For the system wallpaper it is the brightest colour that the system reports, or white when it reports none. The Hub does not read the pixels of the wallpaper.
 

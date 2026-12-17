@@ -26,6 +26,7 @@ Facts about the owner's Retroid Pocket 6, measured over adb on 2026-12-17. Atrio
 ## Home and system UI
 
 - Home handlers: `com.android.launcher3/.uioverrides.QuickstepLauncher` (the default) and `org.es_de.frontend/.MainActivityHomeApp`. Quickstep also provides the Recents screen.
+- `cmd role` has `add-role-holder`, `remove-role-holder` and `clear-role-holders`, and no command that reads a holder. `dumpsys role` lists the holder of each role.
 - Disabled packages: `com.retroidpocket.gamelauncher`, `com.retroidpocket.setupwizard`, Gboard, Play Store and four other Google apps.
 - Quick Settings tiles of the vendor: `performancemode`, `fan`, `ledlights`, `controllerStyle`, `triggerInputMode`, `peak_refresh_rate`, `charging`, `charge_limit`.
 - `Settings.Global policy_control` is `immersive.full=com.retroidpocket.gamelauncher`.
