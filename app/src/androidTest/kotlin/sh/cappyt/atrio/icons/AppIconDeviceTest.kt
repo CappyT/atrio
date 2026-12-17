@@ -53,8 +53,8 @@ class AppIconDeviceTest {
         icon.setBounds(0, 0, 256, 256)
         icon.draw(Canvas(colour))
         val input = silhouetteInput(icon)
-        save(Bitmap.createBitmap(input, MASK_SIZE, MASK_SIZE, Bitmap.Config.ARGB_8888), "6.3-$name-input")
-        val reading = readSilhouette(input, MASK_SIZE, MASK_SIZE)
+        save(Bitmap.createBitmap(input, RULE_SIZE, RULE_SIZE, Bitmap.Config.ARGB_8888), "6.3-$name-input")
+        val reading = readSilhouette(input, RULE_SIZE, RULE_SIZE)
         val share = reading.far?.let { it * 100.0 / reading.shapeSize }
         Log.i(
             "AppIconDeviceTest",
@@ -62,7 +62,7 @@ class AppIconDeviceTest {
         )
         val mask = silhouetteMask(packageManager, component)
         assertShape(mask, "$name silhouette")
-        assertTrue("$name: the mask differs from the rule", mask!!.contentEquals(reading.mask))
+        assertTrue("$name: the mask differs from the rule", mask!!.contentEquals(glyphMask(reading.mask, RULE_SIZE, RULE_SIZE)))
         save(colour, "6.3-$name-icon")
         save(mask, "6.3-$name-mask")
     }
