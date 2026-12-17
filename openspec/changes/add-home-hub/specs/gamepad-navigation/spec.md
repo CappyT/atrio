@@ -7,7 +7,7 @@ The owner drives the Hub with the built-in gamepad. This capability defines the 
 ## ADDED Requirements
 
 ### Requirement: One element in focus
-On every screen of the Hub exactly one element SHALL have the focus, and the focus SHALL be visible as an accent ring.
+On every screen of the Hub that has an element to act on, exactly one element SHALL have the focus. The focus SHALL be visible: an accent ring on a plate and on a row, and a light highlight on a menu entry and on a panel row.
 
 #### Scenario: Screen opens
 - **WHEN** a screen of the Hub opens
@@ -47,7 +47,7 @@ Each screen SHALL show a legend that names the action of each button that works 
 - **THEN** the same physical buttons still confirm and go back, and the legend shows their printed letters
 
 ### Requirement: Touch
-Every action that a button does SHALL also be possible with a touch. A tap on an element SHALL activate it.
+Every action that a button does SHALL also be possible with a touch. A tap on an element SHALL activate it. The settings shortcut is the exception on the Library page: with touch, the settings open from the home screen.
 
 #### Scenario: Tap a plate
 - **WHEN** the owner taps a Pinned App that is not in focus

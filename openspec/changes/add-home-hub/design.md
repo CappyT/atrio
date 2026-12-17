@@ -101,6 +101,7 @@ The activity builds the `Hub` in `onCreate` and closes it in `onDestroy`. A page
 | Member of `Hub` | Use |
 |---|---|
 | `store`, `apps`, `icons`, `ownerImages`, `root`, `setup` | The shared objects of their packages |
+| `pages`, `clock` | The page stack, and the function that gives the current time |
 | `readings` | A state flow of the device readings |
 | `controllerStyle` | A state flow of the controller style value |
 | `act(action)` | Runs an action as a key press does. A tap on a legend entry calls it |
@@ -151,7 +152,7 @@ Home role:
 
 - At start the activity runs the start entry point of `setup`. When the result needs the dialog, the activity shows the message and starts the role dialog.
 
-Debug builds read the options only from a new start intent, not from the intent of a restored activity. An option with a bad value is ignored.
+Debug builds read the options only from a new start intent, not from the intent of a restored activity. An option with a bad value is ignored. A start intent with no `atrio.time` gives the real clock again.
 
 Debug builds read options from the extras of the start intent: `atrio.time` (`HH:mm`, fixes the clock), `atrio.page` (`home`, `library` or `settings`, opens that page) and `atrio.set` (`key=value`, writes a setting, or the Pinned Apps or the Hidden Apps as launch components with commas between them). Release builds ignore them. Debug builds also write a log line for each key event (tag `AtrioInput`), each sound and haptic (tag `AtrioFeedback`) and each home role step (tag `AtrioSetup`).
 
@@ -161,24 +162,27 @@ Rejected: the Navigation Compose library. The stack has three pages, and back on
 
 - `input` turns key events into actions: move in a direction, confirm, back, options, secondary action, Library, home, settings.
 - The map uses the key code only and ignores the source of the event. `input keyevent` over adb then drives the Hub in a check.
-- The package does not depend on the activity. The Overlay of phase 3 draws outside the activity and reuses it.
+- The key map, the focus helpers, the repeat limit and the stick handler are in `input` and do not depend on the activity. The key-press rule and the stick timers are in the base package, next to the activity that feeds them. The Overlay of phase 3 draws outside the activity: that phase moves the two to `input`.
 - The intended map is in the `gamepad-navigation` spec: A confirms, B is back, X is options, Y is the secondary action, R1 opens the Library, L1 returns to the home screen, Start opens the settings. The D-pad and the left stick move.
 - The map uses the Android key codes: `BUTTON_A`, `DPAD_CENTER` and `ENTER` confirm; `BUTTON_B`, `BACK` and `ESCAPE` go back; `BUTTON_X` is options; `BUTTON_Y` is the secondary action; `BUTTON_R1` opens the Library; `BUTTON_L1` returns to the home screen; `BUTTON_START` opens the settings; the four `DPAD` codes move.
+- The D-pad of the device reaches the app as hat axes, not as keys (measured, `docs/device/input.md`). The `DPAD` key codes serve a keyboard and `adb shell input keyevent`.
 - The style key is the vendor setting `temp_abxy_layout_mode`: 0 Xbox, 1 Retro, 2 None. The device has 1, and its Quick Settings tile says "Retro". The style can change which physical button sends which code.
 - In an owner session, the owner presses every button for each style, with the debug build in front and the Punktfunk key filter on, and the log of the debug build shows the codes. Until then the map is the same for each style, and `docs/device/input.md` marks each line as not measured. After the session, the map and the letters of the legend follow the style where the codes differ.
 - `device` reads and observes the style key with the read path that the readings task measures, and the activity gives each new value to the key map.
 - The activity passes each stick motion to `input` and consumes it, so the platform makes no D-pad keys from the stick. `input` treats an axis value over 0.5 as a direction, repeats it after 400 ms, and then every 125 ms while the stick is held.
 - Each page keeps its focus as state, as an index or a key. The focus stops at the end of a row or a grid and does not wrap.
 - In a grid, a move down into a missing cell of the last row goes to the last item of that row.
-- A held direction repeats with the repeat events of the platform, limited to 8 moves per second.
+- A held key repeats with the repeat events of the platform, limited to 8 moves per second. A held D-pad or stick repeats with the timing of the stick handler: the first repeat after 400 ms, then every 125 ms.
 - On a page with a side menu, up and down move in the menu, and right or confirm enters the content. In the content, up and down move between rows, confirm changes the row, and left or back returns to the menu. In the menu, back closes the page.
 
 Touch produces the same actions:
 
 - A tap on a plate or a row puts the focus on it and confirms.
+- A tap on a menu entry of a page with a side menu selects the entry and shows its content. The content is then open to a tap.
 - A long press on a plate opens the options.
 - A long press on a row of the settings puts the focus on it and does not confirm, so that a touch on a legend entry can run its other action.
 - Each entry of the legend is a button: a tap runs its action.
+- Start is a shortcut and has no legend entry. With touch, the settings of Atrio open from the home screen: from the options panel of an app, or from the Library plate.
 - A drag scrolls the dock and the grid.
 
 Rejected: the focus search of Compose. It picks the next element by geometry, so the order, the end-of-row rule and the feedback triggers are harder to control.
@@ -295,7 +299,7 @@ Accent and Plate:
 - A text style cannot make a line lower than the font. Pages draw the clock and the titles with the `Label` component, which sets the line box.
 - Motion: a focus change animates the size, the colours and the ring of a plate, and the highlight of a row, over 120 ms with an ease-out curve. A held direction moves 8 times per second, so each change ends before the next. A page change fades over 150 ms. The dock and the grid scroll with an animation to keep the focus in view. The section "Motion" of `docs/design/README.md` has each value.
 - `design` gives the motion helpers that pages use: `PageFade` for a page change, `KeepInView` for a row or a grid, and `dockFocusMargin` for the space of a plate in the dock.
-- A gallery shows each component. It is an activity of the debug build only, declared in `app/src/debug/AndroidManifest.xml`.
+- A gallery shows each component. It is an activity of the debug build only, declared in `app/src/debug/AndroidManifest.xml`. The debug build has a second activity there, `BackdropActivity`: it shows the Backdrop and the veil alone, with the extras `atrio.backdrop` (`landscape` or `wallpaper`), `atrio.veil` (`home` or `full`) and `atrio.time`, and the log tag `AtrioBackdrop`.
 
 ### Sound and haptics
 
@@ -347,7 +351,7 @@ Rejected: a new thread for each stuck call. It sends a second command to a helpe
 - Fan mode and performance mode: the Hub reads the key from `Settings.System` and observes it with a `ContentObserver`.
 - Temperature: the mean of the thermal zones whose type contains `cpu`, read from their files every 3 s. This is the rule of the vendor fan loop in `docs/device/handheld-settings.md`.
 - `device` also gives a reader and an observer for any vendor setting. The activity uses them for the controller style.
-- A value that the Hub cannot read is hidden at once, at the read that fails. The temperature is also hidden when its last read is older than 10 s. A value that comes from a receiver or an observer stays until its next event.
+- A value that the Hub cannot read is hidden at once, at the read that fails. The temperature is read every 3 s, so a value on the screen is a few seconds old. A value that comes from a receiver or an observer stays until its next event.
 - The names of the vendor values live in `device`, and phase 2 reuses them: fan mode 0 Off, 1 Quiet, 4 Smart, 5 Sport, 6 Custom; performance mode 0 Standard, 1 Performance, 2 High Performance. Each name is a stable key, and a page turns it into text. An unknown value shows as its number.
 
 Rejected: a poll of all four values every 3 s. Three of them have change events.
@@ -375,24 +379,24 @@ Rules for each page:
 - A page registers one action handler. A move returns "moved" when the focus changed and "silent" when it did not. A confirm that runs returns "confirmed". A panel or a mode that opens returns "opened", and one that closes returns "closed". An action with no effect on the page returns "not handled".
 - The legend shows the actions that work in the current state of the page. Its texts in both languages are in the string file of the page.
 - A list or a grid that is longer than its area scrolls, and keeps the item in focus in view.
-- A list or a grid that holds more than it shows has a scroll thumb at its right edge: 3 dp wide, Paper at 40 %, with round ends. Its length is the share of the items in view, and its place follows the scroll.
-- A list fades to nothing over 24 dp at an edge where more rows exist, so no row is cut with a hard line.
+- A vertical list or grid that holds more than it shows has a scroll thumb at its right side: 3 dp wide, Paper at 40 %, with round ends. Its length is the share of the items in view, and its place follows the scroll. The dock scrolls sideways and has no thumb.
+- A vertical list fades to nothing over 24 dp at an edge where more rows exist, so no row is cut with a hard line.
 - A text under a plate is narrower than its cell by 4 dp at each side, and ends with an ellipsis when it is longer.
 - The scroll thumb is 3 dp to the right of the list or the grid, so the focus ring of a full-width row does not cover it.
 - When the items change, the focus stays on the same item if it is still there, and moves to the nearest item if not.
 
 Home screen, as in `docs/design/screens/1-home.png`:
 
-- Clock and date at the top left. The clock reads the clock of the `Hub` on each time-tick broadcast of the system, and follows the 12 or 24 hour setting. The date uses the pattern weekday, day, month in the system language.
+- Clock and date at the top left. The clock reads the clock of the `Hub` on each time-tick broadcast of the system, and follows the 12 or 24 hour setting. The date uses the pattern weekday, day, month in the system language. The clock also reads again when the system time or the time zone changes. The date and the line under the app name are full Paper: the mock dims them, and dimmed text does not reach 4.5 to 1 over the day landscape.
 - Readings row at the top right, from `readingsRow()`.
 - The dock: the Pinned Apps, then the Library plate. A new home entry has the first Pinned App in focus, or the Library plate when there is none.
 - Name of the plate in focus, and one line under it. For an app, the last-opened line: "Opened today", "Opened yesterday", "Opened N days ago" up to 30 days, "Opened on" with the date after that, and "Not opened yet". For the Library plate, the counts of the Library page. With no Pinned App, the line says: "Pin an app from the Library."
 - Confirm starts the app in focus, or opens the Library from the Library plate. When the app does not start and is no longer installed, the page shows the message "This app is no longer installed". When the system refuses the start of an installed app, of the Device screen or of the app details page, the message is "This cannot be opened".
 - The secondary action (Y) is the Device button. Until phase 2 it starts `com.rp.settings/com.ro.settings.activity.MainSettingsActivity`.
-- Options (X) opens a list panel over the dock, in the style of the session card of `docs/design/screens/5-overlay.png`: the name of the app, then rows of 44 dp with an icon. Rows for an app: move, remove from the home screen, hide, app info, settings of Atrio. On the Library plate there is no panel: X opens the settings of Atrio, and the legend names it "Settings".
+- Options (X) opens a list panel over the dock, in the style of the session card of `docs/design/screens/5-overlay.png`: the name of the app, then rows of 44 dp with an icon. Rows for an app: move, remove from the home screen (the row says "Remove from Home"), hide, app info, settings of Atrio. On the Library plate there is no panel: X opens the settings of Atrio, and the legend names it "Settings".
 - In the panel, up and down move, confirm runs the row, and back closes the panel. "Remove from the home screen" returns the app to the Library. "App info" opens the app details page of the system.
 - Move mode: left and right move the plate, confirm keeps the new place, back restores the old place. The plate slides to its new place with the focus timing. A tap on another plate moves the plate to that place.
-- While the panel is open, the name and its line fade out. In move mode they stay: they name the plate that moves. In both states the other actions do nothing. A tap outside the panel closes it.
+- While the panel is open, the name and its line fade out. In move mode they stay: they name the plate that moves. In both states the other actions do nothing, except the home action: it closes the panel, or cancels the move. A tap outside the panel closes it.
 - The panel rows have these glyphs: two arrows for move, a cross for remove, an eye with a line for hide, a circle with an "i" for app info, a gear for the settings of Atrio.
 - The "Opened on" form shows day, month and year. Its Italian text is "Ultima apertura:" with the date.
 - Legend: Open, Options, Device, Library. On the Library plate: Open, Settings, Device. With the panel open: Select, Close. In move mode: Move (with the key text "D-pad"), Keep, Cancel. The Move entry is a hint and takes no tap: a tap on a plate does the move.
@@ -401,6 +405,7 @@ Library page, as in `docs/design/screens/2-library.png`:
 
 - Title, counts ("N apps, M hidden"), readings row, and a grid of six columns with the name under each plate.
 - Confirm starts the app in focus. Options (X) pins it: the app becomes the last Pinned App. The secondary action (Y) hides it.
+- When the app does not start, the Library shows the same two messages as the home screen: "This app is no longer installed" or "This cannot be opened".
 - A long press on a plate puts the focus on it and does not start the app, so that a touch on a legend entry can pin or hide it.
 - With no app in the Library, the page says: "Each app is on the home screen or hidden."
 - Legend: Open, Pin to Home, Hide, Home, Back.
@@ -432,6 +437,7 @@ Settings page, in the layout of `docs/design/screens/4-device-page.png`: the tit
 - Gradle wrapper and a version catalog. The scaffold task takes the current versions from the official documentation.
 - `gradle.properties` turns the Gradle daemon off, limits the workers to 4 and the heap to 3 GB, and runs the Kotlin compiler in the Gradle process.
 - The script `gw` is the only way to run Gradle. It sets `TMPDIR` and `java.io.tmpdir` to `.scratch/tmp`, and the Gradle user home to `.scratch/gradle-home`. `/tmp` is RAM on the workstation, and the sandbox of the agents cannot write `~/.gradle`.
+- In a linked git worktree, `gw` uses the `.scratch` folder of the main checkout, so each worktree shares one Gradle home. `gw` holds a lock for each run, so one build runs at a time on the workstation. For a task that uses the device (a task with "connected" in its name), `gw` also holds the device lock of `tools/with-device`.
 - `gw` sets `JAVA_HOME` to `/usr/lib/jvm/java-21-temurin-jdk` and `ANDROID_HOME` to `~/Android/Sdk` when they are not set. The `java` on the path is version 27.
 - `gw` sets the Android user home to `.scratch/android-home`, because the agents cannot write `~/.android`. Both build types name `~/.android/debug.keystore` as their key.
 - When the environment has a proxy (`HTTPS_PROXY`), `gw` passes its host, port and credentials to Gradle as system properties. Gradle does not read the proxy variables.
@@ -465,7 +471,6 @@ Frame check, on the `release` build: `dumpsys gfxinfo` over 20 focus moves, with
 - [The wallpaper gives no colours] -> The Hub uses the mock colours and the veil for a white Backdrop.
 - [The Hub crashes at each start while it is the default home] -> Quickstep stays enabled, and the rollback command below gives it the home role over adb.
 - [A static clock and dock can burn into the AMOLED panel] -> Not handled in this phase. See Open Questions.
-- [The mock draws the date at 90 % and the last-opened line at 85 % of Paper] -> The palette test uses full Paper. Over the brightest rows the dimmed text is under 4.5 to 1, as in the approved mock. The owner sees it on the device and decides.
 - [The debug key differs on another workstation] -> The owner uninstalls Atrio before an install from that workstation. The home role then returns to another home app, and the app data is lost.
 
 ## Migration Plan

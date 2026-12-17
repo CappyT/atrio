@@ -65,7 +65,7 @@ Some device checks share one run, because they change the state of the device an
 | Button map | Back on the home screen | Device | B on the home screen: the Hub stays in front | |
 | Button map | Back from the Library | Device | B on the Library: the home screen shows with the focus where it was | |
 | Button legend | Legend on the Library | Device | Screenshot of the Library: the legend has open, pin, hide, home and back | |
-| Button legend | Controller style changes | Owner session | Task 5.1: the owner presses each button for each controller style. `KeyMapTest` covers the map of each style | |
+| Button legend | Controller style changes | Owner session | Task 5.4: the owner presses each button for each controller style. `KeyMapTest` covers the map of each style | |
 | Touch | Tap a plate | Device | `input tap` on a Pinned App that is not in focus: the app starts | |
 | Touch | Tap a legend entry | Device | `input tap` on the Library entry of the legend: the Library opens | |
 | Touch | Long press a plate | Device | `input swipe` of 800 ms on a Pinned App: the options open | |

@@ -47,7 +47,7 @@ Atrio SHALL NOT send a command that the Root Helper cuts. It SHALL refuse a comm
 - **THEN** the caller gets a failure that says the command is too long, and the Root Helper receives nothing
 
 ### Requirement: Output
-Atrio SHALL return the full output of a command to its caller, with every line and with the exit code of the command.
+Atrio SHALL return the output of a command to its caller, with each line in order and with the exit code of the command. Empty lines at the end of the output are not kept.
 
 #### Scenario: Three lines of output
 - **WHEN** a command prints three lines

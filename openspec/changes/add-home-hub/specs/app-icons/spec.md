@@ -22,7 +22,7 @@ For each app the Hub SHALL take the icon from the first source that has one: an 
 - **THEN** the Hub shows a silhouette made from the colour icon
 
 ### Requirement: Icon pack choice
-The settings of Atrio SHALL list the installed icon packs and let the owner select one or none.
+The settings of Atrio SHALL let the owner select one of the installed icon packs, or none.
 
 #### Scenario: Pack is uninstalled
 - **WHEN** the selected icon pack is uninstalled
