@@ -136,4 +136,34 @@ Some device checks share one run, because they change the state of the device an
 
 ## Frames and memory
 
-Task 11.3 fills this section.
+Release build, Atrio in front on the home screen with five Pinned Apps (ARMSX2, Azahar, Calendario, Dolphin Emulator, Impostazioni). The Backdrop was set through the pages of Atrio with key events, and set back to the landscape.
+
+### Frame check
+
+`dumpsys gfxinfo sh.cappyt.atrio reset`, then 20 focus moves (right x5, left x5, twice) with `input keyevent`, 0.2 s between presses (6.8 s in all, about 3 moves a second), then `dumpsys gfxinfo`.
+
+| Backdrop | Moves | Total frames | Janky frames | Share | 50th | 90th | 99th |
+|---|---|---|---|---|---|---|---|
+| Built-in landscape | 20 | 373 | 4 | 1.07 % | 5 ms | 7 ms | 40 ms |
+| System wallpaper | 20 | 341 | 3 | 0.88 % | 5 ms | 7 ms | 12 ms |
+
+- The limit is 5 % janky frames. Both shares are under it: pass.
+- The line "Janky frames (legacy)" of `gfxinfo` reads 24 of 373 (6.43 %) for the landscape and 21 of 341 (6.16 %) for the system wallpaper. It is over 5 % for both Backdrops, also for the static system wallpaper. The design does not say which line is the limit: this file uses the line "Janky frames". The owner decides if the legacy line counts.
+- 95th percentile: 11 ms (landscape), 10 ms (system wallpaper). GPU 99th percentile: 9 ms and 7 ms.
+- The 99th percentile of the landscape is 40 ms, against 12 ms for the system wallpaper.
+
+### Memory
+
+`dumpsys meminfo sh.cappyt.atrio`, PSS in KB.
+
+| State | TOTAL PSS | Java heap | Native heap | Graphics |
+|---|---|---|---|---|
+| Atrio in front, landscape | 91406 | 10264 | 30328 | 36720 |
+| Settings in front, about 30 s after Atrio went to the background | 56447 | 4768 | 31264 | 3464 |
+
+Atrio is the home app, so the Home key shows Atrio. The second state started Settings from the Settings plate and waited 30 s with Settings in front.
+
+### With another app in front
+
+- Settings in front for 30 s and 10 s more: `dumpsys gfxinfo` total frames 553 at the first read and 553 at the second read, 10 s later. No new frame.
+- `top -b -n 1 -p <pid>` and `top -b -n 2 -d 5 -p <pid>`: `sh.cappyt.atrio` shows 0.0 % CPU in each read, S state, RES 178 MB, TIME+ 0:15.57 then 0:15.58.
