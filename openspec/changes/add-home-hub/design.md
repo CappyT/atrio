@@ -138,7 +138,7 @@ Home role:
 
 - At start the activity runs the start entry point of `setup`. When the result needs the dialog, the activity shows the message and starts the role dialog.
 
-Debug builds read options from the extras of the start intent: `atrio.time` (`HH:mm`, fixes the clock), `atrio.page` (`home`, `library` or `settings`, opens that page) and `atrio.set` (`key=value`, writes a setting). Release builds ignore them. Debug builds also write a log line for each key event (tag `AtrioInput`), each sound and haptic (tag `AtrioFeedback`) and each home role step (tag `AtrioSetup`).
+Debug builds read options from the extras of the start intent: `atrio.time` (`HH:mm`, fixes the clock), `atrio.page` (`home`, `library` or `settings`, opens that page) and `atrio.set` (`key=value`, writes a setting, or the Pinned Apps or the Hidden Apps as launch components with commas between them). Release builds ignore them. Debug builds also write a log line for each key event (tag `AtrioInput`), each sound and haptic (tag `AtrioFeedback`) and each home role step (tag `AtrioSetup`).
 
 Rejected: the Navigation Compose library. The stack has three pages, and back only removes the top one.
 
