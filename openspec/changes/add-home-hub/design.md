@@ -102,11 +102,11 @@ Rejected: the Navigation Compose library. The stack has three pages, and back on
 - The map uses the key code only and ignores the source of the event. `input keyevent` over adb then drives the Hub in a check.
 - The package does not depend on the activity. The Overlay of phase 3 draws outside the activity and reuses it.
 - The intended map is in the `gamepad-navigation` spec: A confirms, B is back, X is options, Y is the secondary action, R1 opens the Library, L1 returns to the home screen, Start opens the settings. The D-pad and the left stick move.
-- The input task records the key code and the printed letter of every button, for each value of the vendor controller style. The owner presses the buttons, and `getevent` over adb shows the codes. If the style swaps codes, the map and the letters of the legend follow the style key.
-- The style key is a vendor setting. `device` reads and observes it with the read path that the readings task measures, and the activity gives each new value to the key map.
-- The Punktfunk accessibility service filters key events on this device. The capture runs with that service on.
-- The platform can turn a stick motion that no view handles into D-pad keys. The same owner session shows if this happens on the device: the owner pushes the left stick, and the log of the debug build shows D-pad keys or none.
-- If the platform makes the keys, the activity does not handle the motion event. If it does not, the activity passes the motion event to `input` and consumes it. `input` treats an axis value over 0.5 as a direction, repeats it after 400 ms, and then every 125 ms while the stick is held.
+- The map uses the Android key codes: `BUTTON_A`, `DPAD_CENTER` and `ENTER` confirm; `BUTTON_B`, `BACK` and `ESCAPE` go back; `BUTTON_X` is options; `BUTTON_Y` is the secondary action; `BUTTON_R1` opens the Library; `BUTTON_L1` returns to the home screen; `BUTTON_START` opens the settings; the four `DPAD` codes move.
+- The style key is the vendor setting `temp_abxy_layout_mode`: 0 Xbox, 1 Retro, 2 None. The device has 1, and its Quick Settings tile says "Retro". The style can change which physical button sends which code.
+- In an owner session, the owner presses every button for each style, with the debug build in front and the Punktfunk key filter on, and the log of the debug build shows the codes. Until then the map is the same for each style, and `docs/device/input.md` marks each line as not measured. After the session, the map and the letters of the legend follow the style where the codes differ.
+- `device` reads and observes the style key with the read path that the readings task measures, and the activity gives each new value to the key map.
+- The activity passes each stick motion to `input` and consumes it, so the platform makes no D-pad keys from the stick. `input` treats an axis value over 0.5 as a direction, repeats it after 400 ms, and then every 125 ms while the stick is held.
 - Each page keeps its focus as state, as an index or a key. The focus stops at the end of a row or a grid and does not wrap.
 - In a grid, a move down into a missing cell of the last row goes to the last item of that row.
 - A held direction repeats with the repeat events of the platform, limited to 8 moves per second.
@@ -164,10 +164,11 @@ The order of the sources is the order of the `app-icons` spec: owner image, mono
 - The selected pack applies only while it is installed. When it is not, the Hub acts as if the setting were empty, and the settings page shows none.
 - Silhouette rule, on an array of pixels. It finds the glyph of an icon: the part that stands out from its plate or its background.
 - The shape is the set of pixels with an alpha of 128 or more. The edge colour is the mean colour of the rim of the shape: each shape pixel at the border of the image or next to a pixel outside the shape.
-- The distance of a pixel is its Euclidean distance in RGB from the edge colour. A threshold splits the shape pixels into near and far. The threshold comes from the method of Otsu on the distances, and is at least 24.
+- The distance of a pixel is its Euclidean distance in RGB from the edge colour. A threshold splits the shape pixels into near and far. The threshold comes from the method of Otsu on the distances, and is at least 40. When several thresholds split equally well, the rule takes the middle of them.
 - When the far pixels are between 3 % and 60 % of the shape, the icon is a glyph on a plate. The mask is then the far pixels: 0 at the threshold minus 16, 255 at the threshold plus 16, linear between.
 - In every other case the shape itself is the glyph, and the mask is the alpha of the image.
 - An image that is not square keeps its aspect ratio and sits in the middle of the mask.
+- The rule gives a readable mask for the seven apps on the device that ship no monochrome layer (checked on 2026-12-17). With a minimum of 24, the Gallery icon lost its sun and mountains.
 - The rule turns a pack drawable, an app icon and an owner image into a mask. For an adaptive icon the input is the foreground layer, cropped to its middle 72 of 108 parts. For any other icon the input is the whole bitmap.
 - Owner image: the system document picker returns the file. `icons` scales it so that its longer side is at most 512 px and writes it to `files/icons/<name>.png` in the private storage. The name is the first 16 hex digits of the SHA-256 of the component. The file itself is the record: `icons` sets and removes it. No storage permission is needed.
 - When a source fails for an app, for example on a broken pack file, the resolver uses the next source.
