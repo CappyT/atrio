@@ -1,5 +1,6 @@
 package sh.cappyt.atrio
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.view.KeyEvent
@@ -11,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /**
@@ -19,6 +21,14 @@ import org.junit.Test
  */
 class HomeActivityReviewDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    // With a new store, the first start takes the home role, and the system then moves this activity out of the
+    // front. These tests are about a recreation, so they mark the home role steps as done.
+    @Before
+    fun skipTheHomeRoleSteps() {
+        instrumentation.targetContext.getSharedPreferences("hub", Context.MODE_PRIVATE)
+            .edit().putBoolean("setup_done", true).commit()
+    }
 
     private fun press(code: Int) {
         instrumentation.sendKeyDownUpSync(code)
