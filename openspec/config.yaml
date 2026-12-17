@@ -1,0 +1,16 @@
+schema: spec-driven
+
+context: |
+  Atrio is the fullscreen home app (the Hub) of one device: a Retroid Pocket 6 on stock firmware, Android 13.
+  Use the terms of GLOSSARY.md. Do not use the words in its "Avoid" lines.
+  The screen is 832 x 468 dp. Design in dp and sp, never in pixels. docs/design/README.md is the design reference.
+  Device facts and vendor app behaviour are in docs/device/. Decisions are in docs/adr/. Phases are in docs/roadmap.md.
+  Write every artifact in English: one idea per sentence, active voice, plain ASCII punctuation.
+  A requirement is done only when a check ran on the device over adb, or a unit test covers it.
+
+rules:
+  proposal:
+    - State what is out of scope and which later phase owns it
+  tasks:
+    - Size each task for one agent session, with the files it owns and the check that proves it
+    - Mark each task as UI or logic, so the orchestrator can pick the agent

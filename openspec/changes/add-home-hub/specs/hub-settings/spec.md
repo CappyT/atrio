@@ -1,0 +1,67 @@
+# Spec Delta
+
+## Purpose
+
+The settings of Atrio let the owner change how the Hub looks and behaves. They are separate from the Device Functions.
+
+## ADDED Requirements
+
+### Requirement: Settings page
+The Hub SHALL have a settings page with these sections: Backdrop, icons, sound and haptics, Hidden Apps, and about. The page SHALL work with the gamepad and with touch.
+
+#### Scenario: Open the settings
+- **WHEN** the owner presses Start on the home screen
+- **THEN** the settings page opens with its first section in focus
+
+### Requirement: Backdrop choice
+The settings SHALL let the owner choose the Backdrop: the system wallpaper or the built-in landscape. The choice SHALL apply at once.
+
+#### Scenario: Switch to the system wallpaper
+- **WHEN** the owner selects the system wallpaper
+- **THEN** the system wallpaper is behind the Hub when the settings page closes
+
+### Requirement: Hidden Apps list
+The settings SHALL list the Hidden Apps and let the owner return each one to the Library.
+
+#### Scenario: Unhide
+- **WHEN** the owner unhides an app
+- **THEN** the app is in the Library and no longer in the Hidden Apps list
+
+### Requirement: App icon list
+The icons section SHALL list every app with the source of its icon. It SHALL let the owner pick an image for an app and remove that image.
+
+#### Scenario: Remove an owner image
+- **WHEN** the owner removes the image of an app in the list
+- **THEN** the app shows the icon of its next source
+
+### Requirement: Feedback switches
+The settings SHALL have one switch for the interface sounds and one switch for the haptics.
+
+#### Scenario: Switch state survives
+- **WHEN** the owner turns the sounds off and restarts the device
+- **THEN** the sounds are still off
+
+### Requirement: Languages
+The Hub SHALL show its text in English or Italian, and SHALL follow the system language. For any other system language it SHALL use English.
+
+#### Scenario: System in Italian
+- **WHEN** the system language is Italian
+- **THEN** every label of the Hub is in Italian
+
+### Requirement: Settings stay on the device
+The Hub SHALL keep its settings in its private storage on the device.
+
+#### Scenario: App data is cleared
+- **WHEN** the owner clears the data of Atrio
+- **THEN** the Hub starts as on a first start, with no Pinned App and the default settings
+
+### Requirement: About
+The about section SHALL show the version of Atrio, whether the Root Helper is available, and whether Atrio is the home app. When it is not, the section SHALL offer to make it the home app.
+
+#### Scenario: Root Helper state
+- **WHEN** the Root Helper answers the probe
+- **THEN** the about section says that the Root Helper is available
+
+#### Scenario: Atrio is not the home app
+- **WHEN** another app holds the home role and the owner uses the row of the about section
+- **THEN** the Hub runs the home app setup again

@@ -1,0 +1,358 @@
+# Design
+
+## Context
+
+This change is phase 1 of the seven phases in `docs/roadmap.md`. The motivation is in `proposal.md`, the work items are in `tasks.md`, and the terms are in `GLOSSARY.md`. Paths in this file start at the repository root.
+
+- The target is one Retroid Pocket 6 on stock firmware, Android 13 (SDK 33). Its facts are in `docs/device/device-facts.md`.
+- Atrio is the product name and the package name of the Hub. This file says "the Hub" for the app and "Atrio" for the package.
+- The approved mock is `docs/design/mock.html`, with its rules in `docs/design/README.md`. The renders are the PNG files in `docs/design/screens/`.
+- The Root Helper is a service of the stock firmware that runs a shell command as root for any app. `docs/device/root-helper.md` describes it, and ADR 0001 (`docs/adr/0001-unrestricted-root-helper.md`) records the choice to use it.
+- There is no code yet. Agents write the code, at most three at a time. Each task lists the paths it may write, and no two tasks that run together write the same file.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Shared parts that later phases reuse: the Root Helper client, the device readings, the design system, the input actions and the focus helpers.
+- No work while the Hub is not in the foreground: no service, no timer, no animation.
+- Pure logic that runs in JVM unit tests, with no device.
+
+**Non-Goals:**
+
+- Support for another device or another firmware.
+- A dependency injection framework. The Hub builds about ten objects by hand in one class.
+- A signing key for release builds.
+
+## Decisions
+
+### One Gradle module, with packages as boundaries
+
+The app is one module, `app`, with the base package `sh.cappyt.atrio`.
+
+| Package | Holds | May import |
+|---|---|---|
+| (base) | `HomeActivity`, `Hub`, `PageStack`, debug options | every package |
+| `root` | Root Helper client | none |
+| `device` | Device readings, names of the vendor values | `root` |
+| `store` | Settings and app levels on disk | none |
+| `apps` | Installed apps, visibility levels, start of an app | `store` |
+| `icons` | Icon sources, silhouette rule, owner images | none |
+| `design` | Tokens, font, shared components, colours for the components | none |
+| `input` | Actions, key map, focus helpers | none |
+| `feedback` | Sound synthesis and haptics | none |
+| `backdrop` | Backdrop modes, landscape, veil, colours from the Backdrop | `design` |
+| `setup` | Home role | `root`, `store` |
+| `home`, `library`, `settings` | One page each | every shared package, and the base types `Hub`, `Page` and `PageStack` |
+
+A JVM test reads the imports of each source file and fails on an import that this table does not allow. The test looks only at imports that start with `sh.cappyt.atrio.`. Every package may import the generated `R` and `BuildConfig` classes. A shared package imports no base type, and a page imports no other page.
+
+Paths:
+
+| Content | Path |
+|---|---|
+| Sources | `app/src/main/kotlin/sh/cappyt/atrio/<package>/` |
+| JVM tests | `app/src/test/kotlin/sh/cappyt/atrio/<package>/` |
+| Instrumented tests | `app/src/androidTest/kotlin/sh/cappyt/atrio/<package>/` |
+| Debug-only code | `app/src/debug/kotlin/sh/cappyt/atrio/<package>/` |
+| Strings | `app/src/main/res/values/strings_<package>.xml` and `app/src/main/res/values-it/strings_<package>.xml` |
+| Font | `app/src/main/res/font/bricolage_grotesque.ttf`, copied from `docs/design/fonts/` |
+| Font licence | `app/src/main/assets/licenses/bricolage-grotesque-ofl.txt` |
+
+Shared files have one owner at a time: the tasks of group 1, then the wiring task. The shared files are the Gradle files, `gw`, `app/src/main/AndroidManifest.xml` and the files of the base package. A task that needs a change in a shared file stops and reports it.
+
+Each task writes the English and the Italian strings of its own package.
+
+Rejected: several Gradle modules. They add build files and build time, and one app for one device does not need them.
+
+### Dependencies
+
+Group 1 adds every dependency. No later task adds one.
+
+- Build: Android Gradle Plugin, Kotlin with the Compose compiler plugin, JDK 21. `minSdk` 33, `targetSdk` 33 (the SDK of the device), `compileSdk` the current stable SDK. The debug build has no application id suffix.
+- App: the Compose BOM with `ui`, `ui-graphics`, `foundation` and `ui-tooling-preview`; `androidx.activity:activity-compose`; `androidx.core:core-ktx`; `androidx.lifecycle:lifecycle-runtime-compose`; `kotlinx-coroutines-android`.
+- Debug only: Compose `ui-tooling`.
+- JVM tests: JUnit 4, `kotlin-test-junit`, `kotlinx-coroutines-test`, `net.sf.kxml:kxml2` for XML parsing outside Android.
+- Instrumented tests: `androidx.test:runner` and `androidx.test.ext:junit`.
+
+Rejected: the Material 3 components, whose shapes and states do not match the approved mock. Rejected: Robolectric. Android-bound code stays thin, and pure functions hold the logic.
+
+### One activity, a page stack and the Hub object
+
+- `HomeActivity` is the only activity of the release build. It holds a `PageStack` and a `Hub`.
+- `Page` has three values: home, Library, settings. The home screen is the bottom of the stack.
+- `PageStack` has `top`, `push(page)`, `pop()` and `reset()`. `pop()` returns false on the home screen, and the Hub then consumes back: the activity never finishes.
+- The activity keeps the state of each page in the stack with a saveable state holder. A page gets its focus back when the page above it closes.
+- The system sends a `HOME` intent for each press of the Home button, also when another app is in front. On every `HOME` intent the activity calls `reset()`. `reset()` shows the home screen with the first Pinned App in focus.
+- `Hub` is one class that holds the shared objects. Group 1 creates it with the page stack and the clock. The wiring task adds the store, the app list, the icons, the Root Helper client, the readings, the feedback, the Backdrop state, the key map and the colours.
+- Each page is one composable that takes the `Hub`: `HomeScreen(hub)`, `LibraryPage(hub)`, `SettingsPage(hub)`. Group 1 creates them as placeholders. The task of each page replaces its placeholder.
+- The activity declares the `HOME` and `DEFAULT` categories and no `LAUNCHER` category, so no app list shows Atrio. It is `singleTask`, landscape, and out of the Recents list.
+- The theme gives the window a transparent background. It does not use the translucent window attribute, which changes how the system treats the activity under it. The activity sets and clears the show-wallpaper flag of the window in code, and the Backdrop decision says when.
+- The system bars are hidden. A swipe from the edge shows them for the time the system sets.
+- The manifest declares package visibility for the launcher intent and for the two icon pack actions. Without it the system hides other apps from the Hub. The manifest also requests the vibrate permission.
+
+Debug builds read options from the extras of the start intent: `atrio.time` (`HH:mm`, fixes the clock), `atrio.page` (`home`, `library` or `settings`, opens that page) and `atrio.set` (`key=value`, writes a setting). Release builds ignore them. Debug builds also write a log line for each key event (tag `AtrioInput`), each sound and haptic (tag `AtrioFeedback`) and each home role step (tag `AtrioSetup`).
+
+Rejected: the Navigation Compose library. The stack has three pages, and back only removes the top one.
+
+### Input actions and an explicit focus model
+
+- `input` turns key events into actions: move in a direction, confirm, back, options, secondary action, Library, home, settings.
+- The map uses the key code only and ignores the source of the event. `input keyevent` over adb then drives the Hub in a check.
+- The package does not depend on the activity. The Overlay of phase 3 draws outside the activity and reuses it.
+- The intended map is in the `gamepad-navigation` spec: A confirms, B is back, X is options, Y is the secondary action, R1 opens the Library, L1 returns to the home screen, Start opens the settings. The D-pad and the left stick move.
+- The input task records the key code and the printed letter of every button, for each value of the vendor controller style. The owner presses the buttons, and `getevent` over adb shows the codes. If the style swaps codes, the map and the letters of the legend follow the style key.
+- The style key is a vendor setting. `device` reads and observes it with the read path that the readings task measures, and the activity gives each new value to the key map.
+- The Punktfunk accessibility service filters key events on this device. The capture runs with that service on.
+- The platform can turn a stick motion that no view handles into D-pad keys. The same owner session shows if this happens on the device: the owner pushes the left stick, and the log of the debug build shows D-pad keys or none.
+- If the platform makes the keys, the activity does not handle the motion event. If it does not, the activity passes the motion event to `input` and consumes it. `input` treats an axis value over 0.5 as a direction, repeats it after 400 ms, and then every 125 ms while the stick is held.
+- Each page keeps its focus as state, as an index or a key. The focus stops at the end of a row or a grid and does not wrap.
+- In a grid, a move down into a missing cell of the last row goes to the last item of that row.
+- A held direction repeats with the repeat events of the platform, limited to 8 moves per second.
+- On a page with a side menu, up and down move in the menu, and right or confirm enters the content. In the content, up and down move between rows, confirm changes the row, and left returns to the menu.
+
+Touch produces the same actions:
+
+- A tap on a plate or a row puts the focus on it and confirms.
+- A long press on a plate opens the options.
+- Each entry of the legend is a button: a tap runs its action.
+- A drag scrolls the dock and the grid.
+
+Rejected: the focus search of Compose. It picks the next element by geometry, so the order, the end-of-row rule and the feedback triggers are harder to control.
+
+### State on disk
+
+One class in `store` owns the SharedPreferences file `hub` and exposes each value as a flow.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `pinned` | string | empty | Launch components of the Pinned Apps, in order, one per line |
+| `hidden` | string set | empty | Launch components of the Hidden Apps |
+| `backdrop` | string | `landscape` | `landscape` or `wallpaper` |
+| `icon_pack` | string | empty | Package of the selected icon pack, empty for none |
+| `sounds` | boolean | true | Interface sounds |
+| `haptics` | boolean | true | Haptics |
+| `opened:<component>` | long | absent | Last start of the app from the Hub, in epoch milliseconds |
+| `setup_done` | boolean | false | The Hub tried to take the home role |
+
+- The key of an app is its launch component, written as `package/class`.
+- The logic is a set of pure functions on an immutable state value: pin, unpin, hide, unhide, move, remove, rename. JVM tests cover them. A thin adapter reads and writes the file, and an instrumented test covers it.
+- At start and on each change of the app list, the store removes the entries of apps that are gone.
+- An update can rename the launch activity of an app. If a stored component is gone and its package has exactly one launchable activity, the entry moves to that activity.
+
+Rejected: DataStore and Room. The data is a few dozen small values, and the platform API covers it.
+
+### App list
+
+- `apps` reads the activities that answer the launcher intent from `LauncherApps`, and listens to its callbacks for added, removed and changed packages.
+- `LauncherApps` adds an entry for an app that has no such activity. `apps` drops those entries.
+- `apps` joins the list with the levels from `store` and exposes three lists: Pinned Apps, Library and Hidden Apps. Atrio has no launcher activity, so it is in no list.
+- `apps` starts an app with `LauncherApps.startMainActivity` and writes the `opened` time to the store.
+- At start and on each callback, `apps` calls the store functions that remove the entries of apps that are gone and move the entry of a renamed launch activity.
+
+Rejected: an intent query through `PackageManager`. It gives no callback when the app list changes.
+
+### Icons
+
+The order of the sources is the order of the `app-icons` spec: owner image, monochrome layer, icon pack, silhouette.
+
+- Each source gives an alpha mask of 128 x 128 px with 8-bit values. The Hub applies the colour when it draws the icon.
+- The glyph is 34 dp on a 72 dp plate and 50 dp on a 108 dp plate.
+- Monochrome layer: `AdaptiveIconDrawable.getMonochrome()`, cropped to its middle 72 of 108 parts, as the foreground layer is.
+- Icon pack: the Hub finds packs by the intent actions `org.adw.launcher.THEMES` and `com.novalauncher.THEME`. The parser takes an `XmlPullParser` and maps a component to a drawable name. The Hub opens `appfilter.xml` from the assets of the pack, or from its `res/xml`.
+- The selected pack applies only while it is installed. When it is not, the Hub acts as if the setting were empty, and the settings page shows none.
+- Silhouette rule, on an array of pixels. If at least 5 % of the pixels have an alpha under 128, the mask is the alpha. If not, the mask is the distance in RGB from the mean colour of the four corners: 0 under a distance of 24, 255 over 96, linear between.
+- The rule turns a pack drawable, an app icon and an owner image into a mask. For an adaptive icon the input is the foreground layer, cropped to its middle 72 of 108 parts. For any other icon the input is the whole bitmap.
+- Owner image: the system document picker returns the file. `icons` scales it so that its longer side is at most 512 px and writes it to `files/icons/<name>.png` in the private storage. The name is the first 16 hex digits of the SHA-256 of the component. The file itself is the record: `icons` sets and removes it. No storage permission is needed.
+- When a source fails for an app, for example on a broken pack file, the resolver uses the next source.
+- `icons` caches masks in memory, by component and source. It clears the cache when an owner image or the pack setting changes. There is no disk cache in this phase: no measurement shows a slow start.
+
+Rejected: a colour filter on the full colour icon. A full-bleed icon then becomes a filled square.
+
+### Backdrop
+
+- With the system wallpaper, the window shows the wallpaper and the Hub draws nothing behind the veil.
+- With the built-in landscape, the window does not show the wallpaper, and a Compose canvas draws a triangle mesh. A live wallpaper then stops its own drawing.
+- The mesh generator is a Kotlin port of the script in the approved mock: `rng`, `mix`, `ramp`, `poly` (with its stroke of 1.6 units), `ngon`, `cloud`, `pine`, `ridge` and `lowpoly`, with the `dusk` values and seed 21. The port keeps the order of the calls to the random function.
+- The generator code of the mock sits between the comments `mesh:begin` and `mesh:end`. A Node script, `tools/mesh-reference.mjs`, takes that code and runs it with seed 21 and the `dusk` values. It replaces `poly` with a function that records the unrounded points, the fill and the opacity, and it needs no DOM.
+- The script writes `app/src/test/resources/backdrop/mesh-seed21.txt`: one polygon per line, as its group (`static`, `cloud1` or `cloud2`), its fill, its opacity and its coordinates, separated by spaces. A JVM test reads the lines with plain string functions.
+- The JVM test compares the Kotlin mesh, coloured with the `dusk` palette, with that file: the same polygons, in the same order, the same fill, and each coordinate within 0.001.
+- A palette holds colours only: five sky stops, sun, cloud, light and dark of each of the three ridges, pine, Accent and Plate. The shapes do not change with the time of day.
+- Each polygon of the mesh keeps how its colour comes from the palette: a place on the sky ramp, a ridge with its mix factor, or the sun, cloud or pine colour. A new palette then colours the same mesh again.
+- The `dusk` palette is the one of the mock. The dawn, day and night palettes are new. The Backdrop task proposes them, and the owner approves them from one screenshot of each. On a rejection the task changes the palettes with the notes of the owner and shows them again.
+- A pure function maps the time to a palette. Night holds from 22:00 to 05:00. Night turns to dawn from 05:00 to 06:30, and dawn to day from 06:30 to 09:00. Day holds from 09:00 to 17:00. Day turns to dusk from 17:00 to 19:00, and dusk to night from 19:00 to 22:00. Between two palettes each colour changes linearly in RGB.
+- The static layers (sky, sun, ridges, pines) are drawn once into a bitmap. The Hub draws them again when the palette changes, at most once a minute.
+- The two cloud groups move as in the mock: from -520 to 2300 units, in 150 s and in 220 s, and the second starts 90 s into its loop. A timer moves them at 12 frames per second, only while the activity is resumed.
+
+Rejected: a shader for the landscape. The mesh is easier to match to the approved mock, and a JVM test can check it.
+
+### Veil, Accent and Plate colours
+
+The veil belongs to `backdrop`. It is Ink (`#14132B`) with an alpha that changes down the screen. The colour tokens are in `docs/design/README.md`.
+
+- Mock veil of the home screen, from the top: alpha 0.80 at 0 %, 0 at 30 % and at 40 %, 0.85 at 76 %, 0.95 at 100 %, linear between.
+- Full veil of the Library and settings pages: alpha 0.84 everywhere.
+- The home screen has two text bands: from the top to 96 dp, and from 210 dp to the bottom.
+- A pure function takes one Backdrop colour and returns the alpha that gives Paper text a contrast of 4.5 to 1 over it. Over white the result is about 0.65.
+- Inside a text band the veil alpha is the larger of the mock alpha and the result of the function. Outside the bands the alpha returns to the mock alpha over 40 dp.
+- The input colour is the brightest palette colour under the band for the landscape. For the system wallpaper it is the brightest colour that the system reports, or white when it reports none. The Hub does not read the pixels of the wallpaper.
+
+Accent and Plate:
+
+- Landscape: the Accent and Plate fields of the palette.
+- System wallpaper: `backdrop` reads `WallpaperManager.getWallpaperColors` and follows its change listener. The primary colour gives the Accent. The secondary colour, or the primary when there is none, gives the Plate.
+- No colours from the system: the values of the mock, `#F7C98B` and `#5A4A8E`.
+- Accent rule, in HSL: raise the lightness in steps of 2 points until the contrast against Ink is at least 4.5 to 1.
+- Plate rule, in HSL: set the saturation to at most 45 % and the lightness to 42 %, then lower the lightness in steps of 2 points until Paper on it reaches 3 to 1.
+- `design` declares a colour holder for its components. `backdrop` computes the two colours, and the activity gives them to the components.
+
+### Design system
+
+- `design` holds the sizes, colours and type scale of `docs/design/README.md` as constants in dp and sp, and the bundled Bricolage Grotesque font.
+- Some sizes are only in the style sheet of `docs/design/mock.html`: gaps, offsets, shadow, grid. The design task adds them to the README and to the constants.
+- The shared components are: plate, focus ring, legend, readings row, page layout with a side menu, option row, switch, list panel, message. Pages use them and add no size of their own.
+- A gallery shows each component. It is an activity of the debug build only, declared in `app/src/debug/AndroidManifest.xml`.
+
+### Sound and haptics
+
+- `feedback` makes four sounds when the Hub starts. The app ships no audio file.
+- Format: 48000 Hz, mono, 16 bit. Peak level 0.5. Attack 4 ms, then an exponential decay with a time constant of one quarter of the length. The first and the last sample are 0. A sound with two notes gives half of its length to each note.
+
+| Sound | Wave | Notes | Length |
+|---|---|---|---|
+| Focus move | sine | 1320 Hz | 45 ms |
+| Confirm | triangle | 880 Hz, then 1320 Hz | 90 ms |
+| Back | triangle | 660 Hz, then 440 Hz | 90 ms |
+| Page open | sine | 660 Hz and 990 Hz together | 120 ms |
+
+- The synthesis is a pure function. Unit tests check the length, the peak level and the silent ends.
+- The Hub plays each sound from a static `AudioTrack` on the media stream. There is one focus sound per move, and the input limit of 8 moves per second also limits the sound.
+- Haptics: the tick effect on a focus move and the click effect on confirm. The feedback task asks the device if it supports both effects. If it does not, the Hub uses a one-shot vibration: 12 ms at amplitude 80 for a move, 20 ms at amplitude 160 for confirm.
+- `feedback` takes the two switches as flows in its constructor.
+
+### Root Helper client
+
+- `root` has one entry point. A suspend function takes a command and a time limit. It returns the output with the exit code, or a failure: not available, busy, timeout, too long.
+- The binder call is a function value, so a test can replace it.
+- In this phase the client sends the command inline, as `[command, "1"]`. The vendor code uses the flag `"1"` when it waits for the output.
+- The helper returns no exit code. The client sends `{ <command>; } 2>&1; echo "@@atrio:$?"` and reads the exit code after the last `@@atrio:` of the reply.
+- Other projects report builds of the helper that return only the first output line. If the measurement shows this on the RP6, the wrapper joins the output lines with the character 0x1E, and the client splits them again.
+- One call is in flight at a time. A request waits while the call in flight is inside its time limit. The wait counts against the time limit of the request.
+- A call that passes its time limit stays in flight until the binder call returns. During that time, waiting and new requests fail at once with "busy". When the call returns, the client works again.
+- Time limits: 2 s for the probe and for a reading, 5 s for the home role.
+- The client refuses a wrapped command that is longer than the limit of the helper. The limit is the value that the first root task measures, and 200 bytes until then. The client never sends a command that the helper cuts.
+- The probe runs `id -u` through the same path as every command and expects `0`. It runs before the first use in a process, and again after a failure.
+- The first root task measures the helper on the device before the client is written: the identity that `id` reports, the SELinux context, the longest command, the lines returned, the effect of the flag, and whether the helper can read and write a file in the private storage of Atrio. The results go to `docs/device/root-helper.md`.
+
+Rejected for this phase: a script-file transport, where the client writes the command to a file and the helper runs the file. It removes the length limit, which only the Command Tiles of phase 2 need. Phase 2 adds it, with the file-access measurement of this phase.
+
+Rejected: a new thread for each stuck call. It sends a second command to a helper that still runs the first one.
+
+### Device readings
+
+- The readings row is on the home screen and on the Library page, as in the renders. The readings run while one of these two pages is in front. The `Hub` exposes that state.
+- Battery: a receiver for battery changes.
+- The readings task measures on the device, from the app, which read path works for each value: a direct read or the Root Helper. The Hub has one target device, so the code has only the path that works. The task records the result in `docs/device/device-facts.md`.
+- Fan mode and performance mode: with a direct read of `Settings.System`, the Hub observes the key with a `ContentObserver`. With the Root Helper, the Hub reads the key on the timer.
+- Temperature: the mean of the thermal zones whose type contains `cpu`. This is the rule of the vendor fan loop in `docs/device/handheld-settings.md`.
+- A timer runs every 3 s. One tick sends at most one command to the Root Helper. The Hub skips a tick while a call is in flight.
+- The temperature command is one shell loop over the thermal zones, about 100 bytes long. If the two modes also need the Root Helper, the Hub reads them in a second command, on every other tick.
+- `device` also gives a reader for any vendor setting, with the same read path as the two modes.
+- A value that the Hub cannot read is hidden. A value that the timer reads is also hidden when its last read is older than 10 s. A value that comes from a receiver or an observer stays until its next event.
+- The names of the vendor values live in `device`, and phase 2 reuses them: fan mode 0 Off, 1 Quiet, 4 Smart, 5 Sport, 6 Custom; performance mode 0 Standard, 1 Performance, 2 High Performance. An unknown value shows as its number.
+
+Rejected: a poll of all four values every 3 s. Three of them have change events.
+
+### Home role
+
+- At start, if `setup_done` is false, `setup` checks the home role. If Atrio does not hold it, `setup` runs `cmd role add-role-holder android.app.role.HOME sh.cappyt.atrio` through the Root Helper and checks again.
+- On failure the Hub shows a message that names the failure, and then the role request dialog of the system (`RoleManager.createRequestRoleIntent`). The owner confirms there with one tap, and no root is needed.
+- `setup` then sets `setup_done`, also when the owner declines. The Hub does not ask again at the next start.
+- `setup` has two entry points: one for the start, which does nothing when `setup_done` is true, and one that always runs the steps.
+- The about section of the settings shows whether Atrio holds the home role, and has a row that calls the second entry point.
+
+Rejected: an adb step as the only way to set the role. The owner decided that Atrio sets itself up with the Root Helper, and later phases give Atrio its permissions the same way.
+
+Rejected: the system home settings page as the fallback. The role dialog needs fewer steps.
+
+### Pages
+
+Home screen, as in `docs/design/screens/1-home.png`:
+
+- Clock and date at the top left. The clock follows the time-tick broadcast of the system and the 12 or 24 hour setting. The date uses the pattern weekday, day, month in the system language.
+- Readings row at the top right: temperature, fan mode, performance mode, battery. The battery icon has a bolt while the device charges.
+- Name of the app in focus, and under it the last-opened line: "Opened today", "Opened yesterday", "Opened N days ago" up to 30 days, "Opened on" with the date after that, and "Not opened yet".
+- The dock, with the Library plate last. With no Pinned App, the line under the name says: "Pin an app from the Library."
+- The Device button is Y. Until phase 2 it starts `com.rp.settings/com.ro.settings.activity.MainSettingsActivity`.
+- The options open as a list panel over the dock, in the style of the session card of `docs/design/screens/5-overlay.png`: rows of 44 dp with an icon. Rows: move, remove from the home screen, hide, app info, settings of Atrio.
+- Move mode: left and right move the plate, confirm keeps the new place, back restores the old place. The legend shows these three actions.
+
+Library page, as in `docs/design/screens/2-library.png`: title, counts, readings row, and a grid of six columns.
+
+Settings page, in the layout of `docs/design/screens/4-device-page.png`: a side menu of sections and the content of the section in focus. It is not the Device Page, which phase 2 adds.
+
+| Section | Content |
+|---|---|
+| Backdrop | Two option rows: built-in landscape, system wallpaper |
+| Icons | One row for the icon pack: confirm goes to the next of none and each installed pack. A list of all apps with the source of each icon: confirm picks an image, options removes it |
+| Sound and haptics | Two switches |
+| Hidden Apps | A list of the Hidden Apps: confirm returns the app to the Library |
+| About | Version, Root Helper state, home role state with its row, font licence |
+
+### Languages and privacy
+
+- Text is in Android string resources: English by default, Italian in `values-it`.
+- The manifest removes the internet permission from the merged manifest, so a library cannot add it.
+- A Gradle task, `checkNoInternetPermission`, reads the merged manifest of the debug and the release variant and fails when it requests the permission. The `check` task and both `assemble` tasks depend on it.
+
+### Build
+
+- Gradle wrapper and a version catalog. The scaffold task takes the current versions from the official documentation.
+- `gradle.properties` turns the Gradle daemon off, limits the workers to 4 and the heap to 3 GB, and runs the Kotlin compiler in the Gradle process.
+- The script `gw` sets `TMPDIR` and `java.io.tmpdir` to `.scratch/tmp` and then runs the wrapper. `/tmp` is RAM on the workstation, and `gradle.properties` cannot hold a path of the checkout.
+- There are two build types. `debug` is for tests and checks. `release` is not debuggable, is minified, and is signed with the debug key of the workstation. The owner uses the `release` build, because Compose is slow in a debuggable build.
+
+### Checks
+
+Each scenario of the specs gets one kind of evidence:
+
+- A JVM unit test, for pure logic and for cases that the device cannot produce: a missing Root Helper, a helper that hangs, a renamed start activity.
+- A device check over adb: install, start, `input keyevent`, `screencap`, `dumpsys`, `cmd role`, an instrumented test.
+- An owner session, when a person must act: a press of the physical buttons, a look at the palettes. The main session runs it with the owner.
+- "Not checked", with the reason. The scenarios with a live wallpaper are not checked unless the owner installs a live wallpaper app.
+
+Instrumented tests and visual checks run on the debug build. Checks of the home role, the permissions, the frames and the memory run on the release build.
+
+Visual check: the agent starts the debug build with `atrio.time` 19:00 and the landscape, and takes a screenshot. It measures in pixels the elements that the task names (1 dp is 2.306 px, tolerance 2 px) and compares the layout with the render. The main session looks at the screenshot before it accepts the task.
+
+Frame check, on the `release` build: `dumpsys gfxinfo` over 20 focus moves, with the static system wallpaper and with the landscape. At most 5 % of the frames are janky. Over that value with the landscape, the main session opens a new Backdrop task that lowers the cloud rate or the mesh detail.
+
+## Risks / Trade-offs
+
+- [The Root Helper refuses a call from Atrio] -> The first root task checks it before other tasks depend on it. Without the helper the owner confirms the home role in the system dialog, and a reading that needs the helper is hidden.
+- [A wrong root command] -> In this phase every root command is a constant in the code, and no text from the owner reaches the helper. ADR 0001 accepts the wider risk of the later phases.
+- [A helper call that never returns] -> Root requests fail with "busy", the readings that need the helper are hidden, and the rest of the Hub works. A restart of the Hub clears the state.
+- [A physical button sends an unexpected key code] -> The input task records the codes for each controller style and with the Punktfunk key filter on.
+- [A live wallpaper under a transparent home window costs frames] -> Not measured in this phase: no live wallpaper app is on the device. The Hub has no control over the cost of a live wallpaper. The owner can select the landscape.
+- [An icon pack uses a layout that the parser does not know] -> The resolver uses the next source for that app.
+- [A silhouette of a full-bleed icon is an unreadable shape] -> The owner picks an image for that app.
+- [The wallpaper gives no colours] -> The Hub uses the mock colours and the veil for a white Backdrop.
+- [The Hub crashes at each start while it is the default home] -> Quickstep stays enabled, and the rollback command below gives it the home role over adb.
+- [A static clock and dock can burn into the AMOLED panel] -> Not handled in this phase. See Open Questions.
+- [The debug key differs on another workstation] -> The owner uninstalls Atrio before an install from that workstation. The home role then returns to another home app, and the app data is lost.
+
+## Migration Plan
+
+Install:
+
+1. Build with `./gw :app:assembleRelease` and install with `adb install -r`.
+2. Start the Hub once: `adb shell am start -n sh.cappyt.atrio/.HomeActivity`. It takes the home role.
+
+Rollback:
+
+- `adb shell cmd role add-role-holder android.app.role.HOME com.android.launcher3`. An uninstall alone can show a chooser, because ES-DE is also a home app.
+
+## Open Questions
+
+- Burn-in protection for the clock and the dock: decide after a week of use.
+- A signing key for release builds: decide before a public release.

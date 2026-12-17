@@ -1,0 +1,76 @@
+# Spec Delta
+
+## Purpose
+
+The owner drives the Hub with the built-in gamepad. This capability defines the focus, the buttons, the legend, and the sound and haptic feedback that go with them.
+
+## ADDED Requirements
+
+### Requirement: One element in focus
+On every screen of the Hub exactly one element SHALL have the focus, and the focus SHALL be visible as an accent ring.
+
+#### Scenario: Screen opens
+- **WHEN** a screen of the Hub opens
+- **THEN** one element has the focus ring before the owner presses a button
+
+### Requirement: Move the focus
+The D-pad and the left stick SHALL move the focus to the next element in the pressed direction. A held direction SHALL repeat. At the end of a row the focus SHALL stay on the last element.
+
+#### Scenario: Press right
+- **WHEN** the first Pinned App is in focus and the owner presses right
+- **THEN** the second plate has the focus
+
+#### Scenario: End of the row
+- **WHEN** the last plate is in focus and the owner presses right
+- **THEN** the focus does not move
+
+### Requirement: Button map
+The Hub SHALL use these buttons: A confirms, B goes back, X opens the options or the first action of the screen, Y opens the Device function or the second action, R1 opens the Library from the home screen, L1 returns to the home screen, Start opens the settings of Atrio.
+
+#### Scenario: Back on the home screen
+- **WHEN** the home screen is shown and the owner presses B
+- **THEN** nothing changes and the Hub stays in front
+
+#### Scenario: Back from the Library
+- **WHEN** the Library is open and the owner presses B
+- **THEN** the home screen is shown, and the focus is where it was before the Library opened
+
+### Requirement: Button legend
+Each screen SHALL show a legend that names the action of each button that works on that screen. The legend SHALL change with the screen. Each entry SHALL show the letter that is printed on the physical button.
+
+#### Scenario: Legend on the Library
+- **WHEN** the Library is open
+- **THEN** the legend shows the buttons for open, pin, hide and back to home
+
+#### Scenario: Controller style changes
+- **WHEN** the owner changes the controller style of the device so that two buttons swap their codes
+- **THEN** the same physical buttons still confirm and go back, and the legend shows their printed letters
+
+### Requirement: Touch
+Every action that a button does SHALL also be possible with a touch. A tap on an element SHALL activate it.
+
+#### Scenario: Tap a plate
+- **WHEN** the owner taps a Pinned App that is not in focus
+- **THEN** the app starts
+
+#### Scenario: Tap a legend entry
+- **WHEN** the owner taps the Library entry of the legend on the home screen
+- **THEN** the Library opens
+
+#### Scenario: Long press a plate
+- **WHEN** the owner presses a Pinned App for a long time
+- **THEN** the options of that app open
+
+### Requirement: Sound feedback
+The Hub SHALL play a short sound when the focus moves, on confirm, on back and when a page opens. The sounds SHALL be original and SHALL follow the media volume. One setting SHALL turn them off.
+
+#### Scenario: Sounds off
+- **WHEN** the owner turns the interface sounds off and moves the focus
+- **THEN** no sound plays
+
+### Requirement: Haptic feedback
+The Hub SHALL give a short vibration when the focus moves and on confirm. One setting SHALL turn it off.
+
+#### Scenario: Haptics off
+- **WHEN** the owner turns the haptics off and moves the focus
+- **THEN** the device does not vibrate
