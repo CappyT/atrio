@@ -7,8 +7,15 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
-/** The line glyphs of `docs/design/mock.html`, on a grid of 24 units. A component draws a glyph in its own colour. */
+/**
+ * The line glyphs of `docs/design/mock.html`, on a grid of 24 units. A component draws a glyph in its own colour.
+ * [Speaker], [Hidden], [Info], [Move] and [Cog] are not in the mock: they follow its line style.
+ */
 object Glyphs {
     val Frontend by lazy { glyph(rect(7, 5, 10, 14, 2f), "M4 8v8M20 8v8") }
     val Stream by lazy { glyph(rect(3, 5, 18, 12, 2f), "M10 9v4l4-2zM8 21h8") }
@@ -55,6 +62,11 @@ object Glyphs {
     val Close by lazy { glyph("M6 6l12 12M18 6 6 18") }
     val Left by lazy { glyph("M15 5l-7 7 7 7") }
     val Right by lazy { glyph("M9 5l7 7-7 7") }
+    val Speaker by lazy { glyph("M11 5 6 9H3v6h3l5 4z", "M15.5 8.5a5 5 0 0 1 0 7", "M18.5 5.5a9.2 9.2 0 0 1 0 13") }
+    val Hidden by lazy { glyph("M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z", circle(12f, 12f, 2.8f), "M4 4l16 16") }
+    val Info by lazy { glyph(circle(12f, 12f, 9f), "M12 11v5.5M12 7.6v.1") }
+    val Move by lazy { glyph("M8 3 4 7l4 4M4 7h16M16 13l4 4-4 4M20 17H4") }
+    val Cog by lazy { glyph(cog(), circle(12f, 12f, 3f)) }
 }
 
 private fun glyph(vararg paths: String): ImageVector =
@@ -72,5 +84,20 @@ private fun glyph(vararg paths: String): ImageVector =
 
 private fun rect(x: Int, y: Int, w: Int, h: Int, r: Float) =
     "M${x + r} ${y}h${w - 2 * r}a$r $r 0 0 1 $r ${r}v${h - 2 * r}a$r $r 0 0 1 -$r ${r}h${2 * r - w}a$r $r 0 0 1 -$r -${r}v${2 * r - h}a$r $r 0 0 1 $r -${r}z"
+
+// A gear outline: each tooth is a trapezoid between the root circle and the outer circle.
+private fun cog(teeth: Int = 8, outer: Float = 9.6f, root: Float = 7.2f): String {
+    val step = 2 * PI / teeth
+    val points = (0 until teeth).flatMap { tooth ->
+        val centre = tooth * step - PI / 2
+        listOf(root to -0.27, outer to -0.15, outer to 0.15, root to 0.27).map { (radius, side) ->
+            val angle = centre + side * step
+            "${unit(12 + radius * cos(angle))} ${unit(12 + radius * sin(angle))}"
+        }
+    }
+    return "M" + points.joinToString("L") + "z"
+}
+
+private fun unit(value: Double): Float = (value * 100).roundToInt() / 100f
 
 private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0z"

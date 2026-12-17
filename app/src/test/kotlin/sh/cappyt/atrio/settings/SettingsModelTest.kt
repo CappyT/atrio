@@ -210,10 +210,18 @@ class SettingsModelTest {
     }
 
     @Test
+    fun theLegendOfAHiddenAppRowNamesItsAction() {
+        val hiddenRows = rows(Section.Hidden, SettingsInput(hidden = listOf(alpha, gamma)))
+        assertEquals(listOf(LegendItem.Show, LegendItem.Back), legend(MenuFocus(3, true, 1), hiddenRows))
+        assertEquals(listOf(LegendItem.Open, LegendItem.Back), legend(MenuFocus(3), hiddenRows))
+        assertEquals(R.string.settings_legend_show, LegendItem.Show.text)
+    }
+
+    @Test
     fun theLegendItemsRunTheirActions() {
         assertEquals(
-            listOf(Action.Confirm, Action.Confirm, Action.Options, Action.Back),
-            listOf(LegendItem.Open, LegendItem.Change, LegendItem.RemoveImage, LegendItem.Back).map { it.action },
+            listOf(Action.Confirm, Action.Confirm, Action.Confirm, Action.Options, Action.Back),
+            LegendItem.entries.map { it.action },
         )
     }
 
@@ -268,8 +276,27 @@ class SettingsModelTest {
     }
 
     @Test
+    fun backInTheContentReturnsToTheMenu() {
+        assertEquals(Handled(MenuFocus(1, false, 2), Outcome.Closed), handle(Action.Back, MenuFocus(1, true, 2), iconRows))
+        assertEquals(Handled(MenuFocus(4), Outcome.Closed), handle(Action.Back, MenuFocus(4, true, 0), aboutRows))
+    }
+
+    @Test
+    fun backInTheMenuGoesToTheDefaultThatClosesThePage() {
+        assertEquals(Handled(MenuFocus(1), Outcome.NotHandled), handle(Action.Back, MenuFocus(1), iconRows))
+        // A section with no row has no content to be in.
+        assertEquals(Handled(MenuFocus(3), Outcome.NotHandled), handle(Action.Back, MenuFocus(3, true, 0), emptyList()))
+    }
+
+    @Test
+    fun theLegendShowsBackInTheMenuAndInTheContent() {
+        assertEquals(LegendItem.Back, legend(MenuFocus(1), iconRows).last())
+        assertEquals(LegendItem.Back, legend(MenuFocus(1, true, 2), iconRows).last())
+    }
+
+    @Test
     fun theOtherActionsGoToTheDefaults() {
-        for (action in listOf(Action.Back, Action.Secondary, Action.Library, Action.Home, Action.Settings)) {
+        for (action in listOf(Action.Secondary, Action.Library, Action.Home, Action.Settings)) {
             assertEquals(Handled(MenuFocus(1, true, 1), Outcome.NotHandled), handle(action, MenuFocus(1, true, 1), iconRows))
             assertEquals(Handled(MenuFocus(1), Outcome.NotHandled), handle(action, MenuFocus(1), iconRows))
         }

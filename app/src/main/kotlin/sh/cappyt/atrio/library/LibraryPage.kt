@@ -39,6 +39,8 @@ import sh.cappyt.atrio.design.Palette
 import sh.cappyt.atrio.design.ReadingsRow
 import sh.cappyt.atrio.design.Sizes
 import sh.cappyt.atrio.design.Type
+import sh.cappyt.atrio.design.listFade
+import sh.cappyt.atrio.design.scrollThumb
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.Outcome
 
@@ -123,16 +125,18 @@ fun LibraryPage(hub: Hub) {
 private fun Grid(hub: Hub, state: LibraryState, onTap: (String) -> Unit, onLongPress: (String) -> Unit) {
     val grid = rememberLazyGridState()
     KeepInView(grid, state.focusIndex)
-    // The ring of a plate draws outside its cell: the content padding keeps it inside the clip of the grid.
-    val ring = Sizes.PlateRingGap + Sizes.PlateRingWidth
+    // The content padding holds the fade of the rows that leave the view, and the ring of a plate in focus.
+    val edge = Sizes.ListFade
     val cell = Sizes.Plate + Sizes.CellLabelGap + with(LocalDensity.current) { Type.CellLabel.lineHeight.toDp() }
     LazyVerticalGrid(
         GridCells.Fixed(LIBRARY_COLUMNS),
         Modifier
-            .padding(start = Sizes.ScreenSide, top = Sizes.GridTop - ring, end = Sizes.ScreenSide)
-            .height(cell * ROWS_IN_VIEW + Sizes.GridRowGap * (ROWS_IN_VIEW - 1) + ring * 2),
+            .padding(start = Sizes.ScreenSide, top = Sizes.GridTop - edge, end = Sizes.ScreenSide)
+            .height(cell * ROWS_IN_VIEW + Sizes.GridRowGap * (ROWS_IN_VIEW - 1) + edge * 2)
+            .scrollThumb(grid)
+            .listFade(grid),
         state = grid,
-        contentPadding = PaddingValues(vertical = ring),
+        contentPadding = PaddingValues(vertical = edge),
         verticalArrangement = Arrangement.spacedBy(Sizes.GridRowGap),
     ) {
         items(state.apps, key = { it.component }) { app ->
@@ -141,11 +145,7 @@ private fun Grid(hub: Hub, state: LibraryState, onTap: (String) -> Unit, onLongP
                 label = app.label,
                 focused = app.component == state.focus,
                 onClick = { onTap(app.component) },
-                // The padding keeps two long names in one row apart.
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateItem(Motion.focus(), Motion.focus(), Motion.focus())
-                    .padding(horizontal = Sizes.CellLabelGap / 2),
+                modifier = Modifier.fillMaxWidth().animateItem(Motion.focus(), Motion.focus(), Motion.focus()),
                 onLongClick = { onLongPress(app.component) },
             )
         }

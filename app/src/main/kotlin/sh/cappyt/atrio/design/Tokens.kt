@@ -69,6 +69,7 @@ object Sizes {
     const val GridColumns = 6
     val GridRowGap = 22.dp
     val CellLabelGap = 8.dp
+    val CellLabelSide = 8.dp
     const val CellLabelAlpha = 0.88f
 
     val MenuWidth = 196.dp
@@ -110,6 +111,11 @@ object Sizes {
     val ListPanelShadowRight = 4.dp
     val ListPanelShadowDown = 6.dp
     const val ListPanelShadowAlpha = 0.45f
+
+    val ScrollThumbWidth = 3.dp
+    val ScrollThumbGap = 3.dp
+    const val ScrollThumbAlpha = 0.4f
+    val ListFade = 24.dp
 
     val MessageHeight = 40.dp
     val MessageRadius = 14.dp

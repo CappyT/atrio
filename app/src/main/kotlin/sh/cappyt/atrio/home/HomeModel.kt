@@ -87,6 +87,28 @@ fun HomeState.settled(): HomeState {
     return HomeState(order, from)
 }
 
+/**
+ * Where each plate starts its slide when the order changes from [before] to this state in move mode: its distance
+ * from its new place, with a plus sign to the right. [plate] and [focused] are the widths of a plate and of the
+ * plate in focus in the dock, and [gap] is the space between two plates. Empty outside move mode.
+ */
+fun HomeState.slideFrom(before: HomeState, plate: Float, focused: Float, gap: Float): Map<String, Float> {
+    if (before.moveFrom == null || before.pinned == pinned) return emptyMap()
+    // The focus stays on its plate in move mode, so each plate has one width before and after.
+    val moved = app
+    fun places(order: List<String>): Map<String, Float> {
+        var left = 0f
+        return order.associateWith { component -> left.also { left += (if (component == moved) focused else plate) + gap } }
+    }
+    val from = places(before.pinned)
+    return buildMap {
+        for ((component, place) in places(pinned)) {
+            val start = from[component] ?: continue
+            if (start != place) put(component, start - place)
+        }
+    }
+}
+
 fun HomeState.handle(action: Action): Step = when {
     // The Hub resets the stack, and the new home entry has no panel and no move.
     action == Action.Home -> Step(this, Outcome.NotHandled)

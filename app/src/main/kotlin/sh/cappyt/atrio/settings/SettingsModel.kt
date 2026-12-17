@@ -177,6 +177,7 @@ fun HubState.after(action: RowAction): HubState = when (action) {
 enum class LegendItem(val action: Action, val text: Int) {
     Open(Action.Confirm, R.string.settings_legend_open),
     Change(Action.Confirm, R.string.settings_legend_change),
+    Show(Action.Confirm, R.string.settings_legend_show),
     RemoveImage(Action.Options, R.string.settings_legend_remove_image),
     Back(Action.Back, R.string.settings_legend_back),
 }
@@ -186,7 +187,7 @@ fun legend(focus: MenuFocus, rows: List<SettingsRow>): List<LegendItem> {
     val row = if (focus.inContent) rows.getOrNull(focus.row) else null
     return listOfNotNull(
         LegendItem.Open.takeIf { !focus.inContent && rows.isNotEmpty() },
-        LegendItem.Change.takeIf { row?.confirm != null },
+        row?.confirm?.let { if (it is RowAction.Unhide) LegendItem.Show else LegendItem.Change },
         LegendItem.RemoveImage.takeIf { row?.options != null },
         LegendItem.Back,
     )
@@ -212,6 +213,8 @@ fun handle(action: Action, focus: MenuFocus, rows: List<SettingsRow>, sections: 
             else -> Handled(from, Outcome.NotHandled)
         }
         Action.Options -> row?.options?.let { Handled(from, Outcome.Confirmed, it) } ?: Handled(from, Outcome.NotHandled)
+        // In the menu, back keeps the default of the Hub: it closes the page.
+        Action.Back -> if (from.inContent) Handled(from.copy(inContent = false), Outcome.Closed) else Handled(from, Outcome.NotHandled)
         else -> Handled(from, Outcome.NotHandled)
     }
 }

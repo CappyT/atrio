@@ -204,6 +204,30 @@ class HomeModelTest {
         assertEquals(step.state.pinned, HubState(pinned = apps).place(place.component, place.index).pinned)
     }
 
+    // Slide of move mode: a plate is 10 wide, the plate in focus 30, and the gap is 2.
+
+    @Test
+    fun aMoveStartsThePlateAndItsNeighbourAtTheirOldPlaces() {
+        val moved = moving.after(Action.MoveRight)
+        // "a/A" went from 0 to 12, and "b/B" from 32 to 0. "c/C" keeps its place.
+        assertEquals(mapOf("a/A" to -12f, "b/B" to 32f), moved.slideFrom(moving, 10f, 30f, 2f))
+        assertEquals(mapOf("a/A" to 12f, "b/B" to -32f), moving.slideFrom(moved, 10f, 30f, 2f))
+    }
+
+    @Test
+    fun aCancelStartsEachPlateThatReturnsAtItsPlaceOfTheMove() {
+        val moved = moving.after(Action.MoveRight, Action.MoveRight)
+        val back = moved.handle(Action.Back).state
+        assertEquals(mapOf("a/A" to 24f, "b/B" to -32f, "c/C" to -32f), back.slideFrom(moved, 10f, 30f, 2f))
+    }
+
+    @Test
+    fun nothingSlidesOutsideMoveModeOrWithTheSameOrder() {
+        assertEquals(emptyMap(), home.withPinned(listOf("b/B", "a/A", "c/C")).slideFrom(home, 10f, 30f, 2f))
+        assertEquals(emptyMap(), moving.slideFrom(home, 10f, 30f, 2f))
+        assertEquals(emptyMap(), moving.handle(Action.Confirm).state.slideFrom(moving, 10f, 30f, 2f))
+    }
+
     // Legend
 
     @Test

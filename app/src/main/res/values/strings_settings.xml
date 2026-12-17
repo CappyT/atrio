@@ -18,6 +18,7 @@
     <string name="settings_sounds">Interface sounds</string>
     <string name="settings_haptics">Haptics</string>
     <string name="settings_hidden_none">No app is hidden</string>
+    <string name="settings_image_unreadable">This image cannot be used</string>
     <string name="settings_version">Version</string>
     <string name="settings_root_helper" translatable="false">Root Helper</string>
     <string name="settings_root_available">Available</string>
@@ -29,6 +30,7 @@
     <string name="settings_font_value" translatable="false">Bricolage Grotesque, SIL Open Font License 1.1</string>
     <string name="settings_legend_open">Open</string>
     <string name="settings_legend_change">Change</string>
+    <string name="settings_legend_show">Show in Library</string>
     <string name="settings_legend_remove_image">Remove image</string>
     <string name="settings_legend_back">Back</string>
 </resources>

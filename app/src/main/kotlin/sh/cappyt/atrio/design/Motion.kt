@@ -17,6 +17,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.math.max
 import kotlin.math.min
 
 /** Fades from the content of one [key] to the content of the next. A page stack puts it around its pages. */
@@ -32,19 +36,30 @@ fun Modifier.dockFocusMargin(focused: Boolean): Modifier {
     return padding(start = margin, end = margin, bottom = margin)
 }
 
-/** Scrolls a lazy row or column with an animation until the item [index] is in view, inside the content padding. */
+/**
+ * Scrolls a lazy row or column with an animation until the item [index] is in view, inside the content padding
+ * and at least [margin] from each end of the list. A list with a fade gives the size of the fade as [margin].
+ */
 @Composable
-fun KeepInView(state: LazyListState, index: Int) {
-    LaunchedEffect(state, index) {
-        state.keepInView({ state.layoutInfo.run { viewportEndOffset - afterContentPadding } }) { state.layoutInfo.extent(index) }
+fun KeepInView(state: LazyListState, index: Int, margin: Dp = 0.dp) {
+    val edge = with(LocalDensity.current) { margin.roundToPx() }
+    LaunchedEffect(state, index, edge) {
+        state.keepInView(
+            start = { max(edge - state.layoutInfo.beforeContentPadding, 0) },
+            end = { state.layoutInfo.run { viewportEndOffset - max(afterContentPadding, edge) } },
+        ) { state.layoutInfo.extent(index) }
     }
 }
 
-/** Scrolls a lazy grid with an animation until the item [index] is in view, inside the content padding. */
+/** Scrolls a lazy grid with an animation until the item [index] is in view, as the list form does. */
 @Composable
-fun KeepInView(state: LazyGridState, index: Int) {
-    LaunchedEffect(state, index) {
-        state.keepInView({ state.layoutInfo.run { viewportEndOffset - afterContentPadding } }) { state.layoutInfo.extent(index) }
+fun KeepInView(state: LazyGridState, index: Int, margin: Dp = 0.dp) {
+    val edge = with(LocalDensity.current) { margin.roundToPx() }
+    LaunchedEffect(state, index, edge) {
+        state.keepInView(
+            start = { max(edge - state.layoutInfo.beforeContentPadding, 0) },
+            end = { state.layoutInfo.run { viewportEndOffset - max(afterContentPadding, edge) } },
+        ) { state.layoutInfo.extent(index) }
     }
 }
 
@@ -62,13 +77,13 @@ internal fun blend(from: Color, to: Color, fraction: Float): Color = when (fract
 // On the main axis, from the start of the content. An item that is not laid out has an estimate.
 private class Extent(val start: Int, val end: Int, val exact: Boolean)
 
-private suspend fun ScrollableState.keepInView(viewportEnd: () -> Int, extent: () -> Extent?) {
+private suspend fun ScrollableState.keepInView(start: () -> Int, end: () -> Int, extent: () -> Extent?) {
     // The second pass corrects an estimate.
     repeat(2) {
         val item = extent() ?: return
         val delta = when {
-            item.start < 0 -> item.start
-            item.end > viewportEnd() -> min(item.end - viewportEnd(), item.start)
+            item.start < start() -> item.start - start()
+            item.end > end() -> min(item.end - end(), item.start - start())
             else -> return
         }
         animateScrollBy(delta.toFloat(), Motion.focus())

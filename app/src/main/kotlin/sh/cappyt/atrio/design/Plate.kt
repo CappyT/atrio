@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -43,7 +44,10 @@ fun Plate(
     }
 }
 
-/** A plate with its label under it: one cell of the Library grid. */
+/**
+ * A plate with its label under it: one cell of the Library grid. The label is narrower than the cell by
+ * [Sizes.CellLabelSide] at each side and ends with an ellipsis, so two long labels in one row stay apart.
+ */
 @Composable
 fun LabelledPlate(
     icon: Painter,
@@ -59,6 +63,11 @@ fun LabelledPlate(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Plate(icon, focused, onClick, onLongClick = onLongClick)
-        Label(label, Type.CellLabel, color = Palette.Paper.copy(alpha = lerp(Sizes.CellLabelAlpha, 1f, progress(focused))))
+        Label(
+            label,
+            Type.CellLabel,
+            Modifier.padding(horizontal = Sizes.CellLabelSide),
+            Palette.Paper.copy(alpha = lerp(Sizes.CellLabelAlpha, 1f, progress(focused))),
+        )
     }
 }

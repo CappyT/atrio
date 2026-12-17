@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.provider.Settings
 import android.text.format.DateFormat
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -37,14 +39,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -158,6 +163,7 @@ private fun BoxScope.Dock(hub: Hub, state: HomeState, onTouch: (Step) -> Unit) {
             Snapshot.withoutReadObservation { list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset) }
         }
     }
+    val slide = dockSlide(state)
     LazyRow(
         Modifier.align(Alignment.BottomStart)
             .padding(bottom = Sizes.DockBottom - DockBleed)
@@ -169,7 +175,10 @@ private fun BoxScope.Dock(hub: Hub, state: HomeState, onTouch: (Step) -> Unit) {
         verticalAlignment = Alignment.Bottom,
     ) {
         itemsIndexed(state.pinned, key = { _, component -> component }) { index, component ->
-            DockPlate(hub.appIcon(component) ?: NoIcon, index == state.focus, { onTouch(state.tap(index)) }) {
+            val focused = index == state.focus
+            // The plate that moves passes over the plate that gives it its place.
+            val over = Modifier.zIndex(if (focused) 1f else 0f).graphicsLayer { translationX = slide[component] ?: 0f }
+            DockPlate(hub.appIcon(component) ?: NoIcon, focused, { onTouch(state.tap(index)) }, over) {
                 onTouch(state.longPress(index))
             }
         }
@@ -183,8 +192,36 @@ private fun BoxScope.Dock(hub: Hub, state: HomeState, onTouch: (Step) -> Unit) {
 }
 
 @Composable
-private fun DockPlate(icon: Painter, focused: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
-    Plate(icon, focused, onClick, Modifier.dockFocusMargin(focused), grows = true, onLongClick = onLongClick)
+private fun DockPlate(icon: Painter, focused: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: () -> Unit) {
+    Plate(icon, focused, onClick, modifier.dockFocusMargin(focused), grows = true, onLongClick = onLongClick)
+}
+
+/**
+ * The slide of move mode: for each plate, how far it draws from its place, in pixels. It starts at
+ * [slideFrom] and goes to nothing with the focus timing.
+ *
+ * The slide only draws a plate at another place. The row lays out the new order at once, so the scroll to the
+ * focus works as it does with no animation. The item animation of the lazy row stopped that scroll.
+ */
+@Composable
+private fun dockSlide(state: HomeState): Map<String, Float> {
+    val slide = remember { mutableStateMapOf<String, Float>() }
+    val shown = remember { arrayOf(state) }
+    val starts = with(LocalDensity.current) {
+        state.slideFrom(shown[0], Sizes.Plate.toPx(), (Sizes.PlateFocused + Sizes.DockFocusMargin * 2).toPx(), Sizes.DockGap.toPx())
+    }
+    shown[0] = state
+    // Set in the composition, so the first frame of the new order already draws each plate at its old place.
+    for ((component, distance) in starts) slide[component] = (slide[component] ?: 0f) + distance
+    LaunchedEffect(state.pinned) {
+        val start = slide.toMap()
+        if (start.isEmpty()) return@LaunchedEffect
+        animate(1f, 0f, animationSpec = Motion.focus()) { left, _ ->
+            for ((component, distance) in start) slide[component] = distance * left
+        }
+        slide.clear()
+    }
+    return slide
 }
 
 @Composable
@@ -279,11 +316,11 @@ private fun optionLabel(option: PlateOption): String = stringResource(
 @Composable
 private fun optionIcon(option: PlateOption): Painter = rememberVectorPainter(
     when (option) {
-        PlateOption.Move -> Glyphs.Sync
+        PlateOption.Move -> Glyphs.Move
         PlateOption.Unpin -> Glyphs.Close
-        PlateOption.Hide -> Glyphs.Box
-        PlateOption.AppInfo -> Glyphs.Profile
-        PlateOption.Settings -> Glyphs.Gear
+        PlateOption.Hide -> Glyphs.Hidden
+        PlateOption.AppInfo -> Glyphs.Info
+        PlateOption.Settings -> Glyphs.Cog
     },
 )
 

@@ -15,6 +15,16 @@ The owner approved this design on 2026-12-17. It is the reference for every scre
 
 The glyphs in the mock are placeholders. The app shows the real icon of each app.
 
+Five glyphs are not in the mock. They have its line style: a box of 24 units, a stroke of 1.9 units, round caps and joins.
+
+| Glyph | Shape | Use |
+|---|---|---|
+| `Speaker` | A speaker with two sound waves | Menu of the settings: Sound and haptics |
+| `Hidden` | An eye with a line through it | Menu of the settings: Hidden Apps. Options panel: hide |
+| `Info` | A circle with an "i" | Menu of the settings: About. Options panel: app info |
+| `Move` | Two arrows, one to the left and one to the right | Options panel: move |
+| `Cog` | A gear with eight teeth | Options panel: settings of Atrio |
+
 ## Direction: Diorama
 
 The Backdrop fills the screen and gives the style. The interface is neutral, so it works over a low-poly scene, a pixel-art scene or a system live wallpaper.
@@ -84,6 +94,7 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | Counts | 8 dp under the title, 16 sp, opacity 0.85 |
 | Grid | 36 dp from the left and the right, 122 dp from the top, 6 equal columns, 22 dp between rows |
 | Cell | Plate of 72 dp centred in the column, 8 dp to the label, label line of 18 dp |
+| Label width | The column less 8 dp at each side. A longer name ends with an ellipsis, so two long names in one row stay 16 dp apart |
 | Label | Opacity 0.88, and 1 for the cell in focus |
 | Focused cell | The plate stays at 72 dp, inverts and gets the ring |
 
@@ -132,6 +143,18 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | List panel subtitle | 14 sp, weight 500, opacity 0.85, 6 dp under the title, 10 dp to the first row |
 | List panel row | 44 dp high, 12 dp padding at each side, radius 12 dp, glyph 20 dp, 10 dp to the label. The row in focus is Paper with Ink content |
 | Veil over a game | `#0A0A14` at 0.65 |
+
+### Lists that scroll
+
+A list or a grid that holds more than it shows uses these helpers of `design`.
+
+| Element | Size |
+|---|---|
+| Scroll thumb (`scrollThumb`) | 3 dp wide, Paper at 0.40, round ends, 3 dp right of the list. Its track is the height of the list inside the content padding |
+| Thumb length and place | The length is the share of the content in view. The place follows the scroll |
+| List fade (`listFade`) | 24 dp at an edge where more rows exist, from nothing at the edge to the full row. It grows with the first 24 dp of the scroll |
+| Row in focus (`KeepInView` with a margin) | At least 24 dp from an edge of the list, so the fade never covers it. At the first and the last row the list has no fade |
+| Library grid | Content padding of 24 dp at the top and the bottom. It holds the fade, and the two rows keep their place |
 
 ### Shadows
 
@@ -205,7 +228,8 @@ The mock is static. A change of focus, of a switch or of the scroll position tak
 | Focus on an option row | The ring, as on a plate. The pill of the value and the colour of its text | 120 ms | Ease-out |
 | Menu item, list panel row | The Paper highlight fades, the content changes colour | 120 ms | Ease-out |
 | Switch | The knob moves, the track and the knob change colour | 120 ms | Ease-out |
-| Scroll to the focus | The dock or the grid moves until the item in focus is inside its padding | 120 ms | Ease-out |
+| Scroll to the focus | The dock, the grid or the list moves until the item in focus is inside its padding | 120 ms | Ease-out |
+| Move mode | The plate and the plate that gives it its place slide to their new places. The plate that moves is on top | 120 ms | Ease-out |
 | Page change | The old page fades out while the new page fades in | 150 ms | Linear |
 
 A component shows its first state with no animation.

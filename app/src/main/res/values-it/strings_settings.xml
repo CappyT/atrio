@@ -18,6 +18,7 @@
     <string name="settings_sounds">Suoni dell\'interfaccia</string>
     <string name="settings_haptics">Vibrazione</string>
     <string name="settings_hidden_none">Nessuna app nascosta</string>
+    <string name="settings_image_unreadable">Questa immagine non si può usare</string>
     <string name="settings_version">Versione</string>
     <string name="settings_root_available">Disponibile</string>
     <string name="settings_root_not_available">Non disponibile</string>
@@ -26,6 +27,7 @@
     <string name="settings_font">Carattere</string>
     <string name="settings_legend_open">Apri</string>
     <string name="settings_legend_change">Modifica</string>
+    <string name="settings_legend_show">Mostra in Libreria</string>
     <string name="settings_legend_remove_image">Rimuovi immagine</string>
     <string name="settings_legend_back">Indietro</string>
 </resources>

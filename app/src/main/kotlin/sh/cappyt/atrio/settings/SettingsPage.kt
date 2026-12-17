@@ -55,6 +55,8 @@ import sh.cappyt.atrio.design.Palette
 import sh.cappyt.atrio.design.Sizes
 import sh.cappyt.atrio.design.Switch
 import sh.cappyt.atrio.design.Type
+import sh.cappyt.atrio.design.listFade
+import sh.cappyt.atrio.design.scrollThumb
 import sh.cappyt.atrio.icons.IconSource
 import sh.cappyt.atrio.icons.installedIconPacks
 import sh.cappyt.atrio.input.MenuFocus
@@ -75,9 +77,9 @@ private val Section.glyph: ImageVector
     get() = when (this) {
         Section.Backdrop -> Glyphs.Image
         Section.Icons -> Glyphs.Grid
-        Section.Feedback -> Glyphs.Touch
-        Section.Hidden -> Glyphs.Shield
-        Section.About -> Glyphs.Chip
+        Section.Feedback -> Glyphs.Speaker
+        Section.Hidden -> Glyphs.Hidden
+        Section.About -> Glyphs.Info
     }
 
 private class Shown(var section: Section? = null, var keys: List<String>? = null)
@@ -129,18 +131,22 @@ fun SettingsPage(hub: Hub) {
     }
 
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
+    val unreadable = stringResource(R.string.settings_image_unreadable)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val component = pending
         pending = null
         if (uri != null && component != null) {
             scope.launch {
-                withContext(Dispatchers.IO) {
+                val stored = withContext(Dispatchers.IO) {
                     try {
                         hub.ownerImages.set(component) { context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException() }
                     } catch (_: IOException) {
+                        false
                     } catch (_: SecurityException) {
+                        false
                     }
                 }
+                if (!stored) hub.say(unreadable)
                 images++
             }
         }
@@ -222,9 +228,9 @@ fun SettingsPage(hub: Hub) {
 @Composable
 private fun ColumnScope.RowList(hub: Hub, rows: List<SettingsRow>, focused: Int?, onClick: (Int) -> Unit) {
     val list = rememberLazyListState()
-    if (focused != null) KeepInView(list, focused)
+    if (focused != null) KeepInView(list, focused, Sizes.ListFade)
     LazyColumn(
-        Modifier.weight(1f).fillMaxWidth().bleed(RingBleed),
+        Modifier.weight(1f).fillMaxWidth().bleed(RingBleed).scrollThumb(list).listFade(list),
         state = list,
         contentPadding = PaddingValues(RingBleed),
         verticalArrangement = Arrangement.spacedBy(Sizes.ContentGap),
