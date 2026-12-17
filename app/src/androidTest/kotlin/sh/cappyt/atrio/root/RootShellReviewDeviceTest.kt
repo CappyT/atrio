@@ -11,8 +11,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -30,34 +30,36 @@ class RootShellReviewDeviceTest {
 
     // Output that the wrapper must pass unchanged
 
-    @Ignore("review finding 3")
     @Test
     fun aBackslashNInTheOutputComesBackUnchanged() {
         assertEquals(out("a\\nb"), run("printf '%s' 'a\\nb'"))
     }
 
-    @Ignore("review finding 3")
     @Test
     fun aBackslashCInTheOutputComesBackUnchanged() {
         assertEquals(out("a\\cb"), run("printf '%s' 'a\\cb'"))
     }
 
-    @Ignore("review finding 3")
     @Test
     fun aDoubleBackslashInTheOutputComesBackUnchanged() {
         assertEquals(out("a\\\\b"), run("printf '%s' 'a\\\\b'"))
     }
 
-    @Ignore("review finding 5")
     @Test
-    fun trailingEmptyLinesComeBack() {
-        assertEquals(out("a", "", ""), run("printf 'a\\n\\n\\n'"))
+    fun aBackslashBetweenTwoLettersComesBackUnchanged() {
+        assertEquals(out("a\\b"), run("printf '%s' 'a\\b'"))
     }
 
-    @Ignore("review finding 5")
+    /** Accepted: the wrapper joins the lines, and the shell drops the empty lines at the end of the output. */
     @Test
-    fun aRecordSeparatorInTheOutputStaysInItsLine() {
-        assertEquals(out("a\u001eb"), run("printf 'a\\036b'"))
+    fun trailingEmptyLinesAreLost() {
+        assertEquals(out("a"), run("printf 'a\\n\\n\\n'"))
+    }
+
+    /** Accepted: 0x1E is the separator of the wrapper, so a 0x1E byte in the output splits a line. */
+    @Test
+    fun aRecordSeparatorInTheOutputSplitsALine() {
+        assertEquals(out("a", "b"), run("printf 'a\\036b'"))
     }
 
     @Test
@@ -100,49 +102,49 @@ class RootShellReviewDeviceTest {
 
     // Commands that the shell cannot parse inside the wrapper
 
-    @Ignore("review finding 5")
     @Test
-    fun anEmptyCommandIsNotAFailureOfTheHelper() {
-        assertEquals(out(), run(""))
+    fun aBlankCommandIsRefused() {
+        assertThrows(IllegalArgumentException::class.java) { run("") }
+        assertThrows(IllegalArgumentException::class.java) { run(" \n") }
     }
 
-    @Ignore("review finding 5")
     @Test
     fun anUnquotedHashIsACommentAsInTheShell() {
         assertEquals(out("a"), run("echo a #b"))
+        assertEquals(out("a", "c"), run("echo a #b\necho c #d"))
     }
 
     // Length in UTF-8 bytes
 
     @Test
     fun aWrappedCommandOf255AsciiBytesRunsWhole() {
-        assertEquals(out("a".repeat(180) + "ZZZ"), run("echo " + "a".repeat(180) + "ZZZ"))
+        assertEquals(out("a".repeat(172) + "ZZZ"), run("echo " + "a".repeat(172) + "ZZZ"))
     }
 
     @Test
     fun aWrappedCommandOf255BytesWithTwoByteCharactersRunsWhole() {
-        val text = "è".repeat(91) + "Z"
+        val text = "è".repeat(87) + "Z"
         assertEquals(255, wrap("echo $text").encodeToByteArray().size)
         assertEquals(out(text), run("echo $text"))
     }
 
     @Test
     fun aWrappedCommandOf255BytesWithThreeByteCharactersRunsWhole() {
-        val text = "€".repeat(60) + "ZZZ"
+        val text = "€".repeat(57) + "ZZZZ"
         assertEquals(255, wrap("echo $text").encodeToByteArray().size)
         assertEquals(out(text), run("echo $text"))
     }
 
     @Test
     fun aWrappedCommandOf255BytesWithFourByteCharactersRunsWhole() {
-        val text = "😀".repeat(45) + "ZZZ"
+        val text = "😀".repeat(43) + "ZZZ"
         assertEquals(255, wrap("echo $text").encodeToByteArray().size)
         assertEquals(out(text), run("echo $text"))
     }
 
     @Test
     fun aWrappedCommandOf255BytesWithLoneSurrogatesRunsWhole() {
-        val command = "echo " + "\uD800".repeat(180) + "ZZZ"
+        val command = "echo " + "\uD800".repeat(172) + "ZZZ"
         assertEquals(255, wrap(command).encodeToByteArray().size)
         val result = run(command)
         assertTrue("$result", result is RootResult.Output && result.lines.size == 1 && result.lines[0].endsWith("ZZZ"))

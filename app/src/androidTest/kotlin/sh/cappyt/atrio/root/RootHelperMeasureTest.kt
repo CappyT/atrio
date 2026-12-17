@@ -166,6 +166,27 @@ class RootHelperMeasureTest {
         log("done")
     }
 
+    /** Commands with a newline, an unquoted `#` and a backslash in the output. Read-only. */
+    @Test
+    fun measureNewlineAndBackslash() {
+        val binder = binder()
+        assertNotNull("PServerBinder is not available", binder)
+        binder!!
+
+        run(binder, "newline-plain", "echo a\necho b")
+        run(binder, "newline-brace", "o=\$({\necho a\n} 2>&1); c=\$?; echo \"\$c|\$o\"")
+        run(binder, "newline-brace-hash", "o=\$({\necho a #b\n} 2>&1); c=\$?; echo \"\$c|\$o\"")
+        run(binder, "oneline-brace-hash", "o=\$({ echo a #b; } 2>&1); c=\$?; echo \"\$c|\$o\"")
+        val echoed = run(binder, "echo-backslash", "echo 'a\\b' 'a\\\\b' 'a\\nb'")
+        log("echo-backslash-hex | ${echoed.bytes?.joinToString(" ") { "%02x".format(it) }}")
+        run(binder, "printf-backslash", "printf '%s\\n' 'a\\b' 'a\\\\b'")
+        val wrapper = "o=\$({\nprintf '%s' 'a\\b\\\\c'\n} 2>&1); c=\$?; s=\$(printf '\\036'); printf '%s\\n' \"\$c|\${o//\$'\\n'/\$s}\""
+        run(binder, "wrap-printf-multiline", wrapper)
+        val oneLine = "o=\$({ printf '%s' 'a\\b\\\\c'; } 2>&1); c=\$?; s=\$(printf '\\036'); printf '%s\\n' \"\$c|\${o//\$'\\n'/\$s}\""
+        run(binder, "wrap-printf-oneline", oneLine)
+        log("wrap-lengths | multiline=${wrapper.length} | oneline=${oneLine.length}")
+    }
+
     private companion object {
         const val TAG = "AtrioRootMeasure"
         const val CALL_TIMEOUT_MS = 5_000L

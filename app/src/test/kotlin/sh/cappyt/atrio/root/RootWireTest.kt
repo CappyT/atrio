@@ -12,31 +12,47 @@ class RootWireTest {
     @Test
     fun wrapperIsTheMeasuredCommand() {
         assertEquals(
-            "o=\$({ id -u; } 2>&1); c=\$?; s=\$(printf '\\036'); echo \"\$c|\${o//\$'\\n'/\$s}\"",
+            "o=\$({\nid -u\n} 2>&1); c=\$?; s=\$(printf '\\036'); printf '%s\\n' \"\$c|\${o//\$'\\n'/\$s}\"",
             wrap("id -u"),
         )
     }
 
     @Test
-    fun wrapperAdds67Bytes() {
-        assertEquals(67, wrap("x").length - 1)
+    fun wrapperAdds75Bytes() {
+        assertEquals(75, wrap("x").length - 1)
+    }
+
+    @Test
+    fun theWrapperPrintsWithPrintfBecauseEchoReadsBackslashEscapes() {
+        assertTrue("printf '%s\\n'" in wrap("x"))
+        assertFalse("echo" in wrap("x"))
+    }
+
+    @Test
+    fun theCommandSitsOnItsOwnLineSoAHashEndsAtTheLineEnd() {
+        assertEquals(listOf("id -u #x"), wrap("id -u #x").lines().drop(1).take(1))
     }
 
     @Test
     fun aCommandOfTheLimitFitsAndOneByteMoreDoesNot() {
-        assertTrue(fitsTheHelper(wrap("a".repeat(188))))
-        assertFalse(fitsTheHelper(wrap("a".repeat(189))))
+        assertTrue(fitsTheHelper(wrap("a".repeat(180))))
+        assertFalse(fitsTheHelper(wrap("a".repeat(181))))
     }
 
     @Test
     fun theLimitCountsBytesNotCharacters() {
-        assertTrue(fitsTheHelper(wrap("è".repeat(94))))
-        assertFalse(fitsTheHelper(wrap("è".repeat(95))))
+        assertTrue(fitsTheHelper(wrap("è".repeat(90))))
+        assertFalse(fitsTheHelper(wrap("è".repeat(91))))
     }
 
     @Test
     fun parsesLinesAndExitCode() {
         assertEquals(RootResult.Output(listOf("a", "b", "c"), 0), parse("0|a\u001eb\u001ec\n"))
+    }
+
+    @Test
+    fun keepsABackslashInTheOutput() {
+        assertEquals(RootResult.Output(listOf("a\\b", "a\\\\b", "a\\nb"), 0), parse("0|a\\b\u001ea\\\\b\u001ea\\nb\n"))
     }
 
     @Test

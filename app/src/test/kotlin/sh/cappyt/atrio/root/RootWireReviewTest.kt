@@ -20,7 +20,7 @@ class RootWireReviewTest {
         )
         for (command in commands) {
             assertEquals(
-                "o=\$({ $command; } 2>&1); c=\$?; s=\$(printf '\\036'); echo \"\$c|\${o//\$'\\n'/\$s}\"",
+                "o=\$({\n$command\n} 2>&1); c=\$?; s=\$(printf '\\036'); printf '%s\\n' \"\$c|\${o//\$'\\n'/\$s}\"",
                 wrap(command),
             )
         }
@@ -33,11 +33,11 @@ class RootWireReviewTest {
 
     @Test
     fun theLimitCountsUtf8BytesOfEveryWidth() {
-        assertTrue(fitsTheHelper(wrap("😀".repeat(47))))
-        assertEquals(255, wrap("😀".repeat(47)).encodeToByteArray().size)
-        assertTrue(!fitsTheHelper(wrap("😀".repeat(47) + "a")))
-        assertTrue(fitsTheHelper(wrap("€".repeat(62) + "aa")))
-        assertTrue(!fitsTheHelper(wrap("€".repeat(63))))
+        assertTrue(fitsTheHelper(wrap("😀".repeat(45))))
+        assertEquals(255, wrap("😀".repeat(45)).encodeToByteArray().size)
+        assertTrue(!fitsTheHelper(wrap("😀".repeat(45) + "a")))
+        assertTrue(fitsTheHelper(wrap("€".repeat(59) + "aaa")))
+        assertTrue(!fitsTheHelper(wrap("€".repeat(61))))
     }
 
     // The reply

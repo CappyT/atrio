@@ -37,7 +37,10 @@ Findings that the client depends on:
 - The reply holds only the first line of stdout. Join lines in the command. `echo $(printf 'a\nb\nc')` returns `a b c\n`. `echo "$(printf 'a\nb\nc')"` returns `a\n`.
 - The byte 0x1E passes. `x=$(printf 'a\nb\nc'); s=$(printf '\036'); echo "${x//$'\n'/$s}"` returns `a\x1eb\x1ec\n`. The shell supports `${x//pattern/text}` and `$(...)`.
 - The helper captures stdout only. `ls /nonexistent-atrio` returns an empty reply. `{ ls /nonexistent-atrio; } 2>&1` returns `ls: /nonexistent-atrio: No such file or directory\n`.
-- A marker on a second line is lost, so `{ cmd; } 2>&1; echo "@@atrio:$?"` returns the first line of `cmd` and no marker. This command returns the exit code on the one line: `o=$({ cmd; } 2>&1); c=$?; echo "$c|$o"`. It returns `1|ls: /nonexistent-atrio: ...` for a failing `ls`, `3|` for `(exit 3)` and `0|a\x1eb\x1ec` when the output joins lines with 0x1E. The wrapper adds 35 bytes to the command, or 67 bytes with the 0x1E join, so the command may be 220 or 188 bytes long.
+- A marker on a second line is lost, so `{ cmd; } 2>&1; echo "@@atrio:$?"` returns the first line of `cmd` and no marker. The exit code must go on the one line of the reply.
+- The client sends `o=$({<newline><cmd><newline>} 2>&1); c=$?; s=$(printf '\036'); printf '%s\n' "$c|${o//$'\n'/$s}"`. It returns `1|ls: /nonexistent-atrio: ...` for a failing `ls`, `3|` for `(exit 3)` and `0|a\x1eb\x1ec` when the output joins lines with 0x1E. The wrapper adds 75 bytes to the command, so the command may be 180 bytes long (measured 2026-12-17: the wrapper with `printf '%s' 'a\b\\c'` is 95 bytes and returns `0|a\b\\c`).
+- The wrapper prints with `printf`, not `echo`: the `echo` of the helper shell reads backslash escapes. `echo 'a\b' 'a\\b' 'a\nb'` returns a backspace for `\b`, `a\b` for `a\\b` and a line break for `\n`. `printf '%s\n' 'a\b' 'a\\b'` returns `a\b` and `a\\b` unchanged (measured 2026-12-17).
+- The helper runs a command that holds a newline. `echo a<newline>echo b` returns `a\n`, the first line of stdout (measured 2026-12-17). The client puts the command on its own line in the wrapper: an unquoted `#` at the end of the command then comments out only that line. `o=$({<newline>echo a #b<newline>} 2>&1); c=$?; echo "$c|$o"` returns `0|a`. The same command on the wrapper line, `o=$({ echo a #b; } 2>&1); ...`, comments out the rest of the wrapper and returns an empty reply.
 - A command of 256 bytes or more is cut. The cut command runs. A 301-byte `echo` of `a` and `Z` printed 251 `a` and then `1` instead of `Z`. Do not send such a command.
 - A script file has no length limit. `sh <file>` ran a file with a 2005-byte `echo` line, and the reply held all 2002 bytes of the output. The reply is not capped at 256 bytes.
 - A file written by the helper belongs to root, mode 0600, and the app cannot read it. Read it through the helper.
@@ -47,7 +50,7 @@ Findings that the client depends on:
 - The helper runs only the first 255 bytes of a command (measured). It drops the rest without an error. Keep a command under 255 bytes, or write a script file and run the file.
 - The reply holds the first line of stdout (measured). Join values on one line: `echo $(cat a) $(cat b)`.
 - Send one call at a time. A call can hang: bound each call with a timeout. The measurement saw no hang.
-- Quote a value that contains `#`: the shell reads `#` as the start of a comment.
+- Quote a value that contains `#` when you send a command without the client: the shell reads `#` as the start of a comment. The client sends the command on its own line, so a `#` ends at the end of the command.
 
 ## Reach
 

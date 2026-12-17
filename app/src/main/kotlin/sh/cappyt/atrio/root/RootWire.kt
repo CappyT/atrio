@@ -5,9 +5,13 @@ internal const val MAX_COMMAND_BYTES = 255
 
 private const val SEPARATOR = '\u001e'
 
-/** Joins the lines with 0x1E and puts the exit code in front: the helper returns one line of stdout. */
+/**
+ * Joins the lines with 0x1E and puts the exit code in front: the helper returns one line of stdout.
+ * It prints with `printf`, because the `echo` of the helper shell reads backslash escapes. The command sits on
+ * its own line, so that an unquoted `#` at its end comments out only that line.
+ */
 internal fun wrap(command: String): String =
-    "o=\$({ $command; } 2>&1); c=\$?; s=\$(printf '\\036'); echo \"\$c|\${o//\$'\\n'/\$s}\""
+    "o=\$({\n$command\n} 2>&1); c=\$?; s=\$(printf '\\036'); printf '%s\\n' \"\$c|\${o//\$'\\n'/\$s}\""
 
 internal fun fitsTheHelper(wrapped: String): Boolean = wrapped.encodeToByteArray().size <= MAX_COMMAND_BYTES
 

@@ -3,13 +3,18 @@ package sh.cappyt.atrio.root
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
@@ -19,7 +24,7 @@ import kotlinx.coroutines.test.testTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RootShellTest {
-    private fun TestScope.shell(fake: FakeBinder) = RootShell(fake::call, backgroundScope, testTimeSource)
+    private fun TestScope.shell(fake: FakeBinder) = RootShell(fake::call, StandardTestDispatcher(testScheduler), testTimeSource)
 
     private fun failure(kind: RootFailure) = RootResult.Failure(kind)
 
@@ -166,19 +171,75 @@ class RootShellTest {
         assertEquals("1", fake.flags.last())
     }
 
+    // A caller is cancelled
+
+    @Test
+    fun aCancelledCallerDoesNotBlockTheNextRequest() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val fake = FakeBinder(handler = { command ->
+            if ("first" in command) gate.await()
+            output("ok")
+        })
+        val shell = shell(fake)
+        val first = launch { shell.run("echo first", 5.seconds) }
+        runCurrent()
+        val waiting = launch { shell.run("echo waiting", 5.seconds) }
+        runCurrent()
+        waiting.cancelAndJoin()
+        first.cancelAndJoin()
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(lines("ok"), shell.run("echo next", 2.seconds))
+        assertEquals(listOf(probeCommand, wrap("echo first"), wrap("echo next")), fake.commands)
+        assertEquals(1, fake.maxActive)
+    }
+
+    @Test
+    fun aCallerCancelledBeforeItCallsRunSendsNothingAndLeavesNoSlot() = runTest {
+        val fake = FakeBinder()
+        val shell = shell(fake)
+        launch {
+            cancel()
+            shell.run("echo cancelled", 2.seconds)
+        }.join()
+        assertEquals(emptyList(), fake.commands)
+        assertEquals(lines(), shell.run("echo after", 2.seconds))
+        assertEquals(0, currentTime)
+    }
+
+    // Output with a backslash
+
+    @Test
+    fun outputWithABackslashComesBackUnchanged() = runTest {
+        val fake = FakeBinder(handler = { output("a\\b", "a\\\\b", "a\\nb") })
+        assertEquals(lines("a\\b", "a\\\\b", "a\\nb"), shell(fake).run("printf '%s' 'a\\b'", 2.seconds))
+    }
+
+    // A blank command
+
+    @Test
+    fun aBlankCommandIsAProgrammingError() = runTest {
+        val fake = FakeBinder()
+        val shell = shell(fake)
+        for (command in listOf("", " ", "\n\t ")) {
+            assertFailsWith<IllegalArgumentException> { shell.run(command, 2.seconds) }
+        }
+        assertEquals(emptyList(), fake.commands)
+    }
+
     // Command length
 
     @Test
     fun aWrappedCommandOneByteOverTheLimitReachesNoBinder() = runTest {
         val fake = FakeBinder()
-        assertEquals(failure(RootFailure.TooLong), shell(fake).run("a".repeat(189), 2.seconds))
+        assertEquals(failure(RootFailure.TooLong), shell(fake).run("a".repeat(181), 2.seconds))
         assertEquals(emptyList(), fake.commands)
     }
 
     @Test
     fun aWrappedCommandOfTheLimitRuns() = runTest {
         val fake = FakeBinder(handler = { output("ok") })
-        assertEquals(lines("ok"), shell(fake).run("a".repeat(188), 2.seconds))
+        assertEquals(lines("ok"), shell(fake).run("a".repeat(180), 2.seconds))
         assertEquals(255, fake.commands.last().encodeToByteArray().size)
     }
 

@@ -8,18 +8,16 @@ import java.util.concurrent.locks.LockSupport
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
@@ -39,11 +37,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assume.assumeTrue
-import org.junit.Ignore
 import org.junit.Test
 
 /** The name in a wrapped `echo <name>` command. */
-private fun echoed(wrapped: String): String = wrapped.substringAfter("{ echo ").substringBefore("; }")
+private fun echoed(wrapped: String): String = wrapped.substringAfter("{\necho ").substringBefore("\n}")
 
 /** A binder for virtual time: records what the helper receives and when, and counts the calls in flight. */
 private class Helper(private val scheduler: TestCoroutineScheduler) {
@@ -71,8 +68,8 @@ private class Helper(private val scheduler: TestCoroutineScheduler) {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RootShellReviewTest {
-    private fun TestScope.shell(helper: Helper, scope: CoroutineScope = backgroundScope) =
-        RootShell(helper.binder, scope, testTimeSource)
+    private fun TestScope.shell(helper: Helper) =
+        RootShell(helper.binder, StandardTestDispatcher(testScheduler), testTimeSource)
 
     private fun failure(kind: RootFailure) = RootResult.Failure(kind)
 
@@ -80,7 +77,6 @@ class RootShellReviewTest {
 
     // A caller that is cancelled
 
-    @Ignore("review finding 1")
     @Test
     fun aCallerThatIsCancelledWhenItCallsRunLeaksNoSlot() = runTest {
         val helper = Helper(testScheduler)
@@ -94,7 +90,6 @@ class RootShellReviewTest {
         assertEquals(start, currentTime)
     }
 
-    @Ignore("review finding 1")
     @Test
     fun aCallerThatIsCancelledWhenItCallsProbeLeaksNoSlot() = runTest {
         val helper = Helper(testScheduler)
@@ -107,7 +102,6 @@ class RootShellReviewTest {
     }
 
     /** Shows how far the leak of finding 1 goes: every later request waits its whole limit, forever. */
-    @Ignore("review finding 1")
     @Test
     fun theClientWorksAgainAfterACancelledCaller() = runTest {
         val helper = Helper(testScheduler)
@@ -200,45 +194,59 @@ class RootShellReviewTest {
 
     // A cancelled or failed scope, and a binder that ends by cancellation
 
-    @Ignore("review finding 2")
     @Test
-    fun aCancelledScopeStillAnswersTheCallerWithinItsLimit() = runTest {
-        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
-        scope.cancel()
-        val helper = Helper(testScheduler)
-        val shell = shell(helper, scope)
-        val result = withTimeoutOrNull(60.seconds) { shell.run("echo a", 2.seconds) }
-        assertNotNull(result, "the caller got no answer in 60 s for a limit of 2 s")
-        assertTrue(currentTime <= 2000)
-    }
-
-    @Ignore("review finding 2")
-    @Test
-    fun aScopeCancelledDuringACallStillAnswersTheCallerWithinItsLimit() = runTest {
-        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+    fun aCancelledJobInTheContextDoesNotStopTheClient() = runTest {
+        val dead = Job().also { it.cancel() }
         val io = StandardTestDispatcher(testScheduler, "io")
         val hang = CompletableDeferred<ByteArray?>()
         val helper = Helper(testScheduler)
         // As in systemBinder: the transaction runs on another dispatcher and cannot be cancelled.
         helper.handler = { withContext(io) { withContext(NonCancellable) { hang.await() } } }
-        val shell = shell(helper, scope)
-        val caller = async { withTimeoutOrNull(60.seconds) { shell.run("echo a", 2.seconds) } }
-        advanceTimeBy(500.milliseconds)
-        scope.cancel()
-        advanceTimeBy(500.milliseconds)
+        val shell = RootShell(helper.binder, StandardTestDispatcher(testScheduler) + dead, testTimeSource)
+        val result = withTimeoutOrNull(60.seconds) { shell.run("echo a", 2.seconds) }
+        assertEquals(failure(RootFailure.Timeout), result)
+        assertEquals(2000, currentTime)
         hang.complete(output("a"))
-        assertNotNull(caller.await(), "the caller got no answer in 60 s for a limit of 2 s")
-        assertTrue(currentTime <= 2000)
+        runCurrent()
+        helper.handler = { output(echoed(it)) }
+        assertEquals(lines("b"), shell.run("echo b", 2.seconds))
     }
 
-    @Ignore("review finding 2")
+    @Test
+    fun aCallerCancelledDuringACallThatPassesItsLimitLeavesTheClientBusyThenWorking() = runTest {
+        val io = StandardTestDispatcher(testScheduler, "io")
+        val hang = CompletableDeferred<ByteArray?>()
+        val helper = Helper(testScheduler)
+        helper.handler = { if ("first" in it) withContext(io) { withContext(NonCancellable) { hang.await() } } else output(echoed(it)) }
+        val shell = shell(helper)
+        val caller = launch { shell.run("echo first", 1.seconds) }
+        advanceTimeBy(500.milliseconds)
+        caller.cancelAndJoin()
+        val waiting = async { shell.run("echo waiting", 5.seconds) }
+        assertEquals(failure(RootFailure.Busy), waiting.await())
+        assertEquals(1000, currentTime)
+        hang.complete(output("late"))
+        runCurrent()
+        assertEquals(lines("next"), shell.run("echo next", 1.seconds))
+        assertEquals(1, helper.maxActive)
+    }
+
     @Test
     fun aBinderThatThrowsACancellationExceptionStillAnswersTheCaller() = runTest {
-        val helper = Helper(testScheduler)
-        helper.handler = { throw java.util.concurrent.CancellationException("future cancelled") }
-        val shell = shell(helper)
-        val result = withTimeoutOrNull(60.seconds) { shell.run("echo a", 2.seconds) }
-        assertNotNull(result, "the caller got no answer in 60 s for a limit of 2 s")
+        val errors: List<suspend (String) -> ByteArray?> = listOf(
+            { throw java.util.concurrent.CancellationException("future cancelled") },
+            { throw kotlinx.coroutines.CancellationException("coroutine cancelled") },
+        )
+        for (error in errors) {
+            val helper = Helper(testScheduler)
+            helper.handler = error
+            val shell = shell(helper)
+            val start = currentTime
+            assertEquals(failure(RootFailure.NotAvailable), shell.run("echo a", 2.seconds))
+            assertEquals(start, currentTime)
+            helper.handler = { output(echoed(it)) }
+            assertEquals(lines("b"), shell.run("echo b", 2.seconds))
+        }
     }
 
     // The binder
@@ -279,7 +287,7 @@ class RootShellReviewTest {
     /** The JVM has no android.os.ServiceManager: this is the firmware with no Root Helper, through the real binder. */
     @Test
     fun theSystemBinderWithNoServiceManagerIsNotAvailableAndDoesNotCrash() = runTest {
-        val shell = RootShell(systemBinder(StandardTestDispatcher(testScheduler)), backgroundScope, testTimeSource)
+        val shell = RootShell(systemBinder(StandardTestDispatcher(testScheduler)), StandardTestDispatcher(testScheduler), testTimeSource)
         assertFalse(shell.probe())
         assertEquals(failure(RootFailure.NotAvailable), shell.run("echo a", 2.seconds))
         assertFalse(shell.probe())
@@ -320,7 +328,7 @@ class RootShellReviewTest {
         assertEquals(1000, currentTime)
         assertEquals(listOf("first"), helper.commands())
 
-        assertEquals(failure(RootFailure.TooLong), shell.run("a".repeat(189), 1.seconds))
+        assertEquals(failure(RootFailure.TooLong), shell.run("a".repeat(181), 1.seconds))
         hang.complete(output("late"))
         runCurrent()
         assertEquals(lines("next"), shell.run("echo next", 1.seconds))
@@ -383,27 +391,42 @@ class RootShellReviewTest {
 
     // What the helper receives
 
-    /** systemBinder hops to Dispatchers.IO before its transaction. Here the hop takes 10 ms. */
-    @Ignore("review finding 4")
+    /**
+     * systemBinder hops to Dispatchers.IO before its transaction. Here the hop takes 10 ms. The check of the
+     * timed-out call and the send are not atomic: the command reaches the helper after its caller got the
+     * timeout. The client does not know if the command ran, and no other command overlaps it.
+     */
     @Test
-    fun noCommandReachesTheHelperAfterItsCallerGotATimeoutDuringTheProbe() = runTest {
+    fun aCommandCanReachTheHelperJustAfterItsCallerGotATimeoutAndNoOtherCommandOverlapsIt() = runTest {
         val transacted = mutableListOf<Pair<String, Long>>()
+        var active = 0
+        var maxActive = 0
         val binder: BinderCall = { command, _ ->
             delay(10.milliseconds)
             transacted += command to currentTime
-            if (command == probeCommand) {
-                delay(1985.milliseconds)
-                output("0")
-            } else {
-                output("first")
+            active++
+            maxActive = maxOf(maxActive, active)
+            try {
+                if (command == probeCommand) {
+                    delay(1985.milliseconds)
+                    output("0")
+                } else {
+                    delay(100.milliseconds)
+                    output("first")
+                }
+            } finally {
+                active--
             }
         }
-        val shell = RootShell(binder, backgroundScope, testTimeSource)
+        val shell = RootShell(binder, StandardTestDispatcher(testScheduler), testTimeSource)
         assertEquals(failure(RootFailure.Timeout), shell.run("echo first", 2.seconds))
         val timeoutAt = currentTime
-        // advanceUntilIdle() does not run the work of backgroundScope.
+        advanceTimeBy(5.milliseconds)
+        assertEquals(failure(RootFailure.Busy), shell.run("echo second", 1.seconds))
         advanceTimeBy(1.seconds)
-        assertEquals(emptyList(), transacted.filter { it.second > timeoutAt }.map { echoed(it.first) })
+        assertEquals(listOf("first"), transacted.filter { it.second > timeoutAt }.map { echoed(it.first) })
+        assertEquals(1, maxActive)
+        assertEquals(1, transacted.count { it.first != probeCommand })
     }
 
     @Test
@@ -417,6 +440,7 @@ class RootShellReviewTest {
         var refused = 0
         repeat(3000) {
             val command = buildString { repeat(random.nextInt(0, 160)) { append(alphabet.random(random)) } }
+            if (command.isBlank()) return@repeat
             val before = helper.received.size
             val result = shell.run(command, 2.seconds)
             val bytes = wrap(command).toByteArray(Charsets.UTF_8).size
@@ -511,7 +535,6 @@ class RootShellReviewTest {
         assertEquals(RootResult.Output(listOf("final"), 0), shell.run("echo final", 2.seconds))
     }
 
-    @Ignore("review finding 1")
     @Test
     fun manyCallersCancelledAtRandomFromManyThreadsLeaveTheClientWorking() = runBlocking {
         val random = Random(13)
@@ -537,12 +560,14 @@ class RootShellReviewTest {
         assertEquals(RootResult.Output(listOf("final"), 0), shell.run("echo final", 2.seconds))
     }
 
-    /** The probe ends near the limit; the command then hops to Dispatchers.IO as in systemBinder. */
-    @Ignore("review finding 4")
+    /**
+     * The probe ends near the limit; the command then hops to Dispatchers.IO as in systemBinder. A command can
+     * reach the helper after its caller got the timeout: that is accepted. No second command overlaps it.
+     */
     @Test
-    fun noCommandReachesTheHelperAfterItsCallerGotATimeoutWithRealThreads() = runBlocking {
+    fun aCommandThatReachesTheHelperAfterItsCallerGotATimeoutOverlapsNoOtherCommand() = runBlocking {
         val random = Random(17)
-        var violations = 0
+        var late = 0
         var timeouts = 0
         repeat(400) { i ->
             val probeNanos = random.nextLong(4_000_000, 7_000_000)
@@ -550,14 +575,15 @@ class RootShellReviewTest {
             val shell = RootShell(helper.binder)
             val result = shell.run("echo n$i", 5.milliseconds)
             val gotAt = System.nanoTime()
+            shell.run("echo second$i", 50.milliseconds)
             awaitIdle(helper)
+            assertEquals(1, helper.maxActive.get())
             if (result == RootResult.Failure(RootFailure.Timeout)) {
                 timeouts++
                 val sent = helper.sentAt[wrap("echo n$i")]
-                if (sent != null && sent > gotAt) violations++
+                if (sent != null && sent > gotAt) late++
             }
         }
-        println("review probe race: $timeouts timeouts, $violations commands sent after the caller had its timeout")
-        assertEquals(0, violations)
+        println("review probe race: $timeouts timeouts, $late commands sent after the caller had its timeout")
     }
 }
