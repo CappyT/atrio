@@ -10,9 +10,9 @@ The owner sets the fan, the performance mode, the stick LEDs and the charge limi
 - A Device Page: a page with a side menu that holds every Device Function of this phase, in sections: performance, fan, lights, battery, controller, screen, commands.
 - Command Tiles: tiles that run a shell command of the owner as root. The owner creates, edits and removes them on the Device Page, and runs them from the Device Panel.
 - The Device button of the home screen opens the Device Panel. It no longer opens the vendor Handheld Settings.
+- The Device button is the same on every page. On the Library page it opens the Device Panel, and the options button opens an options panel with pin, hide and app info.
 - The Hub writes the vendor settings keys through the Root Helper. The vendor apps stay installed and enabled: Handheld Settings and the System UI still apply each value to the hardware.
 - The Root Helper client runs a command of any length, through a script file.
-- The owner session of phase 1 moves here: the owner presses each button of the controller, and the key map follows what the session measures.
 
 Out of scope:
 
@@ -34,9 +34,10 @@ Out of scope:
 
 ### Modified Capabilities
 
-- `home-screen`: the Device button opens the Device Panel.
-- `root-helper`: a command of any length runs through a script file.
-- `gamepad-navigation`: the key map follows the measured codes of each controller style.
+- `home-screen`: the requirement that sends the Device button to the vendor Handheld Settings is removed.
+- `app-library`: pin and hide move from two buttons to an options panel.
+- `gamepad-navigation`: the Device button opens the Device Panel from the home screen and from the Library, and the legend of the Library follows.
+- `root-helper`: a command of any length runs through a script file, and the device can end a command at its time limit.
 
 ## Impact
 
