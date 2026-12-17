@@ -8,7 +8,7 @@ This change is phase 1 of the seven phases in `docs/roadmap.md`. The motivation 
 - Atrio is the product name and the package name of the Hub. This file says "the Hub" for the app and "Atrio" for the package.
 - The approved mock is `docs/design/mock.html`, with its rules in `docs/design/README.md`. The renders are the PNG files in `docs/design/screens/`.
 - The Root Helper is a service of the stock firmware that runs a shell command as root for any app. `docs/device/root-helper.md` describes it, and ADR 0001 (`docs/adr/0001-unrestricted-root-helper.md`) records the choice to use it.
-- There is no code yet. Agents write the code, at most three at a time. Each task lists the paths it may write, and no two tasks that run together write the same file.
+- Agents write the code, at most four at a time. Each task lists the paths it may write, and no two tasks that run together write the same file.
 
 ## Goals / Non-Goals
 
@@ -217,6 +217,11 @@ Accent and Plate:
 - `design` holds the sizes, colours and type scale of `docs/design/README.md` as constants in dp and sp, and the bundled Bricolage Grotesque font.
 - Some sizes are only in the style sheet of `docs/design/mock.html`: gaps, offsets, shadow, grid. The design task adds them to the README and to the constants.
 - The shared components are: plate, focus ring, legend, readings row, page layout with a side menu, option row, switch, list panel, message. Pages use them and add no size of their own.
+- The option row takes an optional icon in front of its label.
+- A switch that is off has an Ink raised track and a Paper knob at the left. A message has the look of the readings bar of the Overlay.
+- `design` holds the line glyphs of the mock, and a battery glyph with a bolt for the charging state.
+- A text style cannot make a line lower than the font. Pages draw the clock and the titles with the `Label` component, which sets the line box.
+- Motion: a focus change animates the size, the colours and the ring of a plate, and the highlight of a row, over 120 ms with an ease-out curve. A held direction moves 8 times per second, so each change ends before the next. A page change fades over 150 ms. The dock and the grid scroll with an animation to keep the focus in view.
 - A gallery shows each component. It is an activity of the debug build only, declared in `app/src/debug/AndroidManifest.xml`.
 
 ### Sound and haptics

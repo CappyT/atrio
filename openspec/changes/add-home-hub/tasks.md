@@ -3,7 +3,7 @@
 `design.md` holds every decision and value that a task needs. A task makes no decision of its own: when something is not decided, the agent stops and asks.
 
 - Kind: `UI` tasks go to the UI agent, `logic` tasks to a general agent.
-- Needs: the tasks that must be done first. At most three tasks run at the same time.
+- Needs: the tasks that must be done first. At most four tasks run at the same time.
 - Writes: the only paths that the task may create or change. A needed change in another path is a question for the main session.
 - Check: what shows that the task is done. Each condition must hold.
 
@@ -39,7 +39,8 @@ Commands:
 
 ## 4. Design system
 
-- [ ] 4.1 `UI` Needs: 1.2. Writes: `M/design/**`, `D/design/**`, `app/src/debug/AndroidManifest.xml`, `R/font/**`, `app/src/main/assets/licenses/**`, `R/values/strings_design.xml`, `R/values-it/strings_design.xml`, `docs/design/README.md`. Add to `docs/design/README.md` the sizes that are only in the style sheet of the mock. Write the tokens, the font, the colour holder and the shared components of the design section "Design system". Write the gallery activity of the debug build. Check: a screenshot of the gallery on the device shows each component. In that screenshot a plate is 166 px wide, a focused plate 249 px, a legend glyph 55 px high and an option row 120 px high, each within 2 px.
+- [x] 4.1 `UI` Needs: 1.2. Writes: `M/design/**`, `D/design/**`, `app/src/debug/AndroidManifest.xml`, `R/font/**`, `app/src/main/assets/licenses/**`, `R/values/strings_design.xml`, `R/values-it/strings_design.xml`, `docs/design/README.md`. Add to `docs/design/README.md` the sizes that are only in the style sheet of the mock. Write the tokens, the font, the colour holder and the shared components of the design section "Design system". Write the gallery activity of the debug build. Check: a screenshot of the gallery on the device shows each component. In that screenshot a plate is 166 px wide, a focused plate 249 px, a legend glyph 55 px high and an option row 120 px high, each within 2 px.
+- [ ] 4.2 `UI` Needs: 4.1. Writes: `M/design/**`, `D/design/**`, `R/values/strings_design.xml`, `R/values-it/strings_design.xml`, `docs/design/README.md`. Add the motion of the design section "Design system" to the shared components, the optional icon of the option row, and a gallery screen that shows them. Record the motion values in `docs/design/README.md`. Check: `./gw :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` passes. On the device, a screen recording of a focus move between two plates has a frame with a plate between its two sizes. A screenshot shows an option row with its icon, and the battery glyph with a bolt is readable at the size of the readings row.
 
 ## 5. Input and feedback
 
