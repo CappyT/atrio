@@ -147,7 +147,7 @@ Rejected: DataStore and Room. The data is a few dozen small values, and the plat
 
 - `apps` reads the activities that answer the launcher intent from `LauncherApps`, and listens to its callbacks for added, removed and changed packages.
 - `LauncherApps` adds an entry for an app that has no such activity. `apps` drops those entries.
-- `apps` joins the list with the levels from `store` and exposes three lists: Pinned Apps, Library and Hidden Apps. Atrio has no launcher activity, so it is in no list.
+- `apps` joins the list with the levels from `store` and exposes three lists: Pinned Apps, Library and Hidden Apps. `apps` also drops the entries of the Atrio package, so a debug activity cannot put Atrio in a list.
 - `apps` starts an app with `LauncherApps.startMainActivity` and writes the `opened` time to the store.
 - At start and on each callback, `apps` calls the store functions that remove the entries of apps that are gone and move the entry of a renamed launch activity.
 

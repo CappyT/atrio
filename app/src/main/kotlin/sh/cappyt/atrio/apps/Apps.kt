@@ -23,6 +23,7 @@ class Apps(
 ) : AutoCloseable {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val packageManager = context.packageManager
+    private val ownPackage = context.packageName
     private val user = Process.myUserHandle()
     private val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     private val lock = Any()
@@ -68,7 +69,7 @@ class Apps(
                 .mapTo(hashSetOf()) { it.activityInfo.packageName + "/" + it.activityInfo.name }
             val apps = launcherApps.getActivityList(null, user)
                 .map { AppEntry(it.componentName.packageName + "/" + it.componentName.className, it.label.toString()) }
-                .filter { it.component in launchable }
+                .filter { it.component in launchable && it.packageName != ownPackage }
             installed.value = apps
             store.update { cleanStore(it, apps) }
         }
