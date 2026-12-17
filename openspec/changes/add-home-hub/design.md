@@ -222,7 +222,8 @@ Accent and Plate:
 - A switch that is off has an Ink raised track and a Paper knob at the left. A message has the look of the readings bar of the Overlay.
 - `design` holds the line glyphs of the mock, and a battery glyph with a bolt for the charging state.
 - A text style cannot make a line lower than the font. Pages draw the clock and the titles with the `Label` component, which sets the line box.
-- Motion: a focus change animates the size, the colours and the ring of a plate, and the highlight of a row, over 120 ms with an ease-out curve. A held direction moves 8 times per second, so each change ends before the next. A page change fades over 150 ms. The dock and the grid scroll with an animation to keep the focus in view.
+- Motion: a focus change animates the size, the colours and the ring of a plate, and the highlight of a row, over 120 ms with an ease-out curve. A held direction moves 8 times per second, so each change ends before the next. A page change fades over 150 ms. The dock and the grid scroll with an animation to keep the focus in view. The section "Motion" of `docs/design/README.md` has each value.
+- `design` gives the motion helpers that pages use: `PageFade` for a page change, `KeepInView` for a row or a grid, and `dockFocusMargin` for the space of a plate in the dock.
 - A gallery shows each component. It is an activity of the debug build only, declared in `app/src/debug/AndroidManifest.xml`.
 
 ### Sound and haptics
@@ -284,6 +285,7 @@ Rejected: a poll of all four values every 3 s. Three of them have change events.
 ### Home role
 
 - At start, if `setup_done` is false, `setup` checks the home role. If Atrio does not hold it, `setup` runs `cmd role add-role-holder android.app.role.HOME sh.cappyt.atrio` through the Root Helper and checks again.
+- After a failure of the Root Helper, `setup` checks the role once more: a command that timed out can still run.
 - On failure the Hub shows a message that names the failure, and then the role request dialog of the system (`RoleManager.createRequestRoleIntent`). The owner confirms there with one tap, and no root is needed.
 - `setup` then sets `setup_done`, also when the owner declines. The Hub does not ask again at the next start.
 - `setup` has two entry points: one for the start, which does nothing when `setup_done` is true, and one that always runs the steps.
