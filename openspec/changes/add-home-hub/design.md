@@ -199,10 +199,12 @@ The veil belongs to `backdrop`. It is Ink (`#14132B`) with an alpha that changes
 
 - Mock veil of the home screen, from the top: alpha 0.80 at 0 %, 0 at 30 % and at 40 %, 0.85 at 76 %, 0.95 at 100 %, linear between.
 - Full veil of the Library and settings pages: alpha 0.84 everywhere.
-- The home screen has two text bands: from the top to 96 dp, and from 210 dp to the bottom.
-- A pure function takes one Backdrop colour and returns the alpha that gives Paper text a contrast of 4.5 to 1 over it. Over white the result is 0.60.
-- Inside a text band the veil alpha is the larger of the mock alpha and the result of the function. Outside the bands the alpha returns to the mock alpha over 40 dp.
-- The input colour is the brightest palette colour under the band for the landscape. For the system wallpaper it is the brightest colour that the system reports, or white when it reports none. The Hub does not read the pixels of the wallpaper.
+- Over the built-in landscape the veil is the mock veil, with no change: the owner approved that look. A stronger veil made the scene dark and left a light stripe between the text areas.
+- Each palette keeps the text readable under the mock veil. A JVM test checks each palette at the text rows of the home screen: clock 24 to 83 dp, readings 30 to 50 dp, date 93 to 116 dp, app name 216 to 248 dp, last-opened line 254 to 272 dp, legend 424 to 448 dp.
+- In that test, Paper text over the veil over the brightest sky or ridge colour of the row reaches 4.5 to 1. The clock and the app name are large text and need 3 to 1. The sun and the clouds do not count: they are small, and the clouds move.
+- Over the system wallpaper the Hub does not know the picture, so the veil gets stronger where text is. A pure function takes one Backdrop colour and a contrast ratio, and returns the alpha that gives Paper text that ratio over it. For 4.5 to 1 over white the result is 0.60.
+- The text bands over the system wallpaper are: the top to 116 dp, and 210 dp to the bottom. In a band the alpha is the larger of the mock alpha and the needed alpha. Between the bands the alpha follows a smooth curve down to the mock alpha in the middle of the gap, with no flat step.
+- The input colour for the system wallpaper is the brightest colour that the system reports, or white when it reports none. The Hub does not read the pixels of the wallpaper.
 
 Accent and Plate:
 
