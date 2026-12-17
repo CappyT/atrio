@@ -139,15 +139,13 @@ class RootShell(
     }
 
     /** Null when the binder call throws or the reply is not in the format of [wrap]. */
-    private suspend fun send(wrapped: String): RootResult.Output? {
-        val bytes = try {
-            binder(wrapped, FLAG)
+    private suspend fun send(wrapped: String): RootResult.Output? =
+        try {
+            parseReply(binder(wrapped, FLAG))
         } catch (e: Exception) {
             // Also a CancellationException: the scope is never cancelled, so it comes from the binder.
-            return null
+            null
         }
-        return parseReply(bytes)
-    }
 
     private fun unavailable(): RootResult {
         synchronized(lock) { verified = false }
