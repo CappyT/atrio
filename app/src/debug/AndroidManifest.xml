@@ -6,5 +6,9 @@
             android:name=".design.GalleryActivity"
             android:exported="true"
             android:screenOrientation="landscape" />
+        <activity
+            android:name=".backdrop.BackdropActivity"
+            android:exported="true"
+            android:screenOrientation="landscape" />
     </application>
 </manifest>
