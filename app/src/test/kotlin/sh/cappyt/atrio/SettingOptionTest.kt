@@ -20,8 +20,18 @@ class SettingOptionTest {
     }
 
     @Test
+    fun pinnedAndHiddenTakeAListOfComponents() {
+        val pinned = state.withSetting("pinned=a/b,c/d")
+        assertEquals(listOf("a/b", "c/d"), pinned?.pinned)
+        val hidden = pinned?.withSetting("hidden=c/d,e/f")
+        assertEquals(setOf("c/d", "e/f"), hidden?.hidden)
+        assertEquals(listOf("a/b"), hidden?.pinned)
+        assertEquals(emptyList(), pinned?.withSetting("pinned=")?.pinned)
+    }
+
+    @Test
     fun anUnknownKeyOrABadValueGivesNull() {
-        assertNull(state.withSetting("pinned=a/b"))
+        assertNull(state.withSetting("opened=a/b"))
         assertNull(state.withSetting("sounds=maybe"))
         assertNull(state.withSetting("backdrop=video"))
         assertNull(state.withSetting("sounds"))
