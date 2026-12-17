@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowCompat
@@ -66,7 +65,7 @@ class BackdropActivity : ComponentActivity() {
                 if (full) FullVeil() else HomeVeil(input)
                 Column(Modifier.padding(start = Sizes.ScreenSide, top = Sizes.ScreenTop)) {
                     Label("21:47", Type.Clock)
-                    Label("Thursday 17 December", Type.Date, Modifier.padding(top = Sizes.ClockToDate).alpha(Sizes.DateAlpha))
+                    Label("Thursday 17 December", Type.Date, Modifier.padding(top = Sizes.ClockToDate))
                 }
                 Row(
                     Modifier.align(Alignment.TopEnd).padding(end = Sizes.ScreenSide, top = Sizes.ReadingsTop),
@@ -76,7 +75,7 @@ class BackdropActivity : ComponentActivity() {
                 }
                 Column(Modifier.align(Alignment.BottomStart).padding(start = Sizes.ScreenSide, bottom = Sizes.FocusNameBottom)) {
                     Label("ES-DE", Type.FocusName)
-                    Label("Opened last night", Type.Secondary, Modifier.padding(top = Sizes.FocusNameToLine).alpha(Sizes.SecondaryAlpha))
+                    Label("Opened last night", Type.Secondary, Modifier.padding(top = Sizes.FocusNameToLine))
                 }
                 Row(
                     Modifier.align(Alignment.BottomStart).padding(start = Sizes.ScreenSide, bottom = Sizes.DockBottom),

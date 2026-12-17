@@ -68,11 +68,11 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | Element | Size |
 |---|---|
 | Clock | 36 dp from the left, 24 dp from the top, line height 0.86 |
-| Date | 11 dp under the clock, opacity 0.9 |
+| Date | 11 dp under the clock, full Paper. The mock dims it to 0.9, and dimmed text does not reach 4.5 to 1 over the day landscape |
 | Readings row | 36 dp from the right, 30 dp from the top |
 | Reading | Glyph 20 dp, 6 dp to its text, 22 dp between readings |
 | Name of the app in focus | 36 dp from the left, its bottom 198 dp from the bottom, line height 1 |
-| Line under the name | 6 dp under the name, 16 sp, opacity 0.85 |
+| Line under the name | 6 dp under the name, 16 sp, full Paper. The mock dims it to 0.85 |
 | Dock | 36 dp from the left, its bottom 62 dp from the bottom, 14 dp between plates, plates aligned at the bottom |
 | Focused plate in the dock | 8 dp more space at the left, the right and the bottom |
 | Glyph on a plate | 34 dp on a 72 dp plate, 50 dp on a 108 dp plate |

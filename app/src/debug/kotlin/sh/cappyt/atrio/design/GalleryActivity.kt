@@ -240,12 +240,12 @@ private fun TypeSample() {
         Column(Modifier.padding(start = Sizes.ScreenSide, top = Sizes.ScreenTop)) {
             Label(stringResource(R.string.design_gallery_clock), Type.Clock)
             Spacer(Modifier.height(Sizes.ClockToDate))
-            Label(stringResource(R.string.design_gallery_date), Type.Date, color = Palette.Paper.copy(alpha = Sizes.DateAlpha))
+            Label(stringResource(R.string.design_gallery_date), Type.Date, color = Palette.Paper)
         }
         Column(Modifier.align(Alignment.BottomStart).padding(start = Sizes.ScreenSide, bottom = Sizes.FocusNameBottom)) {
             Label(stringResource(R.string.design_gallery_app_frontend), Type.FocusName)
             Spacer(Modifier.height(Sizes.FocusNameToLine))
-            Label(stringResource(R.string.design_gallery_opened), Type.Secondary, color = Palette.Paper.copy(alpha = Sizes.SecondaryAlpha))
+            Label(stringResource(R.string.design_gallery_opened), Type.Secondary, color = Palette.Paper)
         }
         Column(Modifier.padding(start = 416.dp, top = Sizes.ScreenTop)) {
             Label(stringResource(R.string.design_gallery_library), Type.PageTitle)

@@ -47,7 +47,6 @@ object Sizes {
     val RowRingGap = 2.dp
 
     val ClockToDate = 11.dp
-    const val DateAlpha = 0.9f
     val ReadingsTop = 30.dp
     val ReadingGlyph = 20.dp
     val ReadingGlyphGap = 6.dp

@@ -128,7 +128,7 @@ fun HomeScreen(hub: Hub) {
             ) {
                 Label(name, Type.FocusName)
                 Spacer(Modifier.height(Sizes.FocusNameToLine))
-                Label(focusLine(hub, shown, now, locale), Type.Secondary, color = Palette.Paper.copy(alpha = Sizes.SecondaryAlpha))
+                Label(focusLine(hub, shown, now, locale), Type.Secondary, color = Palette.Paper)
             }
             Dock(hub, shown) { onTouch(it) }
             shown.panel?.let { row ->
@@ -232,7 +232,7 @@ private fun Clock(now: LocalDateTime, locale: Locale, modifier: Modifier) {
     Column(modifier) {
         Label(time, Type.Clock)
         Spacer(Modifier.height(Sizes.ClockToDate))
-        Label(date, Type.Date, color = Palette.Paper.copy(alpha = Sizes.DateAlpha))
+        Label(date, Type.Date, color = Palette.Paper)
     }
 }
 
