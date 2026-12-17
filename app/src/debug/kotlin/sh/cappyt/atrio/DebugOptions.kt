@@ -5,7 +5,6 @@ import android.util.Log
 import android.view.KeyEvent
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.store.HubState
@@ -14,14 +13,18 @@ object DebugOptions {
     private const val TAG = "AtrioInput"
 
     fun clock(intent: Intent): (() -> LocalDateTime)? {
-        val time = intent.getStringExtra("atrio.time") ?: return null
-        val fixed = LocalDateTime.of(LocalDate.now(), LocalTime.parse(time))
+        val text = intent.getStringExtra("atrio.time") ?: return null
+        val time = optionTime(text)
+        if (time == null) Log.w(TAG, "atrio.time: cannot use '$text'")
+        val fixed = LocalDateTime.of(LocalDate.now(), time ?: return null)
         return { fixed }
     }
 
     fun startPage(intent: Intent): Page? {
         val name = intent.getStringExtra("atrio.page") ?: return null
-        return Page.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        val page = optionPage(name)
+        if (page == null) Log.w(TAG, "atrio.page: cannot use '$name'")
+        return page
     }
 
     /** [state] after the setting `key=value` of the extra `atrio.set`. An unknown key or value leaves it as it is. */

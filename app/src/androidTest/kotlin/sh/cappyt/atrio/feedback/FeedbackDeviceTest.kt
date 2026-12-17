@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -20,6 +21,13 @@ class FeedbackDeviceTest {
 
     @After
     fun release() = feedback.close()
+
+    private fun acquired() {
+        feedback.acquire()
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (!feedback.hasTracks() && System.nanoTime() < deadline) Thread.sleep(20)
+        assertTrue("the tracks are ready", feedback.hasTracks())
+    }
 
     @Test
     fun deviceSupportsTheTickAndClickEffects() {
@@ -33,6 +41,7 @@ class FeedbackDeviceTest {
 
     @Test
     fun soundsPlayOnlyWhileTheSwitchIsOn() {
+        acquired()
         feedback.focusMove()
         feedback.confirm()
         feedback.back()
@@ -65,5 +74,30 @@ class FeedbackDeviceTest {
         feedback.confirm()
         assertEquals(2, feedback.hapticPlays())
         assertTrue(feedback.soundPlays() == 0)
+    }
+
+    @Test
+    fun noSoundPlaysWhileTheTracksAreNotThere() {
+        sounds.value = true
+        Thread.sleep(100)
+        feedback.focusMove()
+        assertEquals(0, feedback.soundPlays())
+
+        acquired()
+        feedback.release()
+        assertFalse(feedback.hasTracks())
+        feedback.confirm()
+        assertEquals(0, feedback.soundPlays())
+    }
+
+    @Test
+    fun theTracksComeBackAfterARelease() {
+        sounds.value = true
+        acquired()
+        feedback.release()
+        acquired()
+        feedback.back()
+        assertEquals(1, feedback.soundPlays())
+        assertEquals(AudioTrack.PLAYSTATE_PLAYING, feedback.playState(Sound.Back))
     }
 }

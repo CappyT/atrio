@@ -4,26 +4,28 @@ import androidx.compose.runtime.snapshots.Snapshot
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class PageStackReviewTest {
-    // HomeActivity builds a new PageStack in each onCreate, and the saveable state holder of Content restores the
-    // states that the earlier instance saved, by entry id. A recreation in the same process (a configuration change)
-    // then gives a page that opens later the state of a dead entry with the same id.
+    // The activity saves the stack with its instance state, and a new instance restores it: the pages, their ids and
+    // the next id. The saveable state holder keeps the state of each entry by id, so no id may name two entries.
     // HomeActivityReviewDeviceTest shows the effect on the device.
-    @Ignore("review finding 3")
     @Test
-    fun aStackBuiltAfterARecreationGivesNoIdThatTheEarlierStackUsed() {
+    fun aStackRestoredAfterARecreationGivesNoIdThatTheEarlierStackUsed() {
         val before = PageStack()
         before.push(Page.Library)
+        val closed = before.topId
+        before.pop()
+        before.push(Page.Settings)
         val saved = before.ids.toSet()
 
-        val after = PageStack()
+        val after = PageStack(before.save())
+        assertEquals(before.ids, after.ids)
+        after.pop()
         after.push(Page.Library)
-        assertTrue(after.ids.none { it in saved }, "the new stack ${after.ids} reuses the saved ids $saved")
+        assertTrue(after.topId !in saved + closed, "the entry ${after.topId} reuses an id of the earlier stack")
     }
 
     @Test
@@ -41,7 +43,6 @@ class PageStackReviewTest {
     // Hub reads pages.top in a snapshotFlow on Dispatchers.Default, while the main thread runs reset(): clear(),
     // then add(). A snapshot taken between the two sees an empty stack, and top throws NoSuchElementException in the
     // scope of the Hub, which has no exception handler.
-    @Ignore("review finding 7")
     @Test
     fun aSnapshotOnAnotherThreadNeverSeesAnEmptyStack() {
         val stack = PageStack()

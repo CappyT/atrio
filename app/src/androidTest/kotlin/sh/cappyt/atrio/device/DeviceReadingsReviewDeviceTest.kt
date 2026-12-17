@@ -10,7 +10,6 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Ignore
 import org.junit.Test
 
 class DeviceReadingsReviewDeviceTest {
@@ -32,16 +31,14 @@ class DeviceReadingsReviewDeviceTest {
         return started
     }
 
-    // home-screen, "Readings are available": the temperature is at most 10 seconds old. The age is checked only
-    // at a timer read, so a read up to 13 s old stays on the screen.
-    @Ignore("review finding 5")
+    // home-screen, "Readings are available": a value that cannot be read is hidden at the read that fails, so a
+    // temperature never stays on the screen after a failed read, also when the 10 s rule has not run out.
     @Test
-    fun aTemperatureOlderThanTenSecondsIsHidden() {
-        val time = TestTimeSource()
-        val started = oneGoodRead(time)
-        time += 10.5.seconds
-        Thread.sleep(300)
-        assertNull("a temperature read 10.5 s ago is on the screen", started.state.value.cpuTemperature)
+    fun aFailedReadHidesTheTemperatureAtThatRead() {
+        val started = oneGoodRead(TestTimeSource())
+        assertEquals(40.0, started.state.value.cpuTemperature!!, 0.0)
+        Thread.sleep(3_500)
+        assertNull("a temperature is on the screen after a failed read", started.state.value.cpuTemperature)
     }
 
     @Test

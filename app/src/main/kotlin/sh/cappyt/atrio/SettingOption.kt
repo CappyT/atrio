@@ -6,7 +6,8 @@ import sh.cappyt.atrio.store.HubState
 
 /**
  * The state after the setting `key=value` of the debug option `atrio.set`, or null when the key is unknown or
- * the value does not fit it. `pinned` and `hidden` take launch components with commas between them.
+ * the value does not fit it. `pinned` and `hidden` take launch components with commas between them: a component with
+ * no slash is ignored.
  */
 fun HubState.withSetting(entry: String): HubState? {
     if ('=' !in entry) return null
@@ -18,14 +19,18 @@ fun HubState.withSetting(entry: String): HubState? {
         "sounds" -> value.toBooleanStrictOrNull()?.let { copy(sounds = it) }
         "haptics" -> value.toBooleanStrictOrNull()?.let { copy(haptics = it) }
         "setup_done" -> value.toBooleanStrictOrNull()?.let { copy(setupDone = it) }
-        "pinned" -> components(value).let { copy(pinned = it, hidden = hidden - it.toSet()) }
-        "hidden" -> components(value).toSet().let { copy(hidden = it, pinned = pinned - it) }
+        "pinned" -> components(value)?.let { copy(pinned = it, hidden = hidden - it.toSet()) }
+        "hidden" -> components(value)?.toSet()?.let { copy(hidden = it, pinned = pinned - it) }
         else -> null
     }
 }
 
-private fun components(value: String): List<String> =
-    value.split(',').filter { it.isNotBlank() }.map(::fullComponent).distinct()
+/** The components of a list, or null when the list names some and none of them has a slash. */
+private fun components(value: String): List<String>? {
+    val parts = value.split(',').map(String::trim).filter(String::isNotEmpty)
+    val valid = parts.filter { '/' in it }
+    return if (parts.isNotEmpty() && valid.isEmpty()) null else valid.map(::fullComponent).distinct()
+}
 
 /** `adb` prints a class of the app's own package in the short form `pkg/.Cls`: the store holds `pkg/pkg.Cls`. */
 private fun fullComponent(component: String): String {

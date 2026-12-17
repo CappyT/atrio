@@ -38,4 +38,16 @@ class SettingOptionTest {
         assertNull(state.withSetting("sounds"))
         assertNull(state.withSetting(""))
     }
+
+    @Test
+    fun aComponentWithNoSlashIsIgnoredAndTheOthersStay() {
+        assertEquals(listOf("a/b", "c/d"), state.withSetting("pinned=a/b,junk, c/d ,")?.pinned)
+        assertEquals(setOf("a/b"), state.withSetting("hidden=junk,a/b")?.hidden)
+    }
+
+    @Test
+    fun aListWithNoUsableComponentGivesNull() {
+        assertNull(state.withSetting("pinned=junk"))
+        assertNull(state.withSetting("hidden= a.b , c.d "))
+    }
 }

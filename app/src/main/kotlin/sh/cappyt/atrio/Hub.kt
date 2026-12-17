@@ -31,6 +31,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,7 +59,6 @@ import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.ControllerStyle
 import sh.cappyt.atrio.input.KeyMap
 import sh.cappyt.atrio.input.Outcome
-import sh.cappyt.atrio.root.RootShell
 import sh.cappyt.atrio.setup.homeSetup
 import sh.cappyt.atrio.store.HubStore
 
@@ -83,7 +84,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
 
     val store = HubStore.open(appContext)
     val apps = Apps(appContext, store)
-    val root = RootShell()
+    val root = ProcessWide.root
     val setup = homeSetup(appContext, store, root)
     val ownerImages = OwnerImages(appContext.resources, appContext.filesDir, ::iconsChanged)
     val icons = IconResolver(DeviceIconSources(appContext, ownerImages))
@@ -103,7 +104,12 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     @OptIn(ExperimentalCoroutinesApi::class)
     internal val palettes = clockFlow.flatMapLatest { landscapePalettes(it) }
 
-    internal val backdrop = BackdropState(store.backdrop, wallpaperColors(appContext), landscapeColors(palettes))
+    // One read for each start of the activity, off the main thread, shared by every reader of the colours.
+    private val systemColors = wallpaperColors(appContext)
+        .flowOn(Dispatchers.IO)
+        .shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
+
+    internal val backdrop = BackdropState(store.backdrop, systemColors, landscapeColors(palettes))
 
     internal val message = MessageTimer(scope)
 
@@ -124,10 +130,12 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
 
     internal fun resume() {
         resumed.value = true
+        feedback.acquire()
     }
 
     internal fun pause() {
         resumed.value = false
+        feedback.release()
     }
 
     /** Runs [action] as a key press does, and plays the feedback of its outcome. A tap on a legend entry calls it. */

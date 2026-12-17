@@ -88,15 +88,23 @@ class DeviceValuesTest {
     }
 
     @Test
-    fun failedReadKeepsTheValueButDoesNotRefreshIt() {
+    fun failedReadHidesTheValueAtOnce() {
         val clock = TestTimeSource()
         val value = TimerValue<Double>(clock)
         value.record(40.0)
-        clock += 6.seconds
+        clock += 1.seconds
         value.record(null)
-        assertEquals(40.0, value.current())
-        clock += 5.seconds
         assertNull(value.current())
+    }
+
+    @Test
+    fun readAfterAFailedReadShowsAgain() {
+        val clock = TestTimeSource()
+        val value = TimerValue<Double>(clock)
+        value.record(40.0)
+        value.record(null)
+        value.record(42.0)
+        assertEquals(42.0, value.current())
     }
 
     @Test

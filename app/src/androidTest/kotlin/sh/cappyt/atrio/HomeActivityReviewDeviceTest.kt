@@ -1,5 +1,6 @@
 package sh.cappyt.atrio
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.test.core.app.ActivityScenario
@@ -7,9 +8,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.lang.ref.WeakReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 
 /**
@@ -48,7 +49,6 @@ class HomeActivityReviewDeviceTest {
         return shot
     }
 
-    @Ignore("review finding 3")
     @Test
     fun aRecreationKeepsThePageOnTop() {
         ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
@@ -61,24 +61,51 @@ class HomeActivityReviewDeviceTest {
         }
     }
 
-    @Ignore("review finding 3")
+    @Test
+    fun aRecreationKeepsTheFocusOfThePageOnTop() {
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            Thread.sleep(1500)
+            press(KeyEvent.KEYCODE_BUTTON_R1)
+            repeat(3) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            assertTrue("the fourth app has the focus before the recreation", focused(screenshot("library-before-recreate"), 3))
+
+            scenario.recreate()
+            Thread.sleep(1500)
+            assertEquals(Page.Library, stack(scenario).top)
+            assertTrue("the fourth app keeps the focus", focused(screenshot("library-after-recreate"), 3))
+        }
+    }
+
     @Test
     fun aLibraryOpenedAfterARecreationStartsWithTheFirstAppInFocus() {
         ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
             Thread.sleep(1500)
             press(KeyEvent.KEYCODE_BUTTON_R1)
             repeat(3) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
-            val before = screenshot("library-before-recreate")
-            assertTrue("the fourth app has the focus before the recreation", focused(before, 3))
             val libraryId = stack(scenario).topId
 
             scenario.recreate()
             Thread.sleep(1500)
-            assertEquals("the stack after the recreation", Page.Home, stack(scenario).top)
+            press(KeyEvent.KEYCODE_BACK)
+            assertEquals("the stack after the back", Page.Home, stack(scenario).top)
             press(KeyEvent.KEYCODE_BUTTON_R1)
-            assertEquals("the new Library entry takes the id of the dead one", libraryId, stack(scenario).topId)
-            val after = screenshot("library-after-recreate")
+            assertNotEquals("the new Library entry takes the id of the dead one", libraryId, stack(scenario).topId)
+            val after = screenshot("library-reopened")
             assertTrue("the first app has the focus in a Library that opens", focused(after, 0))
+        }
+    }
+
+    @Test
+    fun aRecreationDoesNotApplyTheDebugOptionsAgain() {
+        val intent = Intent(instrumentation.targetContext, HomeActivity::class.java).putExtra("atrio.page", "settings")
+        ActivityScenario.launch<HomeActivity>(intent).use { scenario ->
+            Thread.sleep(1500)
+            assertEquals(Page.Settings, stack(scenario).top)
+            press(KeyEvent.KEYCODE_BACK)
+            assertEquals(Page.Home, stack(scenario).top)
+            scenario.recreate()
+            Thread.sleep(1000)
+            assertEquals(Page.Home, stack(scenario).top)
         }
     }
 

@@ -34,13 +34,17 @@ fun readCpuTemperature(thermal: File = File("/sys/class/thermal")): Double? {
     return meanTemperature(texts)
 }
 
-/** A value that a timer reads. A failed read keeps the last value, and a value older than [maxAge] is hidden. */
+/** A value that a timer reads. A failed read hides the value at once, and a value older than [maxAge] is hidden. */
 class TimerValue<T : Any>(private val clock: TimeSource = TimeSource.Monotonic, private val maxAge: Duration = 10.seconds) {
     private var value: T? = null
     private var readAt: TimeMark? = null
 
     fun record(read: T?) {
-        if (read == null) return
+        if (read == null) {
+            value = null
+            readAt = null
+            return
+        }
         value = read
         readAt = clock.markNow()
     }

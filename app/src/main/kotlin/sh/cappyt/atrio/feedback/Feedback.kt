@@ -10,12 +10,17 @@ import android.util.Log
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import sh.cappyt.atrio.BuildConfig
 
+/**
+ * Sounds and haptics. The sounds are rendered once. The audio tracks exist only between [acquire] and [release]:
+ * a track of the low-latency kind takes one of the few fast mixer slots of the device, and a game in front needs them.
+ */
 class Feedback(
     context: Context,
     sounds: Flow<Boolean>,
@@ -23,7 +28,12 @@ class Feedback(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
 ) : AutoCloseable {
     private val vibrator = context.getSystemService(Vibrator::class.java)
-    private val tracks = Sound.entries.associateWith(::track)
+    private val samples = Sound.entries.associateWith(Synthesis::render)
+    private val lock = Any()
+    private var wanted = false
+    private var building: Job? = null
+
+    @Volatile private var tracks = emptyMap<Sound, AudioTrack>()
 
     @Volatile private var soundsOn = false
 
@@ -50,21 +60,48 @@ class Feedback(
 
     fun pageOpen() = play(Sound.PageOpen)
 
+    /** Builds the tracks off the calling thread. A sound that is asked for before they are ready does not play. */
+    fun acquire() {
+        synchronized(lock) {
+            if (wanted) return
+            wanted = true
+            building = scope.launch(Dispatchers.Default) {
+                val built = samples.mapValues { track(it.value) }
+                synchronized(lock) {
+                    if (wanted && tracks.isEmpty()) tracks = built else built.values.forEach(AudioTrack::release)
+                }
+            }
+        }
+    }
+
+    /** Releases the tracks and their fast mixer slots. */
+    fun release() {
+        synchronized(lock) {
+            wanted = false
+            building?.cancel()
+            building = null
+            tracks.values.forEach(AudioTrack::release)
+            tracks = emptyMap()
+        }
+    }
+
     override fun close() {
         scope.cancel()
-        tracks.values.forEach(AudioTrack::release)
+        release()
     }
 
     internal fun soundPlays(): Int = soundCount.get()
 
     internal fun hapticPlays(): Int = hapticCount.get()
 
-    internal fun playState(sound: Sound): Int = tracks.getValue(sound).playState
+    internal fun playState(sound: Sound): Int? = synchronized(lock) { tracks[sound]?.playState }
+
+    internal fun hasTracks(): Boolean = tracks.isNotEmpty()
 
     private fun play(sound: Sound) {
         if (!soundsOn) return
-        val track = tracks.getValue(sound)
-        synchronized(track) {
+        synchronized(lock) {
+            val track = tracks[sound] ?: return
             track.stop()
             if (track.reloadStaticData() != AudioTrack.SUCCESS) return
             track.play()
@@ -80,8 +117,7 @@ class Feedback(
         if (BuildConfig.DEBUG) Log.d(TAG, "haptic $name")
     }
 
-    private fun track(sound: Sound): AudioTrack {
-        val samples = Synthesis.render(sound)
+    private fun track(samples: ShortArray): AudioTrack {
         val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()

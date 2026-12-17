@@ -45,33 +45,36 @@ import sh.cappyt.atrio.design.Sizes
 import sh.cappyt.atrio.home.HomeScreen
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.KeyMap
+import sh.cappyt.atrio.input.RepeatLimit
 import sh.cappyt.atrio.library.LibraryPage
 import sh.cappyt.atrio.settings.SettingsPage
 import sh.cappyt.atrio.setup.SetupResult
 
+private const val STACK_KEY = "pages"
 private val MessageBottom = 12.dp
 private val MessageMaxWidth = 380.dp
 
 class HomeActivity : ComponentActivity() {
-    private val pages = PageStack()
+    private lateinit var pages: PageStack
     private val wallClock = { LocalDateTime.now() }
-    private val keyPresses = KeyPresses()
+    private val repeatLimit = RepeatLimit()
+    private val keyPresses = KeyPresses(repeatLimit)
     private lateinit var hub: Hub
-    private lateinit var stick: StickDriver
-    private lateinit var hat: StickDriver
+    private lateinit var sticks: StickInput
     private val roleDialog = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pages = PageStack(savedInstanceState?.getIntArray(STACK_KEY))
         hub = Hub(this, pages, wallClock)
-        stick = StickDriver(lifecycleScope, SystemClock::uptimeMillis, hub::act)
-        hat = StickDriver(lifecycleScope, SystemClock::uptimeMillis, hub::act)
+        sticks = StickInput(lifecycleScope, SystemClock::uptimeMillis, hub::act, repeatLimit)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
         }
-        handle(intent)
+        // A restored instance keeps its stack and its debug options: only a new start intent changes them.
+        if (savedInstanceState == null) handle(intent)
         lifecycleScope.launch { hub.backdrop.showsWallpaper.collect { showWallpaper(it) } }
         setContent { Content(hub) }
         lifecycleScope.launch { setUpHome() }
@@ -89,10 +92,19 @@ class HomeActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        stick.stop()
-        hat.stop()
+        sticks.stop()
         hub.pause()
         super.onPause()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        sticks.onWindowFocusChanged(hasFocus)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putIntArray(STACK_KEY, pages.save())
     }
 
     override fun onDestroy() {
@@ -112,10 +124,14 @@ class HomeActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         val joystick = event.source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
         if (!joystick || event.action != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(event)
-        stick.update(event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y))
         // The D-pad can come as hat axes. The platform would turn an event that nothing consumed into D-pad keys,
         // and it repeats them for ever when it misses the release. So the hat moves through its own driver.
-        hat.update(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y))
+        sticks.update(
+            event.getAxisValue(MotionEvent.AXIS_X),
+            event.getAxisValue(MotionEvent.AXIS_Y),
+            event.getAxisValue(MotionEvent.AXIS_HAT_X),
+            event.getAxisValue(MotionEvent.AXIS_HAT_Y),
+        )
         return true
     }
 
@@ -123,7 +139,7 @@ class HomeActivity : ComponentActivity() {
         if (intent.hasCategory(Intent.CATEGORY_HOME)) pages.reset()
         hub.clock = DebugOptions.clock(intent) ?: wallClock
         hub.applyDebugSetting(intent)
-        DebugOptions.startPage(intent)?.takeIf { it != Page.Home }?.let(pages::push)
+        DebugOptions.startPage(intent)?.let(pages::show)
     }
 
     private fun showWallpaper(show: Boolean) {
@@ -135,6 +151,7 @@ class HomeActivity : ComponentActivity() {
     }
 
     private suspend fun setUpHome() {
+        if (!ProcessWide.homeSetupAtStart.claim()) return
         val result = hub.setup.runAtStart()
         if (result is SetupResult.NeedsDialog) {
             hub.say(getString(result.message))

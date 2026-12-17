@@ -88,4 +88,49 @@ class PageStackTest {
         stack.push(Page.Library)
         assertNotEquals(first, stack.topId)
     }
+
+    @Test
+    fun aSavedStackComesBackWithItsPagesAndIds() {
+        val stack = PageStack()
+        stack.push(Page.Library)
+        stack.push(Page.Settings)
+        val restored = PageStack(stack.save())
+        assertEquals(stack.ids, restored.ids)
+        assertEquals(Page.Settings, restored.top)
+        assertEquals(stack.topId, restored.topId)
+        assertTrue(restored.pop())
+        assertEquals(Page.Library, restored.top)
+        assertTrue(restored.pop())
+        assertEquals(Page.Home, restored.top)
+        assertFalse(restored.pop())
+    }
+
+    @Test
+    fun aRestoredStackNeverGivesAnIdThatTheSavedOneUsed() {
+        val stack = PageStack()
+        stack.push(Page.Library)
+        stack.pop()
+        val restored = PageStack(stack.save())
+        restored.push(Page.Library)
+        assertEquals(listOf(0, 2), restored.ids)
+        restored.reset()
+        assertEquals(listOf(3), restored.ids)
+    }
+
+    @Test
+    fun aSavedStackThatCannotBeReadGivesAFreshStack() {
+        val bad = listOf(
+            intArrayOf(),
+            intArrayOf(1, 0),
+            intArrayOf(5, 1, 0),
+            intArrayOf(5, 9, 0),
+            intArrayOf(5, 0, 0, 1, 0),
+            intArrayOf(2, 0, 0, 1, 7),
+        )
+        for (saved in bad) {
+            val stack = PageStack(saved)
+            assertEquals(Page.Home, stack.top, saved.joinToString())
+            assertEquals(listOf(0), stack.ids, saved.joinToString())
+        }
+    }
 }
