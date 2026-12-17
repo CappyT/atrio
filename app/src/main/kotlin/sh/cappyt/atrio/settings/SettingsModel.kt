@@ -2,6 +2,7 @@ package sh.cappyt.atrio.settings
 
 import sh.cappyt.atrio.R
 import sh.cappyt.atrio.apps.AppEntry
+import sh.cappyt.atrio.apps.labelOrder
 import sh.cappyt.atrio.backdrop.BACKDROP_LANDSCAPE
 import sh.cappyt.atrio.backdrop.BACKDROP_WALLPAPER
 import sh.cappyt.atrio.icons.IconPack
@@ -64,11 +65,9 @@ class SettingsInput(
     val homeHeld: Boolean? = null,
 )
 
-private val byLabel = compareBy<AppEntry, String>(String.CASE_INSENSITIVE_ORDER) { it.label }.thenBy { it.component }
-
 /** Every app of the three lists, by name: the list of the icons section. */
 fun everyApp(pinned: List<AppEntry>, library: List<AppEntry>, hidden: List<AppEntry>): List<AppEntry> =
-    (pinned + library + hidden).sortedWith(byLabel)
+    (pinned + library + hidden).sortedWith(labelOrder())
 
 /** The selected pack while it is installed, else null. */
 fun activePack(selected: String, packs: List<IconPack>): IconPack? = packs.firstOrNull { it.packageName == selected }
@@ -153,7 +152,8 @@ fun homeRoleRow(held: Boolean?) = SettingsRow(
     key = "home",
     label = RowText.Res(R.string.settings_home_app),
     value = held?.let { RowText.Res(if (it) R.string.settings_home_atrio else R.string.settings_home_other) },
-    confirm = RowAction.TakeHomeRole,
+    // While Atrio holds the role, the steps would change nothing.
+    confirm = if (held == true) null else RowAction.TakeHomeRole,
 )
 
 /** What the page does after the home role steps: a message to show and a dialog to start, or nothing. */

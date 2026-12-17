@@ -3,6 +3,9 @@ package sh.cappyt.atrio.settings
 import android.app.role.RoleManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +46,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import sh.cappyt.atrio.BuildConfig
 import sh.cappyt.atrio.Hub
 import sh.cappyt.atrio.R
@@ -209,7 +215,16 @@ fun SettingsPage(hub: Hub) {
             }
         } else {
             key(section) {
-                RowList(hub, rows, current.row.takeIf { current.inContent }) { index ->
+                RowList(
+                    hub,
+                    rows,
+                    current.row.takeIf { current.inContent },
+                    onHold = { index ->
+                        val to = MenuFocus(current.entry, true, index)
+                        focus = to
+                        if (to != current) hub.report(Outcome.Moved)
+                    },
+                ) { index ->
                     val to = MenuFocus(current.entry, true, index)
                     val action = rows[index].confirm
                     focus = to
@@ -225,8 +240,34 @@ fun SettingsPage(hub: Hub) {
     }
 }
 
+/**
+ * Tells whether the touch on a row lasts as long as a long press. The row reads it when its tap arrives: the row
+ * of the design has no long press of its own.
+ */
+private class Hold {
+    var long = false
+}
+
+private fun Modifier.watchHold(hold: Hold): Modifier = pointerInput(hold) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        hold.long = false
+        var released = false
+        withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            waitForUpOrCancellation(PointerEventPass.Initial)
+            released = true
+        }
+        if (!released) {
+            hold.long = true
+            waitForUpOrCancellation(PointerEventPass.Initial)
+        }
+    }
+}
+
+/** A tap runs [onClick]. A tap that lasts as long as a long press runs [onHold] instead. */
 @Composable
-private fun ColumnScope.RowList(hub: Hub, rows: List<SettingsRow>, focused: Int?, onClick: (Int) -> Unit) {
+private fun ColumnScope.RowList(hub: Hub, rows: List<SettingsRow>, focused: Int?, onHold: (Int) -> Unit, onClick: (Int) -> Unit) {
+    val hold = remember { Hold() }
     val list = rememberLazyListState()
     if (focused != null) KeepInView(list, focused, Sizes.ListFade)
     LazyColumn(
@@ -239,8 +280,8 @@ private fun ColumnScope.RowList(hub: Hub, rows: List<SettingsRow>, focused: Int?
             OptionRow(
                 label = row.label.text(),
                 focused = index == focused,
-                onClick = { onClick(index) },
-                modifier = Modifier.fillMaxWidth(),
+                onClick = { if (hold.long) onHold(index) else onClick(index) },
+                modifier = Modifier.fillMaxWidth().watchHold(hold),
                 value = row.value?.text(),
                 icon = row.icon?.let { hub.appIcon(it) ?: NoIcon },
                 trailing = row.switch?.let { on -> { Switch(on) } },

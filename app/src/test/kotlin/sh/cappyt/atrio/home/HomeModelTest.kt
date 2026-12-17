@@ -72,12 +72,12 @@ class HomeModelTest {
     // Options
 
     @Test
-    fun anAppHasFiveOptionsAndTheLibraryPlateOne() {
+    fun anAppHasFiveOptionsAndTheLibraryPlateNone() {
         assertEquals(
             listOf(PlateOption.Move, PlateOption.Unpin, PlateOption.Hide, PlateOption.AppInfo, PlateOption.Settings),
             home.options,
         )
-        assertEquals(listOf(PlateOption.Settings), library.options)
+        assertEquals(emptyList(), library.options)
     }
 
     @Test
@@ -137,9 +137,13 @@ class HomeModelTest {
     }
 
     @Test
-    fun theSettingsRowOpensTheSettingsForAnAppAndForTheLibraryPlate() {
+    fun theSettingsRowOpensTheSettingsForAnApp() {
         assertEquals(Step(home, Outcome.Opened, Effect.OpenSettings), home.copy(panel = 4).handle(Action.Confirm))
-        assertEquals(Step(library, Outcome.Opened, Effect.OpenSettings), library.copy(panel = 0).handle(Action.Confirm))
+    }
+
+    @Test
+    fun optionsOnTheLibraryPlateOpensTheSettingsWithNoPanel() {
+        assertEquals(Step(library, Outcome.Opened, Effect.OpenSettings), library.handle(Action.Options))
     }
 
     // Move mode
@@ -233,7 +237,7 @@ class HomeModelTest {
     @Test
     fun theLegendFollowsTheState() {
         assertEquals(listOf(LegendItem.Open, LegendItem.Options, LegendItem.Device, LegendItem.Library), home.legend())
-        assertEquals(listOf(LegendItem.Open, LegendItem.Options, LegendItem.Device, LegendItem.Library), library.legend())
+        assertEquals(listOf(LegendItem.Open, LegendItem.Settings, LegendItem.Device), library.legend())
         assertEquals(listOf(LegendItem.Select, LegendItem.Close), home.copy(panel = 0).legend())
         assertEquals(listOf(LegendItem.Move, LegendItem.Keep, LegendItem.Cancel), moving.legend())
     }
@@ -241,7 +245,7 @@ class HomeModelTest {
     @Test
     fun eachLegendEntryHasTheActionThatItNames() {
         assertEquals(
-            listOf(Action.Confirm, Action.Options, Action.Secondary, Action.Library, Action.Confirm, Action.Back, null, Action.Confirm, Action.Back),
+            listOf(Action.Confirm, Action.Options, Action.Options, Action.Secondary, Action.Library, Action.Confirm, Action.Back, null, Action.Confirm, Action.Back),
             LegendItem.entries.map { it.action },
         )
     }
@@ -292,12 +296,26 @@ class HomeModelTest {
     @Test
     fun aLongPressPutsTheFocusOnThePlateAndOpensItsOptions() {
         assertEquals(Step(home.copy(focus = 1, panel = 0), Outcome.Opened), home.longPress(1))
-        assertEquals(Step(library.copy(panel = 0), Outcome.Opened), home.longPress(3))
+        assertEquals(Step(library, Outcome.Opened, Effect.OpenSettings), home.longPress(3))
     }
 
     @Test
-    fun aTouchOnAPlateDoesNothingInMoveMode() {
-        assertEquals(Step(moving, Outcome.Silent), moving.tap(2))
+    fun aTapOnAnotherPlateInMoveModeMovesThePlateThere() {
+        val step = moving.tap(2)
+        assertEquals(Step(moving.copy(pinned = listOf("b/B", "c/C", "a/A"), focus = 2), Outcome.Moved), step)
+        assertEquals(Effect.Place("a/A", 2), step.state.handle(Action.Confirm).effect)
+        assertEquals(home, step.state.handle(Action.Back).state)
+    }
+
+    @Test
+    fun aTapInMoveModeOnTheMovingPlateOrTheLibraryPlateDoesNothing() {
+        assertEquals(Step(moving, Outcome.Silent), moving.tap(0))
+        assertEquals(Step(moving, Outcome.Silent), moving.tap(3))
+        assertEquals(Step(moving, Outcome.Silent), moving.tap(9))
+    }
+
+    @Test
+    fun aLongPressInMoveModeDoesNothing() {
         assertEquals(Step(moving, Outcome.Silent), moving.longPress(2))
     }
 

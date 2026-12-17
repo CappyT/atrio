@@ -5,7 +5,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 
 class HubStoreReviewDeviceTest {
@@ -39,8 +38,7 @@ class HubStoreReviewDeviceTest {
     }
 
     // A file that another version of the Hub left with another type for a known key. The store is built in the
-    // constructor of the Hub, so the activity of the home app fails at each start.
-    @Ignore("review finding 11")
+    // constructor of the Hub, so a throw there would stop the home screen at each start.
     @Test
     fun knownKeyOfAnotherTypeDoesNotStopTheStore() {
         prefs.edit().putStringSet("pinned", setOf("a/a.A")).putString("sounds", "yes").commit()

@@ -1,6 +1,5 @@
 package sh.cappyt.atrio.apps
 
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import sh.cappyt.atrio.store.HubState
@@ -29,9 +28,8 @@ class AppListsReviewTest {
         assertEquals(listOf(a, b, c), joinLevels(listOf(c, b, a), HubState()).library)
     }
 
-    // LauncherApps reports the apps of a storage that is not ready as unavailable, and Apps.refresh treats them as
-    // gone. When the storage is ready again, each app is back, but in the Library.
-    @Ignore("review finding 2")
+    // LauncherApps reports the apps of a storage that is not ready as unavailable. When the storage is ready again,
+    // each app is back at its level.
     @Test
     fun levelsSurviveAnAppThatIsUnavailableForAMoment() {
         var state = HubState(pinned = listOf(a.component, b.component), hidden = setOf(c.component))
@@ -41,7 +39,6 @@ class AppListsReviewTest {
         assertEquals(setOf(c.component), state.hidden)
     }
 
-    @Ignore("review finding 9")
     @Test
     fun libraryPutsAnAccentedNameInItsPlace() {
         val emulator = AppEntry("com.e/com.e.Main", "Émulateur")

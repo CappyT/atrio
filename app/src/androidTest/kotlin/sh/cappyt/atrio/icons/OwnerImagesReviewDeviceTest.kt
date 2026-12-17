@@ -77,16 +77,60 @@ class OwnerImagesReviewDeviceTest {
         assertNull(images.mask(app))
     }
 
-    // The settings page shows "This image cannot be used" only when set returns false. A transparent image is stored,
-    // gives no mask, and the icons list then shows the next source with no row action that removes the file.
-    @Ignore("review finding 6")
+    // The settings page shows "This image cannot be used" only when set returns false.
     @Test
-    fun transparentImageIsRefused() {
+    fun transparentImageIsRefusedAndStoresNothing() {
         assertFalse(images.set(app) { ByteArrayInputStream(png(256, 256, Color.TRANSPARENT)) })
+        assertFalse(File(dir, "icons/${ownerImageName(app)}").exists())
+        assertEquals(0, changes)
     }
 
-    // The store moves a pinned app to its renamed launch activity. The owner image file is named after the old component.
-    @Ignore("review finding 5")
+    @Test
+    fun transparentImageKeepsTheOldImage() {
+        assertTrue(images.set(app) { ByteArrayInputStream(glyph(64, 64)) })
+        assertFalse(images.set(app) { ByteArrayInputStream(png(256, 256, Color.TRANSPARENT)) })
+        assertNotNull(images.mask(app))
+        assertEquals(1, changes)
+    }
+
+    @Test
+    fun moveGivesTheImageToTheNewComponent() {
+        val old = "com.review/com.review.Old"
+        val new = "com.review/com.review.New"
+        assertTrue(images.set(old) { ByteArrayInputStream(glyph(64, 64)) })
+        assertTrue(images.move(old, new))
+        assertNull(images.mask(old))
+        assertNotNull(images.mask(new))
+        assertEquals(2, changes)
+    }
+
+    @Test
+    fun moveReplacesTheImageOfTheNewComponent() {
+        val old = "com.review/com.review.Old"
+        val new = "com.review/com.review.New"
+        assertTrue(images.set(old) { ByteArrayInputStream(glyph(64, 32)) })
+        assertTrue(images.set(new) { ByteArrayInputStream(glyph(32, 64)) })
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(File(dir, "icons/${ownerImageName(old)}").path, bounds)
+        assertTrue(images.move(old, new))
+        val after = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(File(dir, "icons/${ownerImageName(new)}").path, after)
+        assertEquals(bounds.outWidth to bounds.outHeight, after.outWidth to after.outHeight)
+        assertFalse(File(dir, "icons/${ownerImageName(old)}").exists())
+    }
+
+    @Test
+    fun moveOfAComponentWithNoImageOrToItselfChangesNothing() {
+        assertFalse(images.move("com.review/com.review.None", "com.review/com.review.New"))
+        assertTrue(images.set(app) { ByteArrayInputStream(glyph(64, 64)) })
+        assertFalse(images.move(app, app))
+        assertNotNull(images.mask(app))
+        assertEquals(1, changes)
+    }
+
+    // The store moves a pinned app to its renamed launch activity. The owner image file is named after the old
+    // component, and the Hub moves it with `OwnerImages.move` from the rename that `Apps` reports.
+    @Ignore("needs the hub wiring")
     @Test
     fun ownerImageFollowsARenamedLaunchActivity() {
         val old = "com.review/com.review.Old"

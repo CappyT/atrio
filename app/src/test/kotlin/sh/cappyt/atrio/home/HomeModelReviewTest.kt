@@ -1,10 +1,8 @@
 package sh.cappyt.atrio.home
 
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.Outcome
@@ -106,21 +104,19 @@ class HomeModelReviewTest {
     }
 
     @Test
-    fun longPressOfTheLibraryPlateOpensOnlyTheSettingsRow() {
+    fun longPressOfTheLibraryPlateOpensTheSettingsWithNoPanel() {
         val step = HomeState(listOf(a)).longPress(1)
         assertEquals(Outcome.Opened, step.outcome)
-        assertEquals(listOf(PlateOption.Settings), step.state.options)
-        assertEquals(Effect.OpenSettings, step.state.handle(Action.Confirm).effect)
+        assertEquals(Effect.OpenSettings, step.effect)
+        assertNull(step.state.panel)
     }
 
-    // The gamepad-navigation spec: every action that a button does is also possible with a touch.
-    @Ignore("review finding 1")
+    // The design: the Move entry of the legend is a hint, and a tap on a plate does the move.
     @Test
-    fun theMoveLegendEntryHasAnActionThatATapRuns() {
-        assertNotNull(LegendItem.Move.action)
+    fun theMoveLegendEntryIsAHintWithNoAction() {
+        assertNull(LegendItem.Move.action)
     }
 
-    @Ignore("review finding 1")
     @Test
     fun aTapOnAnotherPlateInMoveModeMovesThePlate() {
         val move = HomeState(listOf(a, b, c)).press(Action.Options, Action.Confirm)

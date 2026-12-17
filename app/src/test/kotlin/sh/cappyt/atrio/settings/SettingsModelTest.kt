@@ -151,11 +151,12 @@ class SettingsModelTest {
     }
 
     @Test
-    fun theHomeRoleRowShowsTheHolderAndAlwaysRunsTheSteps() {
+    fun theHomeRoleRowShowsTheHolderAndRunsTheStepsOnlyWhileAnotherAppHoldsTheRole() {
         assertEquals(res(R.string.settings_home_atrio), homeRoleRow(true).value)
         assertEquals(res(R.string.settings_home_other), homeRoleRow(false).value)
         assertNull(homeRoleRow(null).value)
-        for (held in listOf(true, false, null)) assertEquals(RowAction.TakeHomeRole, homeRoleRow(held).confirm)
+        assertNull(homeRoleRow(true).confirm)
+        for (held in listOf(false, null)) assertEquals(RowAction.TakeHomeRole, homeRoleRow(held).confirm)
     }
 
     @Test

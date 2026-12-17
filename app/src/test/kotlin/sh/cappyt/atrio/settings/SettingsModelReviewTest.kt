@@ -1,6 +1,5 @@
 package sh.cappyt.atrio.settings
 
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -88,10 +87,25 @@ class SettingsModelReviewTest {
         assertEquals(Outcome.NotHandled, handle(Action.Confirm, focus, rows).outcome)
     }
 
-    // The hub-settings spec offers the home app setup when Atrio is not the home app.
-    @Ignore("review finding 10")
+    // The hub-settings spec offers the home app setup when Atrio is not the home app, and only then.
     @Test
     fun homeRowOffersNoChangeWhileAtrioIsTheHomeApp() {
         assertNull(homeRoleRow(held = true).confirm)
+    }
+
+    @Test
+    fun homeRowOffersTheStepsWhileAnotherAppHoldsTheRoleOrItIsNotKnown() {
+        assertEquals(RowAction.TakeHomeRole, homeRoleRow(held = false).confirm)
+        assertEquals(RowAction.TakeHomeRole, homeRoleRow(held = null).confirm)
+    }
+
+    @Test
+    fun theLegendOfTheHomeRowShowsOnlyBackWhileAtrioHoldsTheRole() {
+        val focus = MenuFocus(Section.About.ordinal, true, 2)
+        val held = rows(Section.About, SettingsInput(homeHeld = true))
+        assertEquals(listOf(LegendItem.Back), legend(focus, held))
+        assertEquals(Outcome.NotHandled, handle(Action.Confirm, focus, held).outcome)
+        val other = rows(Section.About, SettingsInput(homeHeld = false))
+        assertEquals(listOf(LegendItem.Change, LegendItem.Back), legend(focus, other))
     }
 }

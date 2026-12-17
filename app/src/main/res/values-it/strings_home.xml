@@ -17,8 +17,10 @@
         <item quantity="other">%1$d nascoste</item>
     </plurals>
     <string name="home_not_installed">Questa app non è più installata</string>
+    <string name="home_cannot_open">Non si può aprire</string>
     <string name="home_open">Apri</string>
     <string name="home_options">Opzioni</string>
+    <string name="home_settings">Impostazioni</string>
     <string name="home_device">Device</string>
     <string name="home_select">Seleziona</string>
     <string name="home_close">Chiudi</string>

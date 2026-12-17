@@ -64,12 +64,20 @@ class HubStateTest {
     }
 
     @Test
-    fun removedAppLeavesEveryList() {
-        val state = HubState(pinned = listOf(a, b), hidden = setOf(c), opened = mapOf(a to 5L, b to 6L))
-            .removeGone(setOf(b))
+    fun removedPackageLeavesEveryList() {
+        val state = HubState(pinned = listOf(a, b), hidden = setOf(c, "com.a/com.a.Other"), opened = mapOf(a to 5L, b to 6L))
+            .removePackage("com.a")
         assertEquals(listOf(b), state.pinned)
-        assertEquals(emptySet(), state.hidden)
+        assertEquals(setOf(c), state.hidden)
         assertEquals(mapOf(b to 6L), state.opened)
+    }
+
+    @Test
+    fun removeOfAPackageWithNoEntryKeepsTheState() {
+        val state = HubState(pinned = listOf(a), hidden = setOf(c))
+        assertEquals(state, state.removePackage("com.x"))
+        // A package name that is the start of another one is not the same package.
+        assertEquals(state, state.removePackage("com"))
     }
 
     @Test
@@ -91,11 +99,35 @@ class HubStateTest {
     }
 
     @Test
-    fun renameThenRemoveKeepsARenamedAppAndDropsAGoneOne() {
+    fun renameKeepsAnEntryWhoseAppIsMissing() {
         val renamed = "com.b/com.b.Start"
-        val installed = setOf(a, renamed)
-        val state = HubState(pinned = listOf(a, b, c)).renameLaunch(installed).removeGone(installed)
-        assertEquals(listOf(a, renamed), state.pinned)
+        val state = HubState(pinned = listOf(a, b, c)).renameLaunch(setOf(a, renamed))
+        assertEquals(listOf(a, renamed, c), state.pinned)
+    }
+
+    @Test
+    fun launchRenamesNamesEachStoredComponentThatMoved() {
+        val renamed = "com.b/com.b.Start"
+        val state = HubState(pinned = listOf(a, b), hidden = setOf(c), opened = mapOf(b to 1L))
+        assertEquals(mapOf(b to renamed), state.launchRenames(setOf(a, renamed)))
+        assertEquals(emptyMap(), state.launchRenames(setOf(a, b, c)))
+    }
+
+    @Test
+    fun renamedEntryWinsOverAnEntryOfTheNewActivity() {
+        val old = "com.a/com.a.Old"
+        val new = "com.a/com.a.New"
+        val installed = setOf(new)
+        // The old entry is pinned and the new one is hidden: the app is pinned.
+        val pinned = HubState(pinned = listOf(b, old), hidden = setOf(new)).renameLaunch(installed)
+        assertEquals(listOf(b, new), pinned.pinned)
+        assertEquals(emptySet(), pinned.hidden)
+        // The old entry is hidden and the new one is pinned: the app is hidden.
+        val hidden = HubState(pinned = listOf(new, b), hidden = setOf(old)).renameLaunch(installed)
+        assertEquals(listOf(b), hidden.pinned)
+        assertEquals(setOf(new), hidden.hidden)
+        // Both are pinned: one entry, at the first place.
+        assertEquals(listOf(new, b), HubState(pinned = listOf(old, new, b)).renameLaunch(installed).pinned)
     }
 
     @Test

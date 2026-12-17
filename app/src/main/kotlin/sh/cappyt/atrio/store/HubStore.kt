@@ -47,19 +47,23 @@ class HubStore(private val prefs: SharedPreferences) {
         private const val SETUP_DONE = "setup_done"
         private const val OPENED = "opened:"
 
+        // A value of another type than the key's own counts as absent: a broken file must not stop the home screen.
         private fun read(prefs: SharedPreferences): HubState {
+            val stored = prefs.all
             val defaults = HubState()
+            fun text(key: String, default: String) = stored[key] as? String ?: default
+            fun flag(key: String, default: Boolean) = stored[key] as? Boolean ?: default
             return HubState(
-                pinned = prefs.getString(PINNED, "").orEmpty().lines().filter { it.isNotEmpty() },
-                hidden = prefs.getStringSet(HIDDEN, null).orEmpty().toSet(),
-                backdrop = prefs.getString(BACKDROP, defaults.backdrop) ?: defaults.backdrop,
-                iconPack = prefs.getString(ICON_PACK, defaults.iconPack) ?: defaults.iconPack,
-                sounds = prefs.getBoolean(SOUNDS, defaults.sounds),
-                haptics = prefs.getBoolean(HAPTICS, defaults.haptics),
-                opened = prefs.all.entries
+                pinned = text(PINNED, "").lines().filter { it.isNotEmpty() },
+                hidden = (stored[HIDDEN] as? Set<*>).orEmpty().filterIsInstanceTo(linkedSetOf<String>()),
+                backdrop = text(BACKDROP, defaults.backdrop),
+                iconPack = text(ICON_PACK, defaults.iconPack),
+                sounds = flag(SOUNDS, defaults.sounds),
+                haptics = flag(HAPTICS, defaults.haptics),
+                opened = stored.entries
                     .filter { it.key.startsWith(OPENED) && it.value is Long }
                     .associate { it.key.removePrefix(OPENED) to it.value as Long },
-                setupDone = prefs.getBoolean(SETUP_DONE, defaults.setupDone),
+                setupDone = flag(SETUP_DONE, defaults.setupDone),
             )
         }
 

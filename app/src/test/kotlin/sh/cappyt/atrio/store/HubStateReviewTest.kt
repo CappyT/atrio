@@ -1,6 +1,5 @@
 package sh.cappyt.atrio.store
 
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -62,11 +61,10 @@ class HubStateReviewTest {
     fun renameDoesNotGuessWhenThePackageHasTwoLaunchActivities() {
         val old = "com.a/com.a.Old"
         val clean = cleanStore(HubState(pinned = listOf(old)), listOf(AppEntry("com.a/com.a.X", "X"), AppEntry("com.a/com.a.Y", "Y")))
-        assertEquals(emptyList(), clean.pinned)
+        assertEquals(listOf(old), clean.pinned)
     }
 
     // A package had two launch activities: Old was pinned and Other was hidden. An update removes Old.
-    @Ignore("review finding 4")
     @Test
     fun renameIntoAHiddenActivityLeavesTheAppInOneLevel() {
         val old = "com.a/com.a.Old"
@@ -75,7 +73,6 @@ class HubStateReviewTest {
         assertFalse(other in clean.pinned && other in clean.hidden, "pinned ${clean.pinned}, hidden ${clean.hidden}")
     }
 
-    @Ignore("review finding 4")
     @Test
     fun removeFromHomeAfterSuchARenameReturnsTheAppToTheLibrary() {
         val old = "com.a/com.a.Old"

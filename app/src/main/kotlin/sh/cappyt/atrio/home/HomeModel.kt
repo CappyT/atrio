@@ -27,8 +27,8 @@ data class HomeState(
 
 enum class PlateOption { Move, Unpin, Hide, AppInfo, Settings }
 
-/** The rows of the options panel, for an app or for the Library plate. */
-fun optionsFor(app: Boolean): List<PlateOption> = if (app) PlateOption.entries else listOf(PlateOption.Settings)
+/** The rows of the options panel. The Library plate has no panel: its options button opens the settings. */
+fun optionsFor(app: Boolean): List<PlateOption> = if (app) PlateOption.entries else emptyList()
 
 /** What the page does outside its own state after an action. */
 sealed interface Effect {
@@ -48,6 +48,7 @@ data class Step(val state: HomeState, val outcome: Outcome, val effect: Effect? 
 enum class LegendItem(val action: Action?) {
     Open(Action.Confirm),
     Options(Action.Options),
+    Settings(Action.Options),
     Device(Action.Secondary),
     Library(Action.Library),
     Select(Action.Confirm),
@@ -61,6 +62,7 @@ enum class LegendItem(val action: Action?) {
 fun HomeState.legend(): List<LegendItem> = when {
     moveFrom != null -> listOf(LegendItem.Move, LegendItem.Keep, LegendItem.Cancel)
     panel != null -> listOf(LegendItem.Select, LegendItem.Close)
+    app == null -> listOf(LegendItem.Open, LegendItem.Settings, LegendItem.Device)
     else -> listOf(LegendItem.Open, LegendItem.Options, LegendItem.Device, LegendItem.Library)
 }
 
@@ -117,9 +119,15 @@ fun HomeState.handle(action: Action): Step = when {
     else -> handleDock(action)
 }
 
-/** A tap on the plate at [index]: the focus goes to it, and it confirms. */
-fun HomeState.tap(index: Int): Step =
-    if (moveFrom != null || index !in 0..pinned.size) Step(this, Outcome.Silent) else copy(focus = index).handle(Action.Confirm)
+/**
+ * A tap on the plate at [index]: the focus goes to it, and it confirms. In move mode the plate in focus goes to
+ * [index], which must be a Pinned App: the Library plate has no place to move to.
+ */
+fun HomeState.tap(index: Int): Step = when {
+    moveFrom != null -> moveTo(index)
+    index !in 0..pinned.size -> Step(this, Outcome.Silent)
+    else -> copy(focus = index).handle(Action.Confirm)
+}
 
 /** A long press on the plate at [index]: the focus goes to it, and its options open. */
 fun HomeState.longPress(index: Int): Step =
@@ -145,7 +153,7 @@ private fun HomeState.handleDock(action: Action): Step = when (action) {
         Step(copy(focus = moved.focus), if (moved.changed) Outcome.Moved else Outcome.Silent)
     }
     Action.Confirm -> app?.let { Step(this, Outcome.Confirmed, Effect.Start(it)) } ?: Step(this, Outcome.Opened, Effect.OpenLibrary)
-    Action.Options -> Step(copy(panel = 0), Outcome.Opened)
+    Action.Options -> if (app == null) Step(this, Outcome.Opened, Effect.OpenSettings) else Step(copy(panel = 0), Outcome.Opened)
     Action.Secondary -> Step(this, Outcome.Confirmed, Effect.OpenDevice)
     else -> Step(this, Outcome.NotHandled)
 }
@@ -172,6 +180,13 @@ private fun HomeState.run(option: PlateOption): Step {
         option == PlateOption.Unpin -> Step(closed.withPinned(pinned - component), Outcome.Confirmed, Effect.Unpin(component))
         else -> Step(closed.withPinned(pinned - component), Outcome.Confirmed, Effect.Hide(component))
     }
+}
+
+private fun HomeState.moveTo(index: Int): Step {
+    if (index == focus || index !in pinned.indices) return Step(this, Outcome.Silent)
+    val order = pinned.toMutableList()
+    order.add(index, order.removeAt(focus))
+    return Step(copy(pinned = order, focus = index), Outcome.Moved)
 }
 
 private fun HomeState.handleMove(action: Action): Step = when (action) {

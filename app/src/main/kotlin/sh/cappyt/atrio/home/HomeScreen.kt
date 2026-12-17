@@ -102,10 +102,10 @@ fun HomeScreen(hub: Hub) {
         state = state?.withPinned(pinned) ?: HomeState(pinned)
     }
 
-    val notInstalled = stringResource(R.string.home_not_installed)
+    val messages = Messages(stringResource(R.string.home_not_installed), stringResource(R.string.home_cannot_open))
     fun run(step: Step): Outcome {
         state = step.state
-        val done = step.effect?.let { perform(it, hub, context, notInstalled) } ?: true
+        val done = step.effect?.let { perform(it, hub, context, messages) } ?: true
         return if (done) step.outcome else Outcome.Silent
     }
     hub.ActionHandler { action -> state?.let { run(it.handle(action)) } ?: Outcome.NotHandled }
@@ -289,6 +289,7 @@ private fun legendEntry(hub: Hub, item: LegendItem): LegendEntry {
         when (item) {
             LegendItem.Open -> R.string.home_open
             LegendItem.Options -> R.string.home_options
+            LegendItem.Settings -> R.string.home_settings
             LegendItem.Device -> R.string.home_device
             LegendItem.Library -> R.string.home_library
             LegendItem.Select -> R.string.home_select
@@ -327,21 +328,23 @@ private fun optionIcon(option: PlateOption): Painter = rememberVectorPainter(
 private fun pattern(locale: Locale, skeleton: String): DateTimeFormatter =
     DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
 
-/** Runs [effect]. False when the system refuses a start. */
-private fun perform(effect: Effect, hub: Hub, context: Context, notInstalled: String): Boolean = when (effect) {
+private class Messages(val notInstalled: String, val cannotOpen: String)
+
+/** Runs [effect]. False when the system refuses a start, and the page then says why. */
+private fun perform(effect: Effect, hub: Hub, context: Context, messages: Messages): Boolean = when (effect) {
     is Effect.Start -> hub.apps.start(effect.component).also { started ->
         if (!started) {
-            hub.say(notInstalled)
-            // The refresh removes an app that is gone from the Pinned Apps.
+            // The refresh drops an app that is gone from the lists.
             hub.apps.refresh()
+            hub.say(if (hub.apps.isListed(effect.component)) messages.cannotOpen else messages.notInstalled)
         }
     }
     Effect.OpenLibrary -> true.also { hub.pages.push(Page.Library) }
     Effect.OpenSettings -> true.also { hub.pages.push(Page.Settings) }
-    Effect.OpenDevice -> context.start(Intent().setClassName(DEVICE_PACKAGE, DEVICE_ACTIVITY))
+    Effect.OpenDevice -> context.start(Intent().setClassName(DEVICE_PACKAGE, DEVICE_ACTIVITY)).also { if (!it) hub.say(messages.cannotOpen) }
     is Effect.AppInfo -> context.start(
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", effect.component.substringBefore('/'), null)),
-    )
+    ).also { if (!it) hub.say(messages.cannotOpen) }
     is Effect.Unpin -> true.also { hub.store.update { it.unpin(effect.component) } }
     is Effect.Hide -> true.also { hub.store.update { it.hide(effect.component) } }
     is Effect.Place -> true.also { hub.store.update { it.place(effect.component, effect.index) } }

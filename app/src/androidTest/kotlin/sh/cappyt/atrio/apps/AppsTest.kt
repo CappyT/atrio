@@ -68,14 +68,32 @@ class AppsTest {
     }
 
     @Test
-    fun staleEntriesAreRemovedAtStart() = runBlocking {
+    fun entriesOfMissingAppsStayInTheStoreAndShowNowhere() = runBlocking {
         apps.close()
-        store.update { it.pin("com.gone/com.gone.Main").hide("com.gone2/com.gone2.Main").opened("com.gone/com.gone.Main", 1L) }
+        val gone = "com.gone/com.gone.Main"
+        store.update { it.pin(gone).hide("com.gone2/com.gone2.Main").opened(gone, 1L) }
         apps = Apps(context, store)
         val state = store.state.value
-        assertEquals(emptyList<String>(), state.pinned)
-        assertEquals(emptySet<String>(), state.hidden)
-        assertEquals(emptyMap<String, Long>(), state.opened)
+        assertEquals(listOf(gone), state.pinned)
+        assertEquals(setOf("com.gone2/com.gone2.Main"), state.hidden)
+        assertEquals(mapOf(gone to 1L), state.opened)
+        assertTrue(all().none { it.packageName.startsWith("com.gone") })
+    }
+
+    @Test
+    fun revisionGrowsWithTheFirstListAndStaysWhileTheListIsTheSame() {
+        val first = apps.revision.value
+        assertTrue(first > 0)
+        apps.refresh()
+        apps.refresh()
+        assertEquals(first, apps.revision.value)
+    }
+
+    @Test
+    fun isListedTellsAnInstalledAppFromAMissingOne() = runBlocking {
+        val frontend = apps.library.first().first { it.packageName == "org.es_de.frontend" }
+        assertTrue(apps.isListed(frontend.component))
+        assertFalse(apps.isListed("com.gone/com.gone.Main"))
     }
 
     @Test

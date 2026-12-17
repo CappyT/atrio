@@ -28,31 +28,46 @@ data class HubState(
     fun opened(component: String, atMillis: Long): HubState =
         copy(opened = opened + (component to atMillis))
 
-    /** Drops the entries of apps that are not in [installed]. */
-    fun removeGone(installed: Set<String>): HubState = copy(
-        pinned = pinned.filter { it in installed },
-        hidden = hidden.filterTo(linkedSetOf()) { it in installed },
-        opened = opened.filterKeys { it in installed },
-    )
+    /** Drops the entries of the apps of [packageName]. The system reported that the package was removed. */
+    fun removePackage(packageName: String): HubState {
+        fun mine(component: String) = component.substringBefore('/') == packageName
+        return copy(
+            pinned = pinned.filterNot(::mine),
+            hidden = hidden.filterNotTo(linkedSetOf(), ::mine),
+            opened = opened.filterKeys { !mine(it) },
+        )
+    }
 
     /**
-     * Moves an entry whose component is gone to the only launch activity of its package.
-     * An entry whose package has no or several launch activities stays as it is.
+     * For each stored component that is not in [installed]: the only launch activity of its package, when the
+     * package is in [installed] and has exactly one. A component whose package has no or several launch
+     * activities is not in the result.
+     */
+    fun launchRenames(installed: Set<String>): Map<String, String> {
+        val byPackage = installed.groupBy { it.substringBefore('/') }
+        return (pinned + hidden + opened.keys).distinct().mapNotNull { component ->
+            if (component in installed) return@mapNotNull null
+            byPackage[component.substringBefore('/')]?.singleOrNull()?.let { component to it }
+        }.toMap()
+    }
+
+    /**
+     * Moves each entry whose component is gone to the only launch activity of its package. When that activity
+     * already has a level, the moved entry wins: an app has one level.
      */
     fun renameLaunch(installed: Set<String>): HubState {
-        val byPackage = installed.groupBy { it.substringBefore('/') }
-        fun target(component: String): String {
-            if (component in installed) return component
-            return byPackage[component.substringBefore('/')]?.singleOrNull() ?: component
-        }
+        val renames = launchRenames(installed)
+        fun target(component: String) = renames[component] ?: component
+        val movedPinned = pinned.mapNotNullTo(hashSetOf(), renames::get)
+        val movedHidden = hidden.mapNotNullTo(hashSetOf(), renames::get) - movedPinned
         val renamedOpened = linkedMapOf<String, Long>()
         for ((component, at) in opened) {
             val key = target(component)
             renamedOpened[key] = maxOf(at, renamedOpened[key] ?: at)
         }
         return copy(
-            pinned = pinned.map(::target).distinct(),
-            hidden = hidden.mapTo(linkedSetOf(), ::target),
+            pinned = pinned.map(::target).distinct().filter { it !in movedHidden },
+            hidden = hidden.map(::target).filterTo(linkedSetOf()) { it !in movedPinned },
             opened = renamedOpened,
         )
     }

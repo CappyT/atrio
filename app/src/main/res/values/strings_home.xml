@@ -17,8 +17,10 @@
         <item quantity="other">%1$d hidden</item>
     </plurals>
     <string name="home_not_installed">This app is no longer installed</string>
+    <string name="home_cannot_open">This cannot be opened</string>
     <string name="home_open">Open</string>
     <string name="home_options">Options</string>
+    <string name="home_settings">Settings</string>
     <string name="home_device">Device</string>
     <string name="home_select">Select</string>
     <string name="home_close">Close</string>

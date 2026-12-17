@@ -12,6 +12,7 @@
     </plurals>
     <string name="library_empty">Ogni app è nella schermata Home o nascosta.</string>
     <string name="library_not_installed">Questa app non è più installata</string>
+    <string name="library_cannot_open">Non si può aprire</string>
     <string name="library_open">Apri</string>
     <string name="library_pin">Fissa in Home</string>
     <string name="library_hide">Nascondi</string>

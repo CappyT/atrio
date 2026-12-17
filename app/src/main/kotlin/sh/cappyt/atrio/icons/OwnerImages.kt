@@ -7,6 +7,8 @@ import android.graphics.drawable.BitmapDrawable
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 /** The longest side of a stored owner image, in pixels. */
@@ -37,9 +39,16 @@ class OwnerImages(
 
     private fun file(component: String) = File(dir, ownerImageName(component))
 
-    /** Stores the image from [open] for [component]. Returns false, and keeps the old image, when it does not decode. */
+    /**
+     * Stores the image from [open] for [component]. Returns false, and keeps the old image, when it does not decode
+     * or gives no mask, such as a fully transparent image.
+     */
     fun set(component: String, open: () -> InputStream): Boolean {
         val bitmap = decode(open) ?: return false
+        if (silhouetteMask(BitmapDrawable(resources, bitmap)) == null) {
+            bitmap.recycle()
+            return false
+        }
         val target = file(component)
         val temp = File(dir, "${target.name}.tmp")
         val written = try {
@@ -52,6 +61,21 @@ class OwnerImages(
         }
         if (!written) temp.delete() else onChange()
         return written
+    }
+
+    /** Gives the image of [from] to [to], and replaces the image of [to]. Returns false when [from] has none. */
+    fun move(from: String, to: String): Boolean {
+        if (from == to) return false
+        val source = file(from)
+        if (!source.isFile) return false
+        val moved = try {
+            Files.move(source.toPath(), file(to).toPath(), StandardCopyOption.REPLACE_EXISTING)
+            true
+        } catch (_: IOException) {
+            false
+        }
+        if (moved) onChange()
+        return moved
     }
 
     /** Deletes the image of [component]. Returns false when there was none. */

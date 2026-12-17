@@ -63,12 +63,18 @@ fun LibraryPage(hub: Hub) {
     }
 
     val notInstalled = stringResource(R.string.library_not_installed)
-    val effects = remember(hub, notInstalled) {
+    val cannotOpen = stringResource(R.string.library_cannot_open)
+    val effects = remember(hub, notInstalled, cannotOpen) {
         LibraryEffects(
             start = hub.apps::start,
             pin = { component -> hub.store.update { it.pin(component) } },
             hide = { component -> hub.store.update { it.hide(component) } },
-            notInstalled = { hub.say(notInstalled) },
+            // The page says why the start was refused: the focused app is the one that did not start.
+            notInstalled = {
+                val component = state?.focused?.component
+                hub.apps.refresh()
+                hub.say(if (component != null && hub.apps.isListed(component)) cannotOpen else notInstalled)
+            },
         )
     }
     hub.ActionHandler { action ->

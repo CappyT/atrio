@@ -1,6 +1,7 @@
 package sh.cappyt.atrio.apps
 
 import sh.cappyt.atrio.store.HubState
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -60,16 +61,15 @@ class AppListsTest {
     }
 
     @Test
-    fun cleanupAfterARemovedApp() {
+    fun cleanupKeepsTheEntriesOfAppsThatAreMissing() {
         val state = HubState(
             pinned = listOf(a.component, b.component),
             hidden = setOf(c.component),
             opened = mapOf(a.component to 1L, b.component to 2L, c.component to 3L),
         )
-        val cleaned = cleanStore(state, listOf(a, d))
-        assertEquals(listOf(a.component), cleaned.pinned)
-        assertEquals(emptySet(), cleaned.hidden)
-        assertEquals(mapOf(a.component to 1L), cleaned.opened)
+        assertEquals(state, cleanStore(state, listOf(a, d)))
+        // The lists show only the apps that are there.
+        assertEquals(listOf(a), joinLevels(listOf(a, d), state).pinned)
     }
 
     @Test
@@ -90,11 +90,54 @@ class AppListsTest {
     }
 
     @Test
-    fun renamedEntryOfAPackageWithTwoLaunchersIsRemoved() {
+    fun renamedEntryOfAPackageWithTwoLaunchersStaysAndShowsNothing() {
         val old = app("com.a", "Alpha", "com.a.OldMain")
         val one = app("com.a", "Alpha", "com.a.One")
         val two = app("com.a", "Alpha two", "com.a.Two")
-        val cleaned = cleanStore(HubState(pinned = listOf(old.component)), listOf(one, two))
-        assertEquals(emptyList(), cleaned.pinned)
+        val state = HubState(pinned = listOf(old.component))
+        assertEquals(state, cleanStore(state, listOf(one, two)))
+        assertEquals(emptyList(), joinLevels(listOf(one, two), state).pinned)
+    }
+
+    @Test
+    fun listRenamesNamesAPackageWithOneLauncherBeforeAndAfter() {
+        val old = app("com.a", "Alpha", "com.a.Old")
+        val new = app("com.a", "Alpha", "com.a.New")
+        assertEquals(mapOf(old.component to new.component), listRenames(listOf(old, b), listOf(b, new)))
+        assertEquals(emptyMap(), listRenames(listOf(old, b), listOf(old, b)))
+    }
+
+    @Test
+    fun listRenamesIgnoresAnInstallARemovalAndSeveralLaunchers() {
+        val old = app("com.a", "Alpha", "com.a.Old")
+        val one = app("com.a", "Alpha", "com.a.One")
+        val two = app("com.a", "Alpha two", "com.a.Two")
+        assertEquals(emptyMap(), listRenames(listOf(b), listOf(b, old)))
+        assertEquals(emptyMap(), listRenames(listOf(old, b), listOf(b)))
+        assertEquals(emptyMap(), listRenames(listOf(old), listOf(one, two)))
+        assertEquals(emptyMap(), listRenames(listOf(one, two), listOf(old)))
+    }
+
+    @Test
+    fun anAccentedNameSitsAtItsLetter() {
+        val emulator = app("com.e", "Émulateur")
+        val zelda = app("com.z", "Zelda")
+        val ember = app("com.m", "Ember")
+        for (locale in listOf(Locale.ENGLISH, Locale.ITALIAN, Locale.FRENCH)) {
+            assertEquals(
+                listOf(ember, emulator, zelda),
+                joinLevels(listOf(zelda, emulator, ember), HubState(), locale).library,
+                "$locale",
+            )
+        }
+    }
+
+    @Test
+    fun theLocaleDecidesTheOrderOfALetterWithAMark() {
+        val aring = app("com.a", "Åland")
+        val zebra = app("com.z", "Zebra")
+        // In Swedish, å sorts after z. In English it sits with a.
+        assertEquals(listOf(aring, zebra), joinLevels(listOf(zebra, aring), HubState(), Locale.ENGLISH).library)
+        assertEquals(listOf(zebra, aring), joinLevels(listOf(zebra, aring), HubState(), Locale.forLanguageTag("sv")).library)
     }
 }

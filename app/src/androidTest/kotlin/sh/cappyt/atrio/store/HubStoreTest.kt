@@ -65,7 +65,7 @@ class HubStoreTest {
         val a = "com.a/com.a.Main"
         val store = open()
         store.update { it.opened(a, 1L) }
-        store.update { it.removeGone(emptySet()) }
+        store.update { it.removePackage("com.a") }
         assertEquals(emptyMap<String, Long>(), open().opened.first())
     }
 

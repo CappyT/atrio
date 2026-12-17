@@ -49,11 +49,12 @@ class AppsReviewDeviceTest {
     }
 
     @Test
-    fun pinOfAnAppThatIsNotInstalledIsDroppedAtTheNextRefresh() = runBlocking {
+    fun pinOfAnAppThatIsNotInstalledStaysInTheStoreAndShowsNothing() = runBlocking {
+        val missing = "com.review.none/com.review.none.Main"
         val installed = apps.library.first().first().component
-        store.update { it.pin("com.review.none/com.review.none.Main").pin(installed) }
+        store.update { it.pin(missing).pin(installed) }
         apps.refresh()
-        assertEquals(listOf(installed), store.state.value.pinned)
+        assertEquals(listOf(missing, installed), store.state.value.pinned)
         assertEquals(listOf(installed), apps.pinned.first().map { it.component })
     }
 }

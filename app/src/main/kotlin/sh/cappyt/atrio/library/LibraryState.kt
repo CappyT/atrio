@@ -32,7 +32,7 @@ data class LibraryState(
         if (apps.any { it.component == component }) copy(focus = component) else this
 }
 
-/** What the page does to the rest of the Hub. [start] returns false when the app does not start. */
+/** What the page does to the rest of the Hub. [start] returns false when the app does not start, and [notInstalled] then runs. */
 class LibraryEffects(
     val start: (String) -> Boolean,
     val pin: (String) -> Unit,

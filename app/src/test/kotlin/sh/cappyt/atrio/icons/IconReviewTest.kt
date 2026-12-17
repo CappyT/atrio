@@ -4,7 +4,6 @@ import java.io.StringReader
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -147,7 +146,6 @@ class IconReviewTest {
     }
 
     // The appIcon of the dock and the icon list of the settings resolve on other threads than the pack switch.
-    @Ignore("review finding 7")
     @Test
     fun maskOfTheOldPackDoesNotOutliveAPackSwitch() {
         val sources = Sources()
