@@ -64,6 +64,7 @@ All run with the system identity (UID 1000).
 - Present: Punktfunk, Dolphin, melonDS, Azahar, ARMSX2, Obtainium, Syncthing, WG Tunnel, the keyboard.
 - Absent: ES-DE, RetroArch, PPSSPP, Flycast, Settings, Files, Gallery.
 - The Lawnicons pack (Apache-2.0) has RetroArch, PPSSPP, Dolphin, melonDS, Azahar, ARMSX2 and generic system icons. It has no icon for ES-DE, Flycast or Punktfunk.
+- Lawnicons 2.19.0 (`app.lawnchair.lawnicons`) is installed, from the release `v2.19.0` of its GitHub repository. It answers both icon pack intents, and it requests the internet permission.
 
 ## Read paths
 
