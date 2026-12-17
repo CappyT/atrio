@@ -255,7 +255,7 @@ Rejected: a colour filter on the full colour icon. A full-bleed icon then become
 - The JVM test compares the Kotlin mesh, coloured with the `dusk` palette, with that file: the same polygons, in the same order, the same fill, and each coordinate within 0.001.
 - A palette holds colours only: five sky stops, sun, cloud, light and dark of each of the three ridges, pine, Accent and Plate. The shapes do not change with the time of day.
 - Each polygon of the mesh keeps how its colour comes from the palette: a place on the sky ramp, a ridge with its mix factor, or the sun, cloud or pine colour. A new palette then colours the same mesh again.
-- The `dusk` palette is the one of the mock. The dawn, day and night palettes are new. The Backdrop task proposes them, and the owner approves them from one screenshot of each. On a rejection the task changes the palettes with the notes of the owner and shows them again.
+- The `dusk` palette is the one of the mock. The dawn, day and night palettes are new, and the owner approved them.
 - A pure function maps the time to a palette. Night holds from 22:00 to 05:00. Night turns to dawn from 05:00 to 06:30, and dawn to day from 06:30 to 09:00. Day holds from 09:00 to 17:00. Day turns to dusk from 17:00 to 19:00, and dusk to night from 19:00 to 22:00. Between two palettes each colour changes linearly in RGB.
 - The static layers (sky, sun, ridges, pines) are drawn once into a bitmap. The Hub draws them again when the palette changes, at most once a minute.
 - The two cloud groups move as in the mock: from -520 to 2300 units, in 150 s and in 220 s, and the second starts 90 s into its loop. A timer moves them at 12 frames per second, only while the activity is resumed.
