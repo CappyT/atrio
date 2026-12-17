@@ -1,0 +1,19 @@
+# local scratch: pulled vendor APKs, decompiled sources, reference clones, mock renders
+.scratch/
+
+# Android / Gradle
+.gradle/
+build/
+/local.properties
+*.apk
+*.aab
+/captures/
+.kotlin/
+
+# signing
+*.jks
+*.keystore
+keystore.properties
+
+# tool caches
+.impeccable/
