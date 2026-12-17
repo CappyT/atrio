@@ -251,7 +251,8 @@ Accent and Plate:
 - `root` has one entry point. A suspend function takes a command and a time limit. It returns the output with the exit code, or a failure: not available, busy, timeout, too long.
 - The binder call is a function value, so a test can replace it.
 - In this phase the client sends the command inline, as `[command, "1"]`. The vendor code uses the flag `"1"` when it waits for the output.
-- The helper returns the first line of stdout and no exit code (measured). The client sends a wrapper: it runs the command in `o=$({ <command>; } 2>&1)`, keeps `$?`, joins the lines of `o` with the character 0x1E, and prints the exit code, a `|` and the joined output with `printf '%s\n'`.
+- The helper returns the first line of stdout and no exit code (measured). The client sends a wrapper: it runs the command in `o=$({ <command> } 2>&1)`, keeps `$?`, joins the lines of `o` with the character 0x1E, and prints the exit code, a `|` and the joined output with `printf '%s\n'`.
+- The command sits on its own line inside the braces. The helper runs a command that holds a newline (measured), and an unquoted `#` in the command then ends at the end of that line.
 - The wrapper prints with `printf`, not with `echo`: the `echo` of the helper shell reads backslash escapes and changes the output (measured).
 - The reply is then one line. The client splits the lines again. Empty lines at the end of the output are lost, and a 0x1E byte in the output splits a line.
 - A command with a shell syntax error breaks the wrapper: the reply has no `|`, and the client reports "not available". The commands of this phase are constants with tests.
@@ -261,7 +262,7 @@ Accent and Plate:
 - A caller that is cancelled never keeps the slot: later requests work.
 - The client owns its coroutine scope, and no caller can cancel it. Its constructor takes a coroutine context for tests. A caller always gets its answer by its time limit, also when the binder call throws any exception.
 - Time limits: 2 s for the probe and for a reading, 5 s for the home role.
-- The client refuses a wrapped command that is longer than 255 bytes (measured). The helper cuts a longer command and runs the cut part, so the client never sends one. The wrapper takes about 76 bytes, and a command can be about 179 bytes long.
+- The client refuses a wrapped command that is longer than 255 bytes (measured). The helper cuts a longer command and runs the cut part, so the client never sends one. The wrapper takes 75 bytes, and a command can be 180 bytes long.
 - The probe runs `id -u` through the same path as every command and expects `0`. It runs before the first use in a process, and again after a failure.
 - The measured behaviour of the helper is in `docs/device/root-helper.md`: identity, SELinux context, command length, lines returned, flags, and access to the private storage of Atrio.
 
@@ -272,17 +273,17 @@ Rejected: a new thread for each stuck call. It sends a second command to a helpe
 ### Device readings
 
 - The readings row is on the home screen and on the Library page, as in the renders. The readings run while one of these two pages is in front. The `Hub` exposes that state.
-- Battery: a receiver for battery changes.
-- The readings task measures on the device, from the app, which read path works for each value: a direct read or the Root Helper. The Hub has one target device, so the code has only the path that works. The task records the result in `docs/device/device-facts.md`.
-- Fan mode and performance mode: with a direct read of `Settings.System`, the Hub observes the key with a `ContentObserver`. With the Root Helper, the Hub reads the key on the timer.
-- Temperature: the mean of the thermal zones whose type contains `cpu`. This is the rule of the vendor fan loop in `docs/device/handheld-settings.md`.
-- A timer runs every 3 s. One tick sends at most one command to the Root Helper. The Hub skips a tick while a call is in flight.
-- The temperature command is one shell loop over the thermal zones, about 100 bytes long. If the two modes also need the Root Helper, the Hub reads them in a second command, on every other tick.
-- `device` also gives a reader for any vendor setting, with the same read path as the two modes.
-- A value that the Hub cannot read is hidden. A value that the timer reads is also hidden when its last read is older than 10 s. A value that comes from a receiver or an observer stays until its next event.
-- The names of the vendor values live in `device`, and phase 2 reuses them: fan mode 0 Off, 1 Quiet, 4 Smart, 5 Sport, 6 Custom; performance mode 0 Standard, 1 Performance, 2 High Performance. An unknown value shows as its number.
+- Each value has a direct read from the app process (measured, section "Read paths" of `docs/device/device-facts.md`). The readings send no command to the Root Helper.
+- Battery: a receiver for battery changes. The bolt shows only while the battery charges. A full battery on the charger, or a battery at the charge limit, shows no bolt.
+- Fan mode and performance mode: the Hub reads the key from `Settings.System` and observes it with a `ContentObserver`.
+- Temperature: the mean of the thermal zones whose type contains `cpu`, read from their files every 3 s. This is the rule of the vendor fan loop in `docs/device/handheld-settings.md`.
+- `device` also gives a reader and an observer for any vendor setting. The activity uses them for the controller style.
+- A value that the Hub cannot read is hidden. The temperature is also hidden when its last read is older than 10 s. A value that comes from a receiver or an observer stays until its next event.
+- The names of the vendor values live in `device`, and phase 2 reuses them: fan mode 0 Off, 1 Quiet, 4 Smart, 5 Sport, 6 Custom; performance mode 0 Standard, 1 Performance, 2 High Performance. Each name is a stable key, and a page turns it into text. An unknown value shows as its number.
 
 Rejected: a poll of all four values every 3 s. Three of them have change events.
+
+Rejected: reads through the Root Helper. The app process reads each value itself, so a root command adds risk and no gain.
 
 ### Home role
 

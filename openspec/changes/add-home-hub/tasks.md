@@ -30,7 +30,7 @@ Commands:
 ## 2. Root Helper
 
 - [x] 2.1 `logic` Needs: 1.2. Writes: `A/root/RootHelperMeasureTest.kt`, `docs/device/root-helper.md`. Measure the Root Helper from an instrumented test that calls the binder directly. Measure the identity that `id` reports and the SELinux context. Measure the longest command that runs completely: grow an `echo` command until its end marker is missing, then bisect. Measure how many output lines come back, and the effect of the flags `"1"` and `"0"`. Measure whether the helper can read and write a file in the private storage of Atrio. Check: `docs/device/root-helper.md` has each value with the command that gave it, and no value is still marked as not measured.
-- [ ] 2.2 `logic` Needs: 2.1. Writes: `M/root/**`, `T/root/**`, `A/root/RootShellDeviceTest.kt`. Write the client of the design section "Root Helper client", with the measured length limit. Check: JVM tests with a fake binder pass for each scenario of the `root-helper` spec. One of them sends a wrapped command one byte over the limit, and the fake binder receives nothing. On the device, a command that prints three lines returns three lines, and a command that ends with exit code 3 returns 3.
+- [x] 2.2 `logic` Needs: 2.1. Writes: `M/root/**`, `T/root/**`, `A/root/RootShellDeviceTest.kt`. Write the client of the design section "Root Helper client", with the measured length limit. Check: JVM tests with a fake binder pass for each scenario of the `root-helper` spec. One of them sends a wrapped command one byte over the limit, and the fake binder receives nothing. On the device, a command that prints three lines returns three lines, and a command that ends with exit code 3 returns 3.
 
 ## 3. Store and apps
 
@@ -62,7 +62,7 @@ Commands:
 
 ## 8. Device readings
 
-- [ ] 8.1 `logic` Needs: 2.2, 5.1. Writes: `M/device/**`, `T/device/**`, `A/device/**`, `docs/device/device-facts.md`. Measure from a device test which read path works for `fan_mode`, for `performance_mode`, for the controller style key of `docs/device/input.md` and for the thermal zones. Record the result in a section "Read paths" of `docs/device/device-facts.md`. Write the readings of the design section "Device readings", with only the path that works, and the reader for any vendor setting. Check: JVM tests pass for the value names, the parsers, the skipped tick and the 10 s rule. On the device, the fan and performance readings equal `settings get system fan_mode` and `settings get system performance_mode`. The temperature is within 3 degrees of the mean of the `cpu` zones read over adb at the same time. A change of `fan_mode` over adb shows in the reading within 3 s.
+- [x] 8.1 `logic` Needs: 2.2, 5.1. Writes: `M/device/**`, `T/device/**`, `A/device/**`, `docs/device/device-facts.md`. Measure from a device test which read path works for `fan_mode`, for `performance_mode`, for the controller style key of `docs/device/input.md` and for the thermal zones. Record the result in a section "Read paths" of `docs/device/device-facts.md`. Write the readings of the design section "Device readings", with only the path that works, and the reader for any vendor setting. Check: JVM tests pass for the value names, the parsers and the 10 s rule. On the device, the fan and performance readings equal `settings get system fan_mode` and `settings get system performance_mode`. The temperature is within 3 degrees of the mean of the `cpu` zones read over adb at the same time. A change of `fan_mode` over adb shows in the reading within 3 s.
 
 ## 9. Setup and wiring
 
