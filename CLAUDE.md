@@ -25,5 +25,6 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 
 ## Sandbox
 
-- A sandboxed Gradle run needs these hosts in `allowed_domains`: `dl.google.com`, `repo.maven.apache.org`, `repo1.maven.org`, `plugins.gradle.org`, `plugins-artifacts.gradle.org`, `services.gradle.org`.
+- In a linked worktree, run `./gw` with the sandbox off: the Gradle home is in the main checkout, which the sandbox of a worktree cannot write.
+- In the main checkout, a sandboxed Gradle run needs these hosts in `allowed_domains`: `dl.google.com`, `repo.maven.apache.org`, `repo1.maven.org`, `plugins.gradle.org`, `plugins-artifacts.gradle.org`, `services.gradle.org`.
 - Untracked dotfiles at the repository root (`.bashrc`, `.mcp.json`, `.idea`, and others) are sandbox placeholders. Stage files by name.
