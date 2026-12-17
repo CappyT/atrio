@@ -139,7 +139,7 @@ Readings, icons and messages:
 Life of the activity:
 
 - A stick driver stops at pause and when the window loses its focus. A release of the stick or of the D-pad then goes to another window, so the driver must not wait for it.
-- Each move from the stick, from the hat and from a key repeat passes one repeat limit, so two held controls give 8 moves per second together.
+- Each move from the stick, from the hat and from a key repeat passes one repeat limit, so two held controls give 8 moves per second together. A new press and a change of direction run at once, as a first key press does: they start the limit again.
 - The Hub holds the audio tracks only while the activity is resumed. It builds them at resume, off the main thread, and releases them at pause. A sound that is asked for before the tracks are ready does not play. A track of the low-latency kind takes one of the few fast mixer slots of the device, and a game in front needs them.
 - The clouds, the readings and the stick drivers run only while the activity is resumed. The palette and the colours of the wallpaper follow while the activity is visible, also when it is paused under a dialog.
 - The Hub reads the colours of the wallpaper once for each start of the activity, off the main thread, and shares the result.
