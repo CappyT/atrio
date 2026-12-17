@@ -94,7 +94,7 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | Counts | 8 dp under the title, 16 sp, opacity 0.85 |
 | Grid | 36 dp from the left and the right, 122 dp from the top, 6 equal columns, 22 dp between rows |
 | Cell | Plate of 72 dp centred in the column, 8 dp to the label, label line of 18 dp |
-| Label width | The column less 8 dp at each side. A longer name ends with an ellipsis, so two long names in one row stay 16 dp apart |
+| Label width | The column less 4 dp at each side. A longer name ends with an ellipsis, so two long names in one row stay 8 dp apart |
 | Label | Opacity 0.88, and 1 for the cell in focus |
 | Focused cell | The plate stays at 72 dp, inverts and gets the ring |
 

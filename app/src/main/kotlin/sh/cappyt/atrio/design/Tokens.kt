@@ -69,7 +69,7 @@ object Sizes {
     const val GridColumns = 6
     val GridRowGap = 22.dp
     val CellLabelGap = 8.dp
-    val CellLabelSide = 8.dp
+    val CellLabelSide = 4.dp
     const val CellLabelAlpha = 0.88f
 
     val MenuWidth = 196.dp
