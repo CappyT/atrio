@@ -58,7 +58,7 @@ Atrio SHALL return the full output of a command to its caller, with every line a
 - **THEN** the caller receives the exit code 3
 
 #### Scenario: Output with a backslash
-- **WHEN** a command prints the text `a\\b` with one backslash between the letters
+- **WHEN** a command prints the text `a\b`, with one backslash between the letters
 - **THEN** the caller receives the same text
 
 ### Requirement: Failure is visible
