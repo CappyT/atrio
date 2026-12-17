@@ -39,6 +39,14 @@ class HomeSetupTest {
     private fun failed(kind: RootFailure) = RootResult.Failure(kind)
 
     @Test
+    fun aRoleThatCameDespiteAHelperTimeoutNeedsNoDialog() = runTest {
+        val rig = Rig(grantsRole = true, reply = failed(RootFailure.Timeout))
+        assertEquals(SetupResult.TakenThroughHelper, rig.setup.run())
+        assertEquals(0, rig.dialogs)
+        assertTrue(rig.state.setupDone)
+    }
+
+    @Test
     fun roleAlreadyHeldRunsNoCommand() = runTest {
         val rig = Rig(held = true)
         assertEquals(SetupResult.AlreadyHeld, rig.setup.run())

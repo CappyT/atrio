@@ -62,7 +62,15 @@ class HomeSetup<D>(
         }
         log("role not held, running the Root Helper command")
         val failure = when (val result = runRoot(COMMAND, RootLimits.HomeRole)) {
-            is RootResult.Failure -> SetupFailure.Helper(result.failure).also { log("helper failed: ${result.failure}") }
+            is RootResult.Failure -> {
+                log("helper failed: ${result.failure}")
+                // A command that timed out can still run: no dialog when the role came anyway.
+                if (roleHeld()) {
+                    log("role held after the helper failure")
+                    return SetupResult.TakenThroughHelper
+                }
+                SetupFailure.Helper(result.failure)
+            }
             is RootResult.Output -> {
                 log("helper exit code ${result.exitCode}, checking the role again")
                 if (roleHeld()) {
