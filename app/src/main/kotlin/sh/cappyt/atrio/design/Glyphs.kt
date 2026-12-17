@@ -35,6 +35,7 @@ object Glyphs {
     }
     val Bolt by lazy { glyph("M13 3 5 14h6l-1 7 8-11h-6z") }
     val Battery by lazy { glyph(rect(3, 8, 16, 9, 2f), "M21.5 11v3M6 11v3M9 11v3M12 11v3") }
+    val BatteryCharging by lazy { glyph(rect(3, 8, 16, 9, 2f), "M21.5 11v3M12.2 9.6 9.4 12.8h3.2l-2.8 3.2") }
     val Led by lazy { glyph(circle(12f, 12f, 4f), "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4") }
     val Hz by lazy { glyph(rect(3, 5, 18, 12, 2f), "M7 13l3-4 3 4 3-4M9 21h6") }
     val Terminal by lazy { glyph(rect(3, 4, 18, 16, 2f), "M7 9l3 3-3 3M12 15h5") }
