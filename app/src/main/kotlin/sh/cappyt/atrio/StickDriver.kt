@@ -19,7 +19,7 @@ class StickDriver(
     private val now: () -> Long,
     private val run: (Action) -> Unit,
     private val stick: Stick = Stick(STICK_THRESHOLD),
-    private val tickMs: Long = 20,
+    private val tickMs: Long = 10,
 ) {
     private var x = 0f
     private var y = 0f

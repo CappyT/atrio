@@ -58,12 +58,14 @@ class HomeActivity : ComponentActivity() {
     private val keyPresses = KeyPresses()
     private lateinit var hub: Hub
     private lateinit var stick: StickDriver
+    private lateinit var hat: StickDriver
     private val roleDialog = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hub = Hub(this, pages, wallClock)
         stick = StickDriver(lifecycleScope, SystemClock::uptimeMillis, hub::act)
+        hat = StickDriver(lifecycleScope, SystemClock::uptimeMillis, hub::act)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -88,6 +90,7 @@ class HomeActivity : ComponentActivity() {
 
     override fun onPause() {
         stick.stop()
+        hat.stop()
         hub.pause()
         super.onPause()
     }
@@ -110,9 +113,10 @@ class HomeActivity : ComponentActivity() {
         val joystick = event.source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
         if (!joystick || event.action != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(event)
         stick.update(event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y))
-        // The hat axes are the D-pad: the platform turns them into D-pad keys, which the key map handles.
-        val hat = event.getAxisValue(MotionEvent.AXIS_HAT_X) != 0f || event.getAxisValue(MotionEvent.AXIS_HAT_Y) != 0f
-        return if (hat) super.dispatchGenericMotionEvent(event) else true
+        // The D-pad can come as hat axes. The platform would turn an event that nothing consumed into D-pad keys,
+        // and it repeats them for ever when it misses the release. So the hat moves through its own driver.
+        hat.update(event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y))
+        return true
     }
 
     private fun handle(intent: Intent) {
