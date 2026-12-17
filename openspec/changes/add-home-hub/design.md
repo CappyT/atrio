@@ -83,6 +83,8 @@ Rejected: the Material 3 components, whose shapes and states do not match the ap
 - `Page` has three values: home, Library, settings. The home screen is the bottom of the stack.
 - `PageStack` has `top`, `topId`, `push(page)`, `pop()` and `reset()`. `pop()` returns false on the home screen, and the Hub then consumes back: the activity never finishes.
 - Each entry of the stack has its own id. `push` does nothing when the page is already on top. `reset()` replaces the stack with a new home entry.
+- The stack is one state value, and each change is one write: a reader on another thread never sees an empty stack.
+- The activity saves the stack with its instance state: the pages, their ids and the next id. A new activity instance restores it, so an id is never used for two entries. The state of each entry is saved under its id.
 - The activity keeps the state of each entry with a saveable state holder, by entry id, and drops the state of an entry that leaves the stack. A page gets its focus back when the page above it closes. A page that opens again starts new.
 - The system sends a `HOME` intent for each press of the Home button, also when another app is in front. On every `HOME` intent the activity calls `reset()`. The new home entry starts with the first Pinned App in focus.
 - `Hub` is one class that holds the shared objects. Group 1 creates it with the page stack and the clock. The clock is a function that returns the current `LocalDateTime`. The wiring task adds the store, the app list, the icons, the Root Helper client, the readings, the feedback, the Backdrop state, the key map and the colours.
@@ -134,9 +136,22 @@ Readings, icons and messages:
 - `appIcon` resolves the icon off the main thread, with the selected icon pack. It resolves again when the pack setting or an owner image changes.
 - The activity shows one message at a time at the bottom left: 36 dp from the left, 12 dp from the bottom, at most 380 dp wide, for 4 s. A new message replaces the one on the screen.
 
+Life of the activity:
+
+- A stick driver stops at pause and when the window loses its focus. A release of the stick or of the D-pad then goes to another window, so the driver must not wait for it.
+- Each move from the stick, from the hat and from a key repeat passes one repeat limit, so two held controls give 8 moves per second together.
+- The Hub holds the audio tracks only while the activity is resumed. It builds them at resume, off the main thread, and releases them at pause. A sound that is asked for before the tracks are ready does not play. A track of the low-latency kind takes one of the few fast mixer slots of the device, and a game in front needs them.
+- The clouds, the readings and the stick drivers run only while the activity is resumed. The palette and the colours of the wallpaper follow while the activity is visible, also when it is paused under a dialog.
+- The Hub reads the colours of the wallpaper once for each start of the activity, off the main thread, and shares the result.
+- The Root Helper client is one object for the process, so two activity instances never send two commands at once.
+- The home role steps at start run at most once in a process.
+- An action that arrives in the frame between a page change and the first frame of the new page gets the default of its action. This needs two presses less than 30 ms apart, so the Hub does not queue it.
+
 Home role:
 
 - At start the activity runs the start entry point of `setup`. When the result needs the dialog, the activity shows the message and starts the role dialog.
+
+Debug builds read the options only from a new start intent, not from the intent of a restored activity. An option with a bad value is ignored.
 
 Debug builds read options from the extras of the start intent: `atrio.time` (`HH:mm`, fixes the clock), `atrio.page` (`home`, `library` or `settings`, opens that page) and `atrio.set` (`key=value`, writes a setting, or the Pinned Apps or the Hidden Apps as launch components with commas between them). Release builds ignore them. Debug builds also write a log line for each key event (tag `AtrioInput`), each sound and haptic (tag `AtrioFeedback`) and each home role step (tag `AtrioSetup`).
 
@@ -326,7 +341,7 @@ Rejected: a new thread for each stuck call. It sends a second command to a helpe
 - Fan mode and performance mode: the Hub reads the key from `Settings.System` and observes it with a `ContentObserver`.
 - Temperature: the mean of the thermal zones whose type contains `cpu`, read from their files every 3 s. This is the rule of the vendor fan loop in `docs/device/handheld-settings.md`.
 - `device` also gives a reader and an observer for any vendor setting. The activity uses them for the controller style.
-- A value that the Hub cannot read is hidden. The temperature is also hidden when its last read is older than 10 s. A value that comes from a receiver or an observer stays until its next event.
+- A value that the Hub cannot read is hidden at once, at the read that fails. The temperature is also hidden when its last read is older than 10 s. A value that comes from a receiver or an observer stays until its next event.
 - The names of the vendor values live in `device`, and phase 2 reuses them: fan mode 0 Off, 1 Quiet, 4 Smart, 5 Sport, 6 Custom; performance mode 0 Standard, 1 Performance, 2 High Performance. Each name is a stable key, and a page turns it into text. An unknown value shows as its number.
 
 Rejected: a poll of all four values every 3 s. Three of them have change events.
