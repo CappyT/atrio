@@ -23,9 +23,12 @@ fun silhouetteMask(packageManager: PackageManager, component: String): ByteArray
     icon(packageManager, component)?.let(::silhouetteMask)
 
 /** The silhouette mask of a drawable. An adaptive icon counts as its foreground layer. */
-fun silhouetteMask(drawable: Drawable): ByteArray {
+fun silhouetteMask(drawable: Drawable): ByteArray = silhouetteMask(silhouetteInput(drawable), MASK_SIZE, MASK_SIZE)
+
+/** The pixels that the silhouette rule reads for [drawable]. */
+internal fun silhouetteInput(drawable: Drawable): IntArray {
     val layer = (drawable as? AdaptiveIconDrawable)?.foreground
-    return silhouetteMask(render(layer ?: drawable, cropped = layer != null), MASK_SIZE, MASK_SIZE)
+    return render(layer ?: drawable, cropped = layer != null)
 }
 
 private fun icon(packageManager: PackageManager, component: String): Drawable? = try {
@@ -34,11 +37,19 @@ private fun icon(packageManager: PackageManager, component: String): Drawable? =
     null
 }
 
-/** Draws [drawable] into [MASK_SIZE] square pixels. A [cropped] layer shows only its middle 72 of 108 parts. */
+/**
+ * Draws [drawable] into [MASK_SIZE] square pixels. A [cropped] layer shows only its middle 72 of 108 parts.
+ * Any other drawable keeps its aspect ratio and sits in the middle.
+ */
 private fun render(drawable: Drawable, cropped: Boolean): IntArray {
     val bitmap = Bitmap.createBitmap(MASK_SIZE, MASK_SIZE, Bitmap.Config.ARGB_8888)
-    val margin = if (cropped) (MASK_SIZE * (LAYER_PARTS - VISIBLE_PARTS) / 2f / VISIBLE_PARTS).toInt() else 0
-    drawable.setBounds(-margin, -margin, MASK_SIZE + margin, MASK_SIZE + margin)
+    if (cropped) {
+        val margin = (MASK_SIZE * (LAYER_PARTS - VISIBLE_PARTS) / 2f / VISIBLE_PARTS).toInt()
+        drawable.setBounds(-margin, -margin, MASK_SIZE + margin, MASK_SIZE + margin)
+    } else {
+        val (left, top, right, bottom) = fitInSquare(drawable.intrinsicWidth, drawable.intrinsicHeight, MASK_SIZE)
+        drawable.setBounds(left, top, right, bottom)
+    }
     drawable.draw(Canvas(bitmap))
     return IntArray(MASK_SIZE * MASK_SIZE).also { bitmap.getPixels(it, 0, MASK_SIZE, 0, 0, MASK_SIZE, MASK_SIZE) }
 }

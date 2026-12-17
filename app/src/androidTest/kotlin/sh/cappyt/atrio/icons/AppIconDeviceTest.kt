@@ -1,6 +1,8 @@
 package sh.cappyt.atrio.icons
 
+import android.content.ComponentName
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
@@ -33,11 +35,36 @@ class AppIconDeviceTest {
 
     private fun save(mask: ByteArray, name: String) {
         val pixels = IntArray(mask.size) { 0xFF shl 24 or ((mask[it].toInt() and 0xFF) * 0x010101) }
-        val bitmap = Bitmap.createBitmap(pixels, MASK_SIZE, MASK_SIZE, Bitmap.Config.ARGB_8888)
+        save(Bitmap.createBitmap(pixels, MASK_SIZE, MASK_SIZE, Bitmap.Config.ARGB_8888), name)
+    }
+
+    private fun save(bitmap: Bitmap, name: String) {
         val dir = instrumentation.targetContext.filesDir.resolve("checks").also(File::mkdirs)
         val file = File(dir, "$name.png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         Log.i("AppIconDeviceTest", "saved ${file.absolutePath}")
+    }
+
+    private fun checkNoMonochromeApp(packageName: String, name: String) {
+        val component = launchComponent(packageName)
+        assertNull("$packageName ships a monochrome layer", monochromeMask(packageManager, component))
+        val icon = packageManager.getActivityIcon(ComponentName.unflattenFromString(component)!!)
+        val colour = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
+        icon.setBounds(0, 0, 256, 256)
+        icon.draw(Canvas(colour))
+        val input = silhouetteInput(icon)
+        save(Bitmap.createBitmap(input, MASK_SIZE, MASK_SIZE, Bitmap.Config.ARGB_8888), "6.3-$name-input")
+        val reading = readSilhouette(input, MASK_SIZE, MASK_SIZE)
+        val share = reading.far?.let { it * 100.0 / reading.shapeSize }
+        Log.i(
+            "AppIconDeviceTest",
+            "$name: glyphOnPlate=${reading.glyphOnPlate} far=${share?.let { "%.1f".format(it) }}% threshold=${reading.threshold} shape=${reading.shapeSize}",
+        )
+        val mask = silhouetteMask(packageManager, component)
+        assertShape(mask, "$name silhouette")
+        assertTrue("$name: the mask differs from the rule", mask!!.contentEquals(reading.mask))
+        save(colour, "6.3-$name-icon")
+        save(mask, "6.3-$name-mask")
     }
 
     @Test
@@ -56,6 +83,27 @@ class AppIconDeviceTest {
         assertShape(mask, "es-de silhouette")
         save(mask!!, "6.1-esde")
     }
+
+    @Test
+    fun esDeSilhouetteFiles() = checkNoMonochromeApp("org.es_de.frontend", "esde")
+
+    @Test
+    fun retroArchSilhouetteFiles() = checkNoMonochromeApp("com.retroarch.aarch64", "retroarch")
+
+    @Test
+    fun ppssppSilhouetteFiles() = checkNoMonochromeApp("org.ppsspp.ppsspp", "ppsspp")
+
+    @Test
+    fun flycastSilhouetteFiles() = checkNoMonochromeApp("com.flycast.emulator", "flycast")
+
+    @Test
+    fun settingsSilhouetteFiles() = checkNoMonochromeApp("com.android.settings", "settings")
+
+    @Test
+    fun filesSilhouetteFiles() = checkNoMonochromeApp("com.android.documentsui", "files")
+
+    @Test
+    fun gallerySilhouetteFiles() = checkNoMonochromeApp("com.android.gallery3d", "gallery")
 
     @Test
     fun unknownComponentGivesNoMask() {
