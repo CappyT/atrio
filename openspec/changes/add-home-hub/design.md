@@ -247,12 +247,17 @@ Accent and Plate:
 - `root` has one entry point. A suspend function takes a command and a time limit. It returns the output with the exit code, or a failure: not available, busy, timeout, too long.
 - The binder call is a function value, so a test can replace it.
 - In this phase the client sends the command inline, as `[command, "1"]`. The vendor code uses the flag `"1"` when it waits for the output.
-- The helper returns the first line of stdout and no exit code (measured). The client sends `o=$({ <command>; } 2>&1); c=$?; s=$(printf '\036'); echo "$c|${o//$'\n'/$s}"`.
-- The reply is then one line: the exit code, a `|`, and the output with its lines joined by the character 0x1E. The client splits the lines again.
+- The helper returns the first line of stdout and no exit code (measured). The client sends a wrapper: it runs the command in `o=$({ <command>; } 2>&1)`, keeps `$?`, joins the lines of `o` with the character 0x1E, and prints the exit code, a `|` and the joined output with `printf '%s\n'`.
+- The wrapper prints with `printf`, not with `echo`: the `echo` of the helper shell reads backslash escapes and changes the output (measured).
+- The reply is then one line. The client splits the lines again. Empty lines at the end of the output are lost, and a 0x1E byte in the output splits a line.
+- A command with a shell syntax error breaks the wrapper: the reply has no `|`, and the client reports "not available". The commands of this phase are constants with tests.
 - One call is in flight at a time. A request waits while the call in flight is inside its time limit. The wait counts against the time limit of the request.
 - A call that passes its time limit stays in flight until the binder call returns. During that time, waiting and new requests fail at once with "busy". When the call returns, the client works again.
+- After a timeout the client does not know if the helper ran the command. The command can also reach the helper just after the caller got its timeout.
+- A caller that is cancelled never keeps the slot: later requests work.
+- The client owns its coroutine scope, and no caller can cancel it. Its constructor takes a coroutine context for tests. A caller always gets its answer by its time limit, also when the binder call throws any exception.
 - Time limits: 2 s for the probe and for a reading, 5 s for the home role.
-- The client refuses a wrapped command that is longer than 255 bytes (measured). The helper cuts a longer command and runs the cut part, so the client never sends one. The wrapper takes 67 bytes, and a command can be 188 bytes long.
+- The client refuses a wrapped command that is longer than 255 bytes (measured). The helper cuts a longer command and runs the cut part, so the client never sends one. The wrapper takes about 76 bytes, and a command can be about 179 bytes long.
 - The probe runs `id -u` through the same path as every command and expects `0`. It runs before the first use in a process, and again after a failure.
 - The measured behaviour of the helper is in `docs/device/root-helper.md`: identity, SELinux context, command length, lines returned, flags, and access to the private storage of Atrio.
 

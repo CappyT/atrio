@@ -24,6 +24,10 @@ Atrio SHALL send one command at a time to the Root Helper. It SHALL NOT send a c
 - **WHEN** two parts of Atrio ask for a command at the same moment
 - **THEN** the second command starts only after the first returned
 
+#### Scenario: A caller is cancelled
+- **WHEN** a part of Atrio is cancelled while its request waits or runs
+- **THEN** the next request from another part gets its result
+
 #### Scenario: An earlier call is stuck
 - **WHEN** a command passed its time limit and has not returned, and a part of Atrio asks for another command
 - **THEN** the new request fails at once and the Root Helper receives nothing
@@ -52,6 +56,10 @@ Atrio SHALL return the full output of a command to its caller, with every line a
 #### Scenario: Command fails
 - **WHEN** a command ends with exit code 3
 - **THEN** the caller receives the exit code 3
+
+#### Scenario: Output with a backslash
+- **WHEN** a command prints the text `a\\b` with one backslash between the letters
+- **THEN** the caller receives the same text
 
 ### Requirement: Failure is visible
 When a privileged action fails, the Hub SHALL tell the owner which action failed. It SHALL NOT report success.
