@@ -34,7 +34,7 @@ Commands:
 
 ## 3. Store and apps
 
-- [ ] 3.1 `logic` Needs: 1.2. Writes: `M/store/**`, `T/store/**`, `A/store/**`. Write the store of the design section "State on disk": the pure functions, the state value and the SharedPreferences adapter. Check: JVM tests pass for pin, unpin, hide, unhide, move left, move right, a removed app and a renamed launch activity. A device test writes each key, reads it back in a new instance, and gets the same value.
+- [x] 3.1 `logic` Needs: 1.2. Writes: `M/store/**`, `T/store/**`, `A/store/**`. Write the store of the design section "State on disk": the pure functions, the state value and the SharedPreferences adapter. Check: JVM tests pass for pin, unpin, hide, unhide, move left, move right, a removed app and a renamed launch activity. A device test writes each key, reads it back in a new instance, and gets the same value.
 - [ ] 3.2 `logic` Needs: 3.1. Writes: `M/apps/**`, `T/apps/**`, `A/apps/**`. Write the app list of the design section "App list", with the store cleanup at start and on each callback. Check: JVM tests pass for the join of an app list with the levels, and for the cleanup after a removed and a renamed app. On the device, the Library has `org.es_de.frontend`, and no list has `sh.cappyt.atrio`. The three lists together have as many entries as `cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER` prints lines with a `/`. A start of an app writes its `opened` time.
 
 ## 4. Design system
