@@ -43,11 +43,15 @@ The built-in landscape SHALL move slowly and SHALL stop its animation when the H
 - **THEN** the Hub draws no Backdrop frame
 
 ### Requirement: Readable interface
-The Hub SHALL keep its text readable over any Backdrop with a dark veil behind the text areas. Text over the veil SHALL have a contrast ratio of at least 4.5 to 1.
+The Hub SHALL keep its text readable over any Backdrop with a dark veil behind the text areas. Text over the veil SHALL have a contrast ratio of at least 4.5 to 1. Large text, such as the clock and the app name, SHALL have at least 3 to 1.
 
 #### Scenario: Bright wallpaper
 - **WHEN** the system wallpaper is a white image
 - **THEN** the clock, the readings, the app name and the legend still meet the contrast ratio
+
+#### Scenario: Built-in landscape at each time of day
+- **WHEN** the built-in landscape is the Backdrop, at any time of the day
+- **THEN** each text of the home screen meets the contrast ratio over the landscape
 
 ### Requirement: Accent from the Backdrop
 The Hub SHALL take its accent colour from the active Backdrop and SHALL change it when the Backdrop changes. When the Backdrop gives no colour, the Hub SHALL use its default accent.
