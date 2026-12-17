@@ -32,7 +32,7 @@ Source: decompiled `RPSettings.apk`, version `2.0(20260615_184725)`, firmware `R
 | `auto_clean_processes` and its three companions | Alarm after screen off, then a process cleaner |
 | `virtual_memory_mode` | Applied 10 s after boot: 1 creates `/data/swap.img` (4 GB) and runs `swapon` |
 | `my_equalizer_*` | A global `Equalizer` audio effect that lives in the app process |
-| `performance_mode` | Not applied by this app. The component that applies it is unknown |
+| `performance_mode` | Not applied by this app. The performance tile of the System UI applies it: see [System UI](system-ui.md) |
 
 Values on the device (measured): `fan_mode=4`, `performance_mode=1`, `percent_80_charge_limit=1`, `virtual_memory_mode=1`, `joystick_light_enabled=0,0`, `led_light_brightness_percent=0.5`.
 
