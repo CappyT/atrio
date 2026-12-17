@@ -92,6 +92,49 @@ Rejected: the Material 3 components, whose shapes and states do not match the ap
 - The system bars are hidden. A swipe from the edge shows them for the time the system sets.
 - The manifest declares package visibility for the launcher intent and for the two icon pack actions. Without it the system hides other apps from the Hub. The manifest also requests the vibrate permission.
 
+### Wiring of the Hub
+
+The activity builds the `Hub` in `onCreate` and closes it in `onDestroy`. A page reaches every shared object through the `Hub`.
+
+| Member of `Hub` | Use |
+|---|---|
+| `store`, `apps`, `icons`, `ownerImages`, `root`, `setup` | The shared objects of their packages |
+| `readings` | A state flow of the device readings |
+| `controllerStyle` | A state flow of the controller style value |
+| `act(action)` | Runs an action as a key press does. A tap on a legend entry calls it |
+| `report(outcome)` | Plays the feedback of an outcome that came from a touch |
+| `say(text)` | Shows a message |
+| `ActionHandler(handler)` | Composable. The page in front registers its handler with it |
+| `appIcon(component)` | Composable. Gives the painter of the icon of an app, or null while it loads |
+| `readingsRow()` | Composable. Gives the entries of the readings row, with their text |
+| `legendEntry(action, text)` | Composable. Gives a legend entry with the label of the button for the current controller style |
+
+Actions:
+
+- The handler of a page takes an action and returns an outcome. `Outcome` is in `input`: not handled, silent, moved, confirmed, closed, opened.
+- The Hub plays the feedback of the outcome, in one place: the focus sound and the tick for moved, the confirm sound and the click for confirmed, the back sound for closed, the page-open sound for opened.
+- For an action that the page did not handle, the Hub applies the default. Back removes the top page (closed). Home resets the stack. Settings opens the settings page (opened). Library opens the Library from the home screen (opened). Any other action does nothing.
+- The activity acts on the press of a key, not on its release. A held key repeats only for a move, through the repeat limit.
+- The activity gives the back gesture of the system to the Hub as the back action.
+- The platform sends no event for a stick that does not move. While the stick is past its threshold, the activity calls the stick handler on a timer.
+- A key with no action goes to the system.
+
+Backdrop:
+
+- The activity draws the Backdrop and the veil under the pages: the home veil for the home screen, the full veil for the other pages. The veil changes with the page fade.
+- The activity sets the show-wallpaper flag from the Backdrop state, and gives the Accent and Plate colours to the components through `LocalComponentColors`.
+
+Readings, icons and messages:
+
+- The Hub runs the readings while the activity is resumed and the page in front is the home screen or the Library.
+- `readingsRow()` gives the temperature as whole degrees, the names of the two modes, and the battery level with the bolt glyph while it charges. Its texts are in `strings_hub.xml`. The Italian mode names are those of the mock: Spenta, Piano, Smart, Sport, Manuale, and Standard, Performance, Massima.
+- `appIcon` resolves the icon off the main thread, with the selected icon pack. It resolves again when the pack setting or an owner image changes.
+- The activity shows one message at a time at the bottom left: 36 dp from the left, 12 dp from the bottom, at most 380 dp wide, for 4 s. A new message replaces the one on the screen.
+
+Home role:
+
+- At start the activity runs the start entry point of `setup`. When the result needs the dialog, the activity shows the message and starts the role dialog.
+
 Debug builds read options from the extras of the start intent: `atrio.time` (`HH:mm`, fixes the clock), `atrio.page` (`home`, `library` or `settings`, opens that page) and `atrio.set` (`key=value`, writes a setting). Release builds ignore them. Debug builds also write a log line for each key event (tag `AtrioInput`), each sound and haptic (tag `AtrioFeedback`) and each home role step (tag `AtrioSetup`).
 
 Rejected: the Navigation Compose library. The stack has three pages, and back only removes the top one.
@@ -366,6 +409,7 @@ Frame check, on the `release` build: `dumpsys gfxinfo` over 20 focus moves, with
 - [The wallpaper gives no colours] -> The Hub uses the mock colours and the veil for a white Backdrop.
 - [The Hub crashes at each start while it is the default home] -> Quickstep stays enabled, and the rollback command below gives it the home role over adb.
 - [A static clock and dock can burn into the AMOLED panel] -> Not handled in this phase. See Open Questions.
+- [The mock draws the date at 90 % and the last-opened line at 85 % of Paper] -> The palette test uses full Paper. Over the brightest rows the dimmed text is under 4.5 to 1, as in the approved mock. The owner sees it on the device and decides.
 - [The debug key differs on another workstation] -> The owner uninstalls Atrio before an install from that workstation. The home role then returns to another home app, and the app data is lost.
 
 ## Migration Plan
