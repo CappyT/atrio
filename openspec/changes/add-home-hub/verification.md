@@ -7,7 +7,7 @@ One line for each scenario of the eight specs. The kind of evidence follows the 
 Some device checks share one run, because they change the state of the device and set it back.
 
 - **Home role run**, on the release build: give the home role to Atrio, run the checks, then give it back to `com.android.launcher3` and read `dumpsys role`.
-- **Lawnicons run**: remove and install the icon pack `app.lawnchair.lawnicons` (2.19.0, the file of its release `v2.19.0`). The pack is installed at the end.
+- **Lawnicons run**: disable, enable, remove and install the icon pack `app.lawnchair.lawnicons` (2.19.0, the file of its release `v2.19.0`). The pack is installed and enabled at the end.
 - **Reboot run**: set a known store, run `adb reboot` once, wait for the device, and read the store and the pages again.
 
 ## Scenarios
@@ -36,6 +36,7 @@ Some device checks share one run, because they change the state of the device an
 | Pin and hide | Pin | Device | X on a Library app: it is the last Pinned App on the home screen | |
 | Pin and hide | Hide | Device | Y on a Library app: it leaves the grid, and the hidden count grows by one | |
 | Levels survive a restart | Reboot | Device | Reboot run: the Pinned Apps, their order and the Hidden Apps are the same after `adb reboot` | |
+| Levels survive an app that is not available | App returns | Device | Lawnicons run: pin Lawnicons, run `pm disable-user` on it, and it leaves the home screen while the store keeps it. After `pm enable` it is a Pinned App at the same place. `AppListsReviewTest` covers the store | |
 | Levels survive an app update | Renamed start activity | JVM test | `HubStateTest` and `AppListsTest`: a renamed launch activity keeps its level and its place | |
 | The Hub does not list itself | Atrio in the app list | Device | Instrumented test and screenshot: no list has `sh.cappyt.atrio` | |
 
@@ -86,7 +87,8 @@ Some device checks share one run, because they change the state of the device an
 | Pinned Apps dock | No Pinned App | Device | Screenshot with no Pinned App: the Library plate and the line "Fissa un'app dalla Libreria." | |
 | App in focus | Focus moves | Device | Screenshots before and after a move: the name, the line and the large plate change | |
 | Start an app | App starts | Device | Confirm on a Pinned App: it is the activity in front | |
-| Start an app | App was removed | JVM test | `HomeModelTest`: a confirm on an app that is gone gives the message and removes the pin. The system removes such an app from the list at once, so the device cannot show it | |
+| Start an app | App was removed | Not checked | The system reports a removed app at once, and the Hub then hides it, so no press can reach it. Tested parts: `Apps.start` returns false for a component that is gone, and `Apps.isListed` is false for it (`AppsTest`, on the device). The choice of the message is one line in each page | |
+| Start an app | Start is refused | Not checked | The device has no listed app whose start the system refuses. The choice of the message is one line in each page, next to the tested parts of the row above | |
 | Clock | Minute changes | Device | Two screenshots across a minute change: the time changes within one second | |
 | Device readings | Readings are available | Device | Instrumented test: the four readings equal the values read over adb. Screenshot of the readings row | |
 | Device readings | A mode changes | Device | `fan_mode` set over adb with the home screen in front: the reading changes within 3 s. The first value is set again | |

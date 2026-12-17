@@ -53,6 +53,13 @@ The Hub SHALL keep the level of each app and the order of the Pinned Apps across
 - **WHEN** the device restarts
 - **THEN** the Pinned Apps, their order and the Hidden Apps are the same as before
 
+### Requirement: Levels survive an app that is not available
+The Hub SHALL keep the level and the place of an app while the system cannot launch it, and SHALL NOT show the app during that time. The Hub SHALL remove the level of an app only when the app is uninstalled.
+
+#### Scenario: App returns
+- **WHEN** a Pinned App is not available for a time, as a disabled app is, and then is available again
+- **THEN** the app is a Pinned App at the same place
+
 ### Requirement: Levels survive an app update
 The Hub SHALL keep the level and the place of an app when an update of that app renames the activity that starts it.
 

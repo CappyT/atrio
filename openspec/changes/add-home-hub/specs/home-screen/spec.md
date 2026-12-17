@@ -70,7 +70,11 @@ The home screen SHALL start the app in focus when the owner confirms. If the app
 
 #### Scenario: App was removed
 - **WHEN** the owner confirms on a Pinned App that is no longer installed
-- **THEN** the Hub shows a message and removes the app from the Pinned Apps
+- **THEN** the Hub shows a message, and the app is no longer on the home screen
+
+#### Scenario: Start is refused
+- **WHEN** the owner confirms on a Pinned App that is installed, and the system refuses the start
+- **THEN** the Hub shows a message that says that the app cannot be opened, and the app stays a Pinned App
 
 ### Requirement: Clock
 The home screen SHALL show the current time and date. The time SHALL follow the 12 or 24 hour setting of the system, and the date SHALL be in the system language.
