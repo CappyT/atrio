@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_failed_not_available">Il Root Helper non risponde. Conferma Atrio come app home nella prossima finestra.</string>
+    <string name="setup_failed_busy">Il Root Helper è occupato. Conferma Atrio come app home nella prossima finestra.</string>
+    <string name="setup_failed_timeout">Il Root Helper ha impiegato troppo tempo. Conferma Atrio come app home nella prossima finestra.</string>
+    <string name="setup_failed_too_long">Il comando home è troppo lungo per il Root Helper. Conferma Atrio come app home nella prossima finestra.</string>
+    <string name="setup_failed_not_granted">Il comando è stato eseguito, ma Atrio non è l\'app home. Confermalo nella prossima finestra.</string>
+</resources>
