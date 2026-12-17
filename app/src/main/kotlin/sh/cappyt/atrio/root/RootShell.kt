@@ -25,7 +25,6 @@ sealed interface RootResult {
 
 object RootLimits {
     val Probe = 2.seconds
-    val Reading = 2.seconds
     val HomeRole = 5.seconds
 }
 
