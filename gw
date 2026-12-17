@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# The only way to run Gradle here: keeps every write inside .scratch/ and passes the proxy to Gradle.
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# A linked git worktree shares the scratch of the main checkout, so it does not download Gradle again.
+common="$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+scratch="${common:+$(dirname "$common")/.scratch}"
+if [[ -z "$scratch" ]] || ! mkdir -p "$scratch/tmp" 2>/dev/null; then
+  scratch="$root/.scratch"
+fi
+mkdir -p "$scratch/tmp" "$scratch/gradle-home" "$scratch/android-home"
+
+export TMPDIR="$scratch/tmp"
+export GRADLE_USER_HOME="$scratch/gradle-home"
+export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-temurin-jdk}"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
+export ANDROID_USER_HOME="$scratch/android-home"
+
+props=("-Djava.io.tmpdir=$TMPDIR" "-Djdk.http.auth.tunneling.disabledSchemes=")
+proxy="${HTTPS_PROXY:-${https_proxy:-}}"
+if [[ -n "$proxy" ]]; then
+  rest="${proxy#*://}"
+  hostport="${rest##*@}"
+  if [[ "$rest" == *@* ]]; then
+    cred="${rest%@*}"
+    user="${cred%%:*}"
+    pass="${cred#*:}"
+  else
+    user=""; pass=""
+  fi
+  host="${hostport%%:*}"
+  port="${hostport##*:}"
+  port="${port%%/*}"
+  for scheme in http https; do
+    props+=("-D$scheme.proxyHost=$host" "-D$scheme.proxyPort=$port")
+    if [[ -n "$user" ]]; then
+      props+=("-D$scheme.proxyUser=$user" "-D$scheme.proxyPassword=$pass")
+    fi
+  done
+fi
+
+export GRADLE_OPTS="${props[*]} ${GRADLE_OPTS:-}"
+exec "${GW_GRADLE:-$root/gradlew}" "${props[@]}" "$@"
