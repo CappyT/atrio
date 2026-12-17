@@ -21,7 +21,8 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 - Wake the screen first: `adb shell input keyevent KEYCODE_WAKEUP`, then `adb shell wm dismiss-keyguard`.
 - Install with `adb install -r <apk>`.
 - Save a screenshot with `adb exec-out screencap -p > .scratch/checks/<task>-<name>.png`, and look at it.
-- The home role stays with its current holder, unless the task changes it.
+- The home role stays with `com.android.launcher3` until phase 1 is integrated. A start of `HomeActivity` with a new store (a first install, or after `pm clear`) gives the role to Atrio. End each device script with `adb shell cmd role add-role-holder android.app.role.HOME com.android.launcher3`, and read the holder with `adb shell dumpsys role`.
+- `connectedDebugAndroidTest` removes the app and its store at its end. While several agents use the installed app, only the orchestrator runs it.
 
 ## Sandbox
 
