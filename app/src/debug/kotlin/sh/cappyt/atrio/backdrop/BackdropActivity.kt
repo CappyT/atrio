@@ -24,6 +24,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import kotlinx.coroutines.flow.flowOf
 import sh.cappyt.atrio.design.ComponentColors
 import sh.cappyt.atrio.design.Label
@@ -33,24 +36,31 @@ import sh.cappyt.atrio.design.Type
 
 /**
  * Shows the veil over the Backdrop, with a Paper sample text in each text band and outside them.
- * String extra: `atrio.veil` is `home` or `full`. The tag `AtrioBackdrop` logs the colours in use.
+ * String extras: `atrio.veil` is `home` or `full`. `atrio.backdrop` is `wallpaper` or `landscape`, and `atrio.time`
+ * (`HH:mm`) sets the time of the landscape. The tag `AtrioBackdrop` logs the colours in use.
  */
 class BackdropActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+        val landscape = intent.getStringExtra("atrio.backdrop") == BACKDROP_LANDSCAPE
+        if (!landscape) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
         }
-        val state = BackdropState(flowOf(BACKDROP_WALLPAPER), wallpaperColors(this))
+        val time = intent.getStringExtra("atrio.time")?.let(LocalTime::parse)
+        val palettes = landscapePalettes { LocalDateTime.of(LocalDate.now(), time ?: LocalTime.now()) }
+        val mode = if (landscape) BACKDROP_LANDSCAPE else BACKDROP_WALLPAPER
+        val state = BackdropState(flowOf(mode), wallpaperColors(this), landscapeColors(palettes))
         val full = intent.getStringExtra("atrio.veil") == "full"
         setContent {
             val colors by state.colors.collectAsStateWithLifecycle(ComponentColors())
             val input by state.veilInput.collectAsStateWithLifecycle(Color.White)
+            val palette by palettes.collectAsStateWithLifecycle(paletteAt(time ?: LocalTime.now()))
             Log.d("AtrioBackdrop", "accent ${hex(colors.accent)} plate ${hex(colors.plate)} veil input ${hex(input)} alpha ${veilAlphaFor(input)}")
             Box(Modifier.fillMaxSize()) {
+                if (landscape) Landscape(palette)
                 if (full) FullVeil() else HomeVeil(input)
                 Column(Modifier.padding(start = Sizes.ScreenSide, top = Sizes.ScreenTop)) {
                     Label("21:47", Type.Clock)
