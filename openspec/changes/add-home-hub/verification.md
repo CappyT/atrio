@@ -1,5 +1,7 @@
 # Verification: add-home-hub
 
+Last run: release build of `main` at commit 3d7f37d, 2026-12-17.
+
 One line for each scenario of the eight specs. The kind of evidence follows the design section "Checks". Task 11.2 fills the Result column: pass, fail, or "not checked" with the reason.
 
 ## Runs
@@ -21,7 +23,7 @@ Some device checks share one run, because they change the state of the device an
 | Icon source order | App without a monochrome layer, pack has it | Device | Instrumented test with the Lawnicons pack selected: `org.ppsspp.ppsspp` resolves from the pack | pass: `IconPackDeviceTest.lawniconsGivesTheMaskOfPpsspp` passed. With the pack selected, the icons list shows "Pacchetto di icone" for Calendario. |
 | Icon source order | No source but the colour icon | Device | Instrumented test: `org.es_de.frontend` resolves as a silhouette | pass: `AppIconDeviceTest.esDeHasNoMonochromeLayerAndGivesASilhouette` passed. The ES-DE plate shows a one-colour "ES" glyph, and the icons list shows "Sagoma" for Calendario with no pack. |
 | Icon pack choice | Pack is uninstalled | Device | Lawnicons run: select the pack, remove `app.lawnchair.lawnicons`, and the icons section shows "Nessuno" and the other sources | pass: with the pack selected, `adb uninstall` made the icons section show "Nessuno", and Calendario went from "Pacchetto di icone" to "Sagoma". The store still holds the pack name. |
-| Owner-picked icon | Pick an image | Device | Instrumented test: an owner image gives its mask and its file. The picker row and the pick by hand are for the owner: the run of task 11.2 starts no app except Settings | pass (mask and file only): `IconPackDeviceTest.ownerImageGivesItsMaskAndIsOnDiskUnderTheNameRule` passed. The picker was not opened and no image was picked by hand: this run starts no app except Settings. |
+| Owner-picked icon | Pick an image | Device | Instrumented test: an owner image gives its mask and its file. On the debug build, one pick by hand through the system picker | pass: `IconPackDeviceTest.ownerImageGivesItsMaskAndIsOnDiskUnderTheNameRule` passed. The orchestrator opened the system picker (`com.android.documentsui/.picker.PickActivity`) from the ARMSX2 row of the icons section on the debug build, and picked `landscape-1900.png` with a tap. The store got `files/icons/dc53b0be289b7c13.png`, the row showed the mask and "Tua immagine", and X on the row removed the file again. |
 | Icon colour | Focus changes | Device | Screenshot: the glyph of the plate in focus is dark, and the others are light | pass: on the home screen the plate in focus has a dark glyph on a cream plate and the others a light glyph on purple. After a move to the right the two swap. |
 
 ### app-library
@@ -35,7 +37,7 @@ Some device checks share one run, because they change the state of the device an
 | Start an app from the Library | Start | Device | Confirm on `com.android.settings` in the Library: it is the activity in front | pass: confirm on Impostazioni in the Library: `com.android.settings/.Settings` was the resumed activity. |
 | Pin and hide | Pin | Device | X on a Library app: it is the last Pinned App on the home screen | pass: with ES-DE pinned, X on ARMSX2 in the Library gave the order ES-DE, ARMSX2 on the home screen and in the store, and the Library count fell by one. |
 | Pin and hide | Hide | Device | Y on a Library app: it leaves the grid, and the hidden count grows by one | pass: Y on Azahar: it left the grid, the line went from "20 app, 0 nascoste" to "19 app, 1 nascosta", and the store held it in the hidden set. |
-| Levels survive a restart | Reboot | Device | Reboot run: the Pinned Apps, their order and the Hidden Apps are the same after `adb reboot`. Run in task 11.2 as `am force-stop` and a new start: the reboot itself is not run | not checked: no reboot, the owner has not approved one. Force-stop check passed on the release build: after `am force-stop` and a new start the five Pinned Apps were in the same order and the hidden ES-DE was still hidden ("15 app, 1 nascosta"). |
+| Levels survive a restart | Reboot | Device | Reboot run: the Pinned Apps, their order and the Hidden Apps are the same after `adb reboot`. | pass: orchestrator run of 2026-12-17 on the debug build, with the store set to Pinned Apps ES-DE and Punktfunk, Hidden App Azahar and `sounds=false`. One `adb reboot` with Atrio as the home app. After the boot `HomeActivity` was in front with no start command, `dumpsys role` named `sh.cappyt.atrio`, the store file read with `run-as` was byte-equal to the file before the reboot, and the home screen showed ES-DE then Punktfunk. A system dialog "Use USB for" covered the Hub after the boot and took the key presses, so the Library was not captured after the boot. The force-stop check also passed on the release build: after `am force-stop` and a new start the five Pinned Apps were in the same order and the hidden ES-DE was still hidden ("15 app, 1 nascosta"). |
 | Levels survive an app that is not available | App returns | Device | Lawnicons run: pin Lawnicons, run `pm disable-user` on it, and it leaves the home screen while the store keeps it. After `pm enable` it is a Pinned App at the same place. `AppListsReviewTest` covers the store | pass: with Lawnicons pinned at place 2, `pm disable-user` took it off the home screen (2 plates) and the store kept it. After `pm enable` it was a Pinned App at place 2 again. |
 | Levels survive an app update | Renamed start activity | JVM test | `HubStateTest` and `AppListsTest`: a renamed launch activity keeps its level and its place | pass: `HubStateTest.renamedLaunchActivityKeepsLevelAndPlace` and `AppListsTest.cleanupAfterARenamedLaunchActivity` passed. |
 | The Hub does not list itself | Atrio in the app list | Device | Instrumented test and screenshot: no list has `sh.cappyt.atrio` | pass: `AppsTest.noListHasAtrio` and `AppsReviewDeviceTest.listsHoldNoDuplicateAndNotAtrio` passed. The 21 apps of the Library screenshots do not include Atrio. |
@@ -49,7 +51,7 @@ Some device checks share one run, because they change the state of the device an
 | Built-in landscape | Live wallpaper under the landscape | Not checked | No live wallpaper app is on the device. The flag check of the row above is the part that can run | not checked: no live wallpaper app is on the device. The flag part ran: no SHOW_WALLPAPER flag with the landscape selected. |
 | Time of day | Night | JVM test | `LandscapePaletteTest`: 23:00 gives the night palette. Debug screenshot at 23:00 | pass: `LandscapePaletteTest.eachTimeOfDayHoldsItsPalette` (23:00 gives Night) and `nightIsDark` passed. The debug screenshot at 23:00 shows the dark night landscape. |
 | Time of day | Between two times of day | JVM test | `LandscapePaletteTest`: at 21:00 each colour is between dusk and night | pass: `LandscapePaletteTest.betweenTwoTimesOfDayEachColourIsBetweenTheirValues` passed for 21:00. The screenshots at 20:30 and 21:00 are between dusk and night. |
-| Slow motion | A game is in the foreground | Device | `dumpsys gfxinfo`: no new frame while another app is in front for 5 s | pass: release build, Settings in front: `dumpsys gfxinfo` showed 553 total frames at 30 s and 553 again 10 s later. |
+| Slow motion | A game is in the foreground | Device | `dumpsys gfxinfo`: no new frame while another app is in front for 5 s | pass: release build, Settings in front: `dumpsys gfxinfo` showed 1637 total frames at 30 s and 1637 again 10 s later. |
 | Readable interface | Bright wallpaper | JVM test | `VeilTest`: Paper text over the veil on white reaches 4.5 to 1 in both bands. The wallpaper of the owner is not changed | pass: `VeilTest.paperIsReadableOnWhiteInEachTextBand` (both bands, at least 4.5 to 1) and `paperIsReadableOnWhiteUnderTheFullVeil` passed. The wallpaper of the owner was not changed. |
 | Readable interface | Built-in landscape at each time of day | JVM test | `LandscapePaletteTest`: each palette at each text row, for each minute of the day | pass: `LandscapePaletteTest.textIsReadableAtEachTextRowAtEveryMinute` passed for all 1440 minutes. |
 | Accent from the Backdrop | Wallpaper changes | Not checked | It needs a change of the wallpaper of the owner. The listener is read in the code review | not checked: it needs a change of the wallpaper of the owner. The listener is read in the code review. |
@@ -105,7 +107,7 @@ Some device checks share one run, because they change the state of the device an
 | Backdrop choice | Switch to the system wallpaper | Device | Confirm on "Sfondo di sistema": the system wallpaper is behind the Hub after the page closes. The landscape is selected again at the end | pass: on "Sfondo di sistema", confirm, then B twice: the system wallpaper showed behind the Hub and the window had SHOW_WALLPAPER. The landscape is selected again. |
 | Hidden Apps list | Unhide | Device | Confirm on a Hidden App: it is in the Library and not in the list | pass: with Azahar hidden, confirm on its row in "App nascoste": the list went empty, and Azahar was back in the Library ("19 app, 0 nascoste"). |
 | App icon list | Remove an owner image | Device | Instrumented test: after the removal of an owner image the next source applies. `SettingsModelTest` covers the row | pass: `IconPackDeviceTest.afterRemovalOfTheOwnerImageTheNextSourceApplies` passed (Owner, then Silhouette). `SettingsModelTest.optionsRemovesTheImageOnlyOnARowWithAnOwnerImage` passed. |
-| Feedback switches | Switch state survives | Device | Reboot run: the sounds switch is still off after `adb reboot`. Run in task 11.2 as `am force-stop` and a new start: the reboot itself is not run. It is set on again at the end | not checked: no reboot. Force-stop check passed on the debug build: sounds off in the store and on screen after `am force-stop` and a new start. Sounds are on again. |
+| Feedback switches | Switch state survives | Device | Reboot run: the sounds switch is still off after `adb reboot`. | pass: same orchestrator run as the reboot row: `sounds` was `false` in the store after the reboot. The switch on the page was not captured after the boot, for the same dialog. The force-stop check also passed on the debug build: sounds off in the store and on screen after `am force-stop` and a new start. Sounds are on again. |
 | Languages | System in Italian | Device | Screenshot of each page: each label is in Italian. One screenshot with the app language `en-US` | pass: the home screen, the options panel, the Library and the five settings sections show Italian labels only (vendor mode names such as Smart and Performance excepted). With the app language `en-US` the home screen, the options panel, the Library and four settings sections (all but about) show English only. The about section was not captured in English. The app language is cleared. |
 | Settings stay on the device | App data is cleared | Device | Home role run: after `pm clear` the Hub starts with no Pinned App and the default settings | pass: after `pm clear` the Hub started with no Pinned App, the landscape in use, and sounds and haptics on. |
 | About | Root Helper state | Device | Screenshot of the about section: the Root Helper is "Disponibile" | pass: the about section shows "Root Helper: Disponibile". |
@@ -136,21 +138,20 @@ Some device checks share one run, because they change the state of the device an
 
 ## Frames and memory
 
-Release build, Atrio in front on the home screen with five Pinned Apps (ARMSX2, Azahar, Calendario, Dolphin Emulator, Impostazioni). The Backdrop was set through the pages of Atrio with key events, and set back to the landscape.
+Release build of `main` at commit 3d7f37d, 2026-12-17. Atrio in front on the home screen with five Pinned Apps (ES-DE, Punktfunk, ARMSX2, Azahar, Calendario) and the Library plate. The Backdrop was set through the pages of Atrio with key events, and set back to the landscape. The three extra apps were removed from the home screen after the run.
 
 ### Frame check
 
-`dumpsys gfxinfo sh.cappyt.atrio reset`, then 20 focus moves (right x5, left x5, twice) with `input keyevent`, 0.2 s between presses (6.8 s in all, about 3 moves a second), then `dumpsys gfxinfo`.
+`dumpsys gfxinfo sh.cappyt.atrio reset`, then 20 focus moves (right x5, left x5, twice) with `input keyevent`, 0.2 s between presses (about 8 s in all), then `dumpsys gfxinfo`.
 
 | Backdrop | Moves | Total frames | Janky frames | Share | 50th | 90th | 99th |
 |---|---|---|---|---|---|---|---|
-| Built-in landscape | 20 | 373 | 4 | 1.07 % | 5 ms | 7 ms | 40 ms |
-| System wallpaper | 20 | 341 | 3 | 0.88 % | 5 ms | 7 ms | 12 ms |
+| Built-in landscape | 20 | 389 | 7 | 1.80 % | 5 ms | 8 ms | 15 ms |
+| System wallpaper | 20 | 341 | 2 | 0.59 % | 7 ms | 8 ms | 14 ms |
 
-- The limit is 5 % janky frames. Both shares are under it: pass.
-- The line "Janky frames (legacy)" of `gfxinfo` reads 24 of 373 (6.43 %) for the landscape and 21 of 341 (6.16 %) for the system wallpaper. It is over 5 % for both Backdrops, also for the static system wallpaper. The design does not say which line is the limit: this file uses the line "Janky frames". The owner decides if the legacy line counts.
-- 95th percentile: 11 ms (landscape), 10 ms (system wallpaper). GPU 99th percentile: 9 ms and 7 ms.
-- The 99th percentile of the landscape is 40 ms, against 12 ms for the system wallpaper.
+- The limit is 5 % janky frames. It reads the line "Janky frames" of `gfxinfo`, as the design section "Checks" says. Both shares are under it: pass.
+- The line "Janky frames (legacy)" is not the limit. It reads 26 of 389 (6.68 %) for the landscape and 24 of 341 (7.04 %) for the system wallpaper. It is given for information only.
+- 95th percentile: 10 ms (landscape), 12 ms (system wallpaper). GPU 99th percentile, from the GPU histogram: 11 ms and 8 ms.
 
 ### Memory
 
@@ -158,12 +159,12 @@ Release build, Atrio in front on the home screen with five Pinned Apps (ARMSX2, 
 
 | State | TOTAL PSS | Java heap | Native heap | Graphics |
 |---|---|---|---|---|
-| Atrio in front, landscape | 91406 | 10264 | 30328 | 36720 |
-| Settings in front, about 30 s after Atrio went to the background | 56447 | 4768 | 31264 | 3464 |
+| Atrio in front, landscape | 91016 | 7072 | 30068 | 37728 |
+| Settings in front, about 30 s after Atrio went to the background | 61274 | 5936 | 31124 | 3700 |
 
-Atrio is the home app, so the Home key shows Atrio. The second state started Settings from the Settings plate and waited 30 s with Settings in front.
+Atrio is the home app, so the Home key shows Atrio. The second state started Settings with `am start -a android.settings.SETTINGS` and waited 30 s with Settings in front.
 
 ### With another app in front
 
-- Settings in front for 30 s and 10 s more: `dumpsys gfxinfo` total frames 553 at the first read and 553 at the second read, 10 s later. No new frame.
-- `top -b -n 1 -p <pid>` and `top -b -n 2 -d 5 -p <pid>`: `sh.cappyt.atrio` shows 0.0 % CPU in each read, S state, RES 178 MB, TIME+ 0:15.57 then 0:15.58.
+- Settings in front for 30 s and 10 s more: `dumpsys gfxinfo` total frames 1637 at the first read and 1637 at the second read, 10 s later. No new frame. A second run with the same method read 1286 and 1286.
+- `top -b -n 1 -p <pid>` and `top -b -n 2 -d 5 -p <pid>`: `sh.cappyt.atrio` shows 0.0 % CPU in each read, S state, RES 176 MB, TIME+ 0:26.31 in each read.
