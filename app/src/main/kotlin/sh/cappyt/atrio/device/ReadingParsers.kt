@@ -2,9 +2,6 @@ package sh.cappyt.atrio.device
 
 import java.io.File
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 
 data class Battery(val level: Int, val charging: Boolean)
 
@@ -32,25 +29,4 @@ fun readCpuTemperature(thermal: File = File("/sys/class/thermal")): Double? {
         }
     }
     return meanTemperature(texts)
-}
-
-/** A value that a timer reads. A failed read hides the value at once, and a value older than [maxAge] is hidden. */
-class TimerValue<T : Any>(private val clock: TimeSource = TimeSource.Monotonic, private val maxAge: Duration = 10.seconds) {
-    private var value: T? = null
-    private var readAt: TimeMark? = null
-
-    fun record(read: T?) {
-        if (read == null) {
-            value = null
-            readAt = null
-            return
-        }
-        value = read
-        readAt = clock.markNow()
-    }
-
-    fun current(): T? {
-        val mark = readAt ?: return null
-        return if (mark.elapsedNow() > maxAge) null else value
-    }
 }

@@ -7,7 +7,6 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,7 +38,6 @@ class DeviceReadings(
     private val vendor: VendorSettings = VendorSettings(context.contentResolver),
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val readTemperature: () -> Double? = { readCpuTemperature() },
-    private val clock: TimeSource = TimeSource.Monotonic,
     private val interval: Duration = 3.seconds,
 ) {
     private val current = MutableStateFlow(DeviceState())
@@ -63,10 +61,10 @@ class DeviceReadings(
                 }
             }
             launch {
-                val temperature = TimerValue<Double>(clock)
                 while (true) {
-                    temperature.record(readTemperature())
-                    current.update { it.copy(cpuTemperature = temperature.current()) }
+                    // A read that fails gives null, which hides the value.
+                    val temperature = readTemperature()
+                    current.update { it.copy(cpuTemperature = temperature) }
                     delay(interval)
                 }
             }
