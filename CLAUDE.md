@@ -4,7 +4,7 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 
 ## Spec
 
-- The change in progress is `openspec/changes/add-home-hub/`. `tasks.md` gives each task its Writes list and its Check. `design.md` holds every decision.
+- The changes in progress are `openspec/changes/add-home-hub/` (phase 1, one owner task left) and `openspec/changes/add-device-panel/` (phase 2). Each brief names its change. `tasks.md` gives each task its Writes list and its Check. `design.md` holds every decision.
 - Write only the paths of your task. An undecided point, or a needed change in another path, is a question for the orchestrator: stop and report it.
 
 ## Build
@@ -21,8 +21,11 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 - Wake the screen first: `adb shell input keyevent KEYCODE_WAKEUP`, then `adb shell wm dismiss-keyguard`.
 - Install with `adb install -r <apk>`.
 - Save a screenshot with `adb exec-out screencap -p > .scratch/checks/<task>-<name>.png`, and look at it.
-- The home role stays with `com.android.launcher3` until phase 1 is integrated. A start of `HomeActivity` with a new store (a first install, or after `pm clear`) gives the role to Atrio. End each device script with `adb shell cmd role add-role-holder android.app.role.HOME com.android.launcher3`, and read the holder with `adb shell dumpsys role`.
-- `connectedDebugAndroidTest` removes the app and its store at its end. While several agents use the installed app, only the orchestrator runs it.
+- Atrio is the home app of the owner: the release build of `main` holds the home role, and its store holds the Pinned Apps of the owner. Read the holder with `adb shell dumpsys role`. The rollback command is in `README.md`.
+- Both build types use one key, so `adb install -r` of the debug or the release APK keeps the store and the home role. Never run `pm clear sh.cappyt.atrio` or `adb uninstall sh.cappyt.atrio`.
+- End each device script with the release build installed (`adb install -r app/build/outputs/apk/release/app-release.apk`), Atrio as the holder of the home role, and each device setting at the value it had before the script.
+- `connectedDebugAndroidTest` removes the app and its store at its end: only the orchestrator runs it. To run one instrumented test class, install the debug APK and the test APK with `adb install -r` and run `adb shell am instrument -w -e class <class> sh.cappyt.atrio.test/androidx.test.runner.AndroidJUnitRunner`.
+- No `adb reboot`.
 
 ## Sandbox
 
