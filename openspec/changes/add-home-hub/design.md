@@ -81,10 +81,11 @@ Rejected: the Material 3 components, whose shapes and states do not match the ap
 
 - `HomeActivity` is the only activity of the release build. It holds a `PageStack` and a `Hub`.
 - `Page` has three values: home, Library, settings. The home screen is the bottom of the stack.
-- `PageStack` has `top`, `push(page)`, `pop()` and `reset()`. `pop()` returns false on the home screen, and the Hub then consumes back: the activity never finishes.
-- The activity keeps the state of each page in the stack with a saveable state holder. A page gets its focus back when the page above it closes.
-- The system sends a `HOME` intent for each press of the Home button, also when another app is in front. On every `HOME` intent the activity calls `reset()`. `reset()` shows the home screen with the first Pinned App in focus.
-- `Hub` is one class that holds the shared objects. Group 1 creates it with the page stack and the clock. The wiring task adds the store, the app list, the icons, the Root Helper client, the readings, the feedback, the Backdrop state, the key map and the colours.
+- `PageStack` has `top`, `topId`, `push(page)`, `pop()` and `reset()`. `pop()` returns false on the home screen, and the Hub then consumes back: the activity never finishes.
+- Each entry of the stack has its own id. `push` does nothing when the page is already on top. `reset()` replaces the stack with a new home entry.
+- The activity keeps the state of each entry with a saveable state holder, by entry id, and drops the state of an entry that leaves the stack. A page gets its focus back when the page above it closes. A page that opens again starts new.
+- The system sends a `HOME` intent for each press of the Home button, also when another app is in front. On every `HOME` intent the activity calls `reset()`. The new home entry starts with the first Pinned App in focus.
+- `Hub` is one class that holds the shared objects. Group 1 creates it with the page stack and the clock. The clock is a function that returns the current `LocalDateTime`. The wiring task adds the store, the app list, the icons, the Root Helper client, the readings, the feedback, the Backdrop state, the key map and the colours.
 - Each page is one composable that takes the `Hub`: `HomeScreen(hub)`, `LibraryPage(hub)`, `SettingsPage(hub)`. Group 1 creates them as placeholders. The task of each page replaces its placeholder.
 - The activity declares the `HOME` and `DEFAULT` categories and no `LAUNCHER` category, so no app list shows Atrio. It is `singleTask`, landscape, and out of the Recents list.
 - The theme gives the window a transparent background. It does not use the translucent window attribute, which changes how the system treats the activity under it. The activity sets and clears the show-wallpaper flag of the window in code, and the Backdrop decision says when.
