@@ -261,7 +261,7 @@ Accent and Plate:
 - After a timeout the client does not know if the helper ran the command. The command can also reach the helper just after the caller got its timeout.
 - A caller that is cancelled never keeps the slot: later requests work.
 - The client owns its coroutine scope, and no caller can cancel it. Its constructor takes a coroutine context for tests. A caller always gets its answer by its time limit, also when the binder call throws any exception.
-- Time limits: 2 s for the probe and for a reading, 5 s for the home role.
+- Time limits: 2 s for the probe, 5 s for the home role.
 - The client refuses a wrapped command that is longer than 255 bytes (measured). The helper cuts a longer command and runs the cut part, so the client never sends one. The wrapper takes 75 bytes, and a command can be 180 bytes long.
 - The probe runs `id -u` through the same path as every command and expects `0`. It runs before the first use in a process, and again after a failure.
 - The measured behaviour of the helper is in `docs/device/root-helper.md`: identity, SELinux context, command length, lines returned, flags, and access to the private storage of Atrio.
@@ -356,9 +356,9 @@ Frame check, on the `release` build: `dumpsys gfxinfo` over 20 focus moves, with
 
 ## Risks / Trade-offs
 
-- [The Root Helper refuses a call from Atrio] -> The first root task checks it before other tasks depend on it. Without the helper the owner confirms the home role in the system dialog, and a reading that needs the helper is hidden.
+- [The Root Helper refuses a call from Atrio] -> The first root task checks it before other tasks depend on it. Without the helper the owner confirms the home role in the system dialog. No other part of this phase needs the helper.
 - [A wrong root command] -> In this phase every root command is a constant in the code, and no text from the owner reaches the helper. ADR 0001 accepts the wider risk of the later phases.
-- [A helper call that never returns] -> Root requests fail with "busy", the readings that need the helper are hidden, and the rest of the Hub works. A restart of the Hub clears the state.
+- [A helper call that never returns] -> Root requests fail with "busy", and the rest of the Hub works. A restart of the Hub clears the state.
 - [A physical button sends an unexpected key code] -> The input task records the codes for each controller style and with the Punktfunk key filter on.
 - [A live wallpaper under a transparent home window costs frames] -> Not measured in this phase: no live wallpaper app is on the device. The Hub has no control over the cost of a live wallpaper. The owner can select the landscape.
 - [An icon pack uses a layout that the parser does not know] -> The resolver uses the next source for that app.
