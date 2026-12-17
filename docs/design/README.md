@@ -102,6 +102,7 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | Card | Ink at 0.85, radius 18 dp, padding 12 dp top, 16 dp sides, 8 dp bottom, label of 14 sp at opacity 0.82 |
 | Option rows | Two equal columns, 12 dp between them |
 | Option row | 52 dp high, Ink at 0.85, radius 14 dp, padding 14 dp left and 10 dp right |
+| Icon of an option row | 24 dp, in Paper, 10 dp to the label |
 | Switch | 46 x 28 dp, Accent track, Ink knob of 20 dp, 4 dp from the track edge |
 | Small segmented control | 36 dp high, radius 10 dp, 3 dp padding, option radius 8 dp, 12 dp padding at each side, 15 sp, weight 650 |
 
@@ -191,6 +192,23 @@ The font has an optical size axis from 12 to 96. Each text sets it to its own si
 - A panel row in focus gets an Accent ring, and its value turns to a Paper pill.
 - Left and right change the value of a row. Up and down move between rows.
 - A legend at the bottom right names the button for each action on the screen.
+
+## Motion
+
+The mock is static. A change of focus, of a switch or of the scroll position takes 120 ms: a held direction moves 8 times per second, so each change ends before the next. The setting of the system that removes animations removes these too.
+
+| Change | What moves | Time | Curve |
+|---|---|---|---|
+| Focus on a plate | Plate and glyph colours. The ring fades in and moves from the edge of the plate to its gap | 120 ms | Ease-out, `cubic-bezier(0, 0, 0.2, 1)` |
+| Focus on a plate of the dock | Also the size, the radius, the glyph size and the space around the plate. The dock keeps its bottom line | 120 ms | Ease-out |
+| Focus on a grid cell | Also the opacity of the label | 120 ms | Ease-out |
+| Focus on an option row | The ring, as on a plate. The pill of the value and the colour of its text | 120 ms | Ease-out |
+| Menu item, list panel row | The Paper highlight fades, the content changes colour | 120 ms | Ease-out |
+| Switch | The knob moves, the track and the knob change colour | 120 ms | Ease-out |
+| Scroll to the focus | The dock or the grid moves until the item in focus is inside its padding | 120 ms | Ease-out |
+| Page change | The old page fades out while the new page fades in | 150 ms | Linear |
+
+A component shows its first state with no animation.
 
 ## Icons
 

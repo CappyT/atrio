@@ -44,18 +44,13 @@ fun ListPanel(
             Spacer(Modifier.height(Sizes.ListPanelRowsTop))
         }
         rows.forEachIndexed { index, row ->
-            val color = if (index == focused) Palette.Ink else Palette.Paper
+            val highlight = progress(index == focused)
+            val color = blend(Palette.Paper, Palette.Ink, highlight)
             Row(
                 Modifier
                     .fillMaxWidth()
                     .height(Sizes.MenuItemHeight)
-                    .then(
-                        if (index == focused) {
-                            Modifier.background(Palette.Paper, RoundedCornerShape(Sizes.MenuItemRadius))
-                        } else {
-                            Modifier
-                        },
-                    )
+                    .background(Palette.Paper.copy(alpha = highlight), RoundedCornerShape(Sizes.MenuItemRadius))
                     .taps(onClick = { onRowClick(index) })
                     .padding(horizontal = Sizes.MenuItemPadding),
                 horizontalArrangement = Arrangement.spacedBy(Sizes.MenuItemGlyphGap),

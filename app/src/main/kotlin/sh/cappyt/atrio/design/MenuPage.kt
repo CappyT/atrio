@@ -69,13 +69,14 @@ fun MenuPage(
 
 @Composable
 private fun MenuItem(entry: MenuEntry, selected: Boolean, onClick: () -> Unit) {
-    val color = if (selected) Palette.Ink else Palette.Paper.copy(alpha = Sizes.MenuItemAlpha)
+    val highlight = progress(selected)
+    val color = blend(Palette.Paper.copy(alpha = Sizes.MenuItemAlpha), Palette.Ink, highlight)
     val shape = RoundedCornerShape(Sizes.MenuItemRadius)
     Row(
         Modifier
             .fillMaxWidth()
             .height(Sizes.MenuItemHeight)
-            .then(if (selected) Modifier.background(Palette.Paper, shape) else Modifier)
+            .background(Palette.Paper.copy(alpha = highlight), shape)
             .taps(onClick)
             .padding(horizontal = Sizes.MenuItemPadding),
         horizontalArrangement = Arrangement.spacedBy(Sizes.MenuItemGlyphGap),

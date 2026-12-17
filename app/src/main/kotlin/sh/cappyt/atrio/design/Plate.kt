@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.util.lerp
 
 /**
  * An app plate. [icon] is one-colour: the plate draws it in its own colour.
@@ -25,24 +27,19 @@ fun Plate(
     onLongClick: (() -> Unit)? = null,
 ) {
     val colors = LocalComponentColors.current
-    val large = focused && grows
-    val size = if (large) Sizes.PlateFocused else Sizes.Plate
-    val radius = if (large) Sizes.PlateFocusedRadius else Sizes.PlateRadius
-    val ring = if (focused) {
-        Modifier.focusRing(colors.accent, radius, Sizes.PlateRingWidth, Sizes.PlateRingGap)
-    } else {
-        Modifier
-    }
+    val focus = progress(focused)
+    val grow = if (grows) focus else 0f
+    val radius = lerp(Sizes.PlateRadius, Sizes.PlateFocusedRadius, grow)
     Box(
         modifier
-            .size(size)
+            .size(lerp(Sizes.Plate, Sizes.PlateFocused, grow))
             .hardShadow(Sizes.PlateShadowDown, Sizes.PlateShadowAlpha, radius)
-            .then(ring)
-            .background(if (focused) Palette.Paper else colors.plate, RoundedCornerShape(radius))
+            .focusRing(colors.accent, radius, Sizes.PlateRingWidth, Sizes.PlateRingGap, focus)
+            .background(blend(colors.plate, Palette.Paper, focus), RoundedCornerShape(radius))
             .taps(onClick, onLongClick),
         contentAlignment = Alignment.Center,
     ) {
-        Glyph(icon, if (focused) Palette.Ink else Palette.Paper, if (large) Sizes.PlateFocusedGlyph else Sizes.PlateGlyph)
+        Glyph(icon, blend(Palette.Paper, Palette.Ink, focus), lerp(Sizes.PlateGlyph, Sizes.PlateFocusedGlyph, grow))
     }
 }
 
@@ -62,6 +59,6 @@ fun LabelledPlate(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Plate(icon, focused, onClick, onLongClick = onLongClick)
-        Label(label, Type.CellLabel, color = Palette.Paper.copy(alpha = if (focused) 1f else Sizes.CellLabelAlpha))
+        Label(label, Type.CellLabel, color = Palette.Paper.copy(alpha = lerp(Sizes.CellLabelAlpha, 1f, progress(focused))))
     }
 }

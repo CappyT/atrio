@@ -1,5 +1,8 @@
 package sh.cappyt.atrio.design
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -86,6 +89,8 @@ object Sizes {
     val OptionRowRadius = 14.dp
     val OptionRowPaddingStart = 14.dp
     val OptionRowPaddingEnd = 10.dp
+    val OptionRowIcon = 24.dp
+    val OptionRowIconGap = 10.dp
     const val OptionRowAlpha = 0.85f
     val ValueHeight = 36.dp
     val ValuePadding = 10.dp
@@ -110,6 +115,16 @@ object Sizes {
     val MessageRadius = 14.dp
     val MessagePadding = 16.dp
     const val MessageAlpha = 0.92f
+}
+
+/** Motion of `docs/design/README.md`, section "Motion". */
+object Motion {
+    const val FocusMillis = 120
+    const val PageMillis = 150
+    val EaseOut = CubicBezierEasing(0f, 0f, 0.2f, 1f)
+
+    /** The change of a component: focus, switch, scroll to the focus. */
+    fun <T> focus(): TweenSpec<T> = tween(FocusMillis, easing = EaseOut)
 }
 
 // The font file alone renders at weight 800 and optical size 96: each style sets both axes.

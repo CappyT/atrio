@@ -9,14 +9,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,15 +44,18 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlin.math.hypot
+import kotlinx.coroutines.delay
 import sh.cappyt.atrio.R
 
 /**
- * Shows each shared component in each state. String extras: `atrio.gallery` is `components`, `page` or `type`,
- * `atrio.back` is a colour such as `#5A4A8E` that replaces Ink behind the components. Any key changes the screen.
+ * Shows each shared component in each state. String extras: `atrio.gallery` is `components`, `page`, `type` or
+ * `motion`, `atrio.back` is a colour such as `#5A4A8E` that replaces Ink behind the components. Any key changes the
+ * screen. On the motion screen the focus moves once per second, and the D-pad moves it too.
  */
 class GalleryActivity : ComponentActivity() {
     private var screen by mutableIntStateOf(0)
     private var back by mutableStateOf(Palette.Ink)
+    private var focus by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,10 +67,13 @@ class GalleryActivity : ComponentActivity() {
         read(intent)
         setContent {
             Box(Modifier.fillMaxSize().background(back)) {
-                when (screen) {
-                    0 -> ComponentsSample()
-                    1 -> MenuPageSample()
-                    else -> TypeSample()
+                PageFade(screen) { shown ->
+                    when (shown) {
+                        0 -> ComponentsSample()
+                        1 -> MenuPageSample()
+                        2 -> TypeSample()
+                        else -> MotionSample(focus) { focus = it }
+                    }
                 }
             }
         }
@@ -71,7 +86,16 @@ class GalleryActivity : ComponentActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) return super.onKeyDown(keyCode, event)
-        screen = (screen + 1) % SCREENS.size
+        val step = when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_UP -> -1
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN -> 1
+            else -> 0
+        }
+        if (step != 0 && SCREENS[screen] == "motion") {
+            focus = (focus + step).coerceIn(0, MOTION_ITEMS - 1)
+        } else {
+            screen = (screen + 1) % SCREENS.size
+        }
         return true
     }
 
@@ -81,7 +105,12 @@ class GalleryActivity : ComponentActivity() {
     }
 }
 
-private val SCREENS = listOf("components", "page", "type")
+private val SCREENS = listOf("components", "page", "type", "motion")
+
+private const val MOTION_PLATES = 8
+private const val MOTION_ROWS = 3
+private const val MOTION_CELLS = 9
+private const val MOTION_ITEMS = MOTION_PLATES + MOTION_ROWS + MOTION_CELLS
 
 @Composable
 private fun painter(glyph: ImageVector): Painter = rememberVectorPainter(glyph)
@@ -104,12 +133,14 @@ private fun ComponentsSample() {
             verticalAlignment = Alignment.Bottom,
         ) {
             dockIcons.forEachIndexed { index, icon ->
-                val margin = if (index == dock) {
-                    Modifier.padding(start = Sizes.DockFocusMargin, end = Sizes.DockFocusMargin, bottom = Sizes.DockFocusMargin)
-                } else {
-                    Modifier
-                }
-                Plate(icon, index == dock, onClick = { dock = index }, modifier = margin, grows = true, onLongClick = { message = "long $index" })
+                Plate(
+                    icon,
+                    index == dock,
+                    onClick = { dock = index },
+                    modifier = Modifier.dockFocusMargin(index == dock),
+                    grows = true,
+                    onLongClick = { message = "long $index" },
+                )
             }
         }
 
@@ -220,6 +251,95 @@ private fun TypeSample() {
             Label(stringResource(R.string.design_gallery_library), Type.PageTitle)
             Spacer(Modifier.height(Sizes.TitleToCounts))
             Label(stringResource(R.string.design_gallery_counts), Type.Secondary, color = Palette.Paper.copy(alpha = Sizes.SecondaryAlpha))
+        }
+    }
+}
+
+// One focus goes through a dock that scrolls, three rows and a grid that scrolls, and back.
+@Composable
+private fun MotionSample(focus: Int, onFocus: (Int) -> Unit) {
+    val firstRow = MOTION_PLATES
+    val firstCell = MOTION_PLATES + MOTION_ROWS
+    var step by remember { mutableIntStateOf(1) }
+    var hidden by remember { mutableStateOf(false) }
+    var sounds by remember { mutableStateOf(true) }
+    LaunchedEffect(focus) {
+        if (focus == firstRow) hidden = !hidden
+        if (focus == firstRow + 2) sounds = !sounds
+        delay(1000)
+        if (focus + step !in 0 until MOTION_ITEMS) step = -step
+        onFocus(focus + step)
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        ReadingsRow(
+            listOf(
+                Reading(painter(Glyphs.Temp), stringResource(R.string.design_gallery_reading_temp)),
+                Reading(painter(Glyphs.Battery), stringResource(R.string.design_gallery_reading_battery)),
+                Reading(painter(Glyphs.BatteryCharging), stringResource(R.string.design_gallery_reading_battery)),
+            ),
+            Modifier.align(Alignment.TopEnd).padding(top = Sizes.ReadingsTop, end = Sizes.ScreenSide),
+        )
+
+        val dock = rememberLazyListState()
+        if (focus < firstRow) KeepInView(dock, focus)
+        val dockIcons = listOf(
+            Glyphs.Frontend, Glyphs.Stream, Glyphs.Stick, Glyphs.Disc, Glyphs.Handheld, Glyphs.Grid, Glyphs.Chip, Glyphs.Swirl,
+        ).map { painter(it) }
+        // The padding keeps the ring and the shadow inside the clip of the row.
+        LazyRow(
+            Modifier.offset(0.dp, 52.dp).size(496.dp, 140.dp),
+            state = dock,
+            contentPadding = PaddingValues(start = Sizes.ScreenSide, top = 12.dp, end = 12.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(Sizes.DockGap),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            itemsIndexed(dockIcons) { index, icon ->
+                Plate(icon, index == focus, { onFocus(index) }, Modifier.dockFocusMargin(index == focus), grows = true)
+            }
+        }
+
+        Column(Modifier.offset(Sizes.ScreenSide, 220.dp).width(264.dp), verticalArrangement = Arrangement.spacedBy(Sizes.ContentGap)) {
+            OptionRow(
+                stringResource(R.string.design_gallery_app_two),
+                focus == firstRow,
+                { if (focus == firstRow) hidden = !hidden else onFocus(firstRow) },
+                icon = painter(Glyphs.Fold),
+            ) { Switch(hidden) }
+            OptionRow(
+                stringResource(R.string.design_gallery_option_source),
+                focus == firstRow + 1,
+                { onFocus(firstRow + 1) },
+                value = stringResource(R.string.design_gallery_value_cpu),
+            )
+            OptionRow(
+                stringResource(R.string.design_gallery_option_sounds),
+                focus == firstRow + 2,
+                { if (focus == firstRow + 2) sounds = !sounds else onFocus(firstRow + 2) },
+            ) { Switch(sounds) }
+        }
+
+        val grid = rememberLazyGridState()
+        if (focus >= firstCell) KeepInView(grid, focus - firstCell)
+        val cellIcons = listOf(
+            Glyphs.Dual, Glyphs.Fold, Glyphs.Gear, Glyphs.Folder, Glyphs.Shield, Glyphs.Image, Glyphs.Sync, Glyphs.Box, Glyphs.Pad,
+        ).map { painter(it) }
+        val names = listOf(
+            stringResource(R.string.design_gallery_app_one),
+            stringResource(R.string.design_gallery_app_two),
+            stringResource(R.string.design_gallery_app_frontend),
+            stringResource(R.string.design_gallery_app_panel),
+        )
+        LazyVerticalGrid(
+            GridCells.Fixed(3),
+            Modifier.offset(532.dp, 200.dp).size(264.dp, 242.dp),
+            state = grid,
+            contentPadding = PaddingValues(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(Sizes.GridRowGap),
+        ) {
+            items(MOTION_CELLS) { index ->
+                LabelledPlate(cellIcons[index], names[index % names.size], focus == firstCell + index, { onFocus(firstCell + index) })
+            }
         }
     }
 }

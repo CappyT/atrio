@@ -32,17 +32,20 @@ import kotlin.math.roundToInt
 /**
  * The Accent ring of an element in focus. It draws outside the bounds and takes no space.
  * The defaults are the ring of a row; a plate uses [Sizes.PlateRingWidth] and [Sizes.PlateRingGap].
+ * [progress] is the place of the ring between no ring at 0 and the whole ring at 1: it fades in as it leaves the edge.
  */
 fun Modifier.focusRing(
     color: Color,
     radius: Dp,
     width: Dp = Sizes.RowRingWidth,
     gap: Dp = Sizes.RowRingGap,
+    progress: Float = 1f,
 ): Modifier = drawBehind {
+    if (progress <= 0f) return@drawBehind
     val stroke = width.toPx()
-    val out = gap.toPx() + stroke / 2
+    val out = gap.toPx() * progress + stroke / 2
     drawRoundRect(
-        color = color,
+        color = color.copy(alpha = color.alpha * progress),
         topLeft = Offset(-out, -out),
         size = Size(size.width + 2 * out, size.height + 2 * out),
         cornerRadius = CornerRadius(radius.toPx() + out),
