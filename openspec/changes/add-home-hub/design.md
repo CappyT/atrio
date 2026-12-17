@@ -67,7 +67,7 @@ Rejected: several Gradle modules. They add build files and build time, and one a
 
 ### Dependencies
 
-Group 1 adds every dependency. No later task adds one.
+Group 1 adds every dependency. No later task adds one. Each library has the newest stable version that accepts `compileSdk` 36: newer Compose, core and lifecycle versions need platform 37.1, which is not installed.
 
 - Build: Android Gradle Plugin, Kotlin with the Compose compiler plugin, JDK 21. `minSdk` 33, `targetSdk` 33 (the SDK of the device), `compileSdk` 36 with build tools 36.0.0. The debug build has no application id suffix.
 - App: the Compose BOM with `ui`, `ui-graphics`, `foundation` and `ui-tooling-preview`; `androidx.activity:activity-compose`; `androidx.core:core-ktx`; `androidx.lifecycle:lifecycle-runtime-compose`; `kotlinx-coroutines-android`.
@@ -311,6 +311,7 @@ Settings page, in the layout of `docs/design/screens/4-device-page.png`: a side 
 - `gradle.properties` turns the Gradle daemon off, limits the workers to 4 and the heap to 3 GB, and runs the Kotlin compiler in the Gradle process.
 - The script `gw` is the only way to run Gradle. It sets `TMPDIR` and `java.io.tmpdir` to `.scratch/tmp`, and the Gradle user home to `.scratch/gradle-home`. `/tmp` is RAM on the workstation, and the sandbox of the agents cannot write `~/.gradle`.
 - `gw` sets `JAVA_HOME` to `/usr/lib/jvm/java-21-temurin-jdk` and `ANDROID_HOME` to `~/Android/Sdk` when they are not set. The `java` on the path is version 27.
+- `gw` sets the Android user home to `.scratch/android-home`, because the agents cannot write `~/.android`. Both build types name `~/.android/debug.keystore` as their key.
 - When the environment has a proxy (`HTTPS_PROXY`), `gw` passes its host, port and credentials to Gradle as system properties. Gradle does not read the proxy variables.
 - The Android SDK is read-only for the agents. The build uses only installed components: platform 36 and build tools 36.0.0.
 - There are two build types. `debug` is for tests and checks. `release` is not debuggable, is minified, and is signed with the debug key of the workstation. The owner uses the `release` build, because Compose is slow in a debuggable build.
