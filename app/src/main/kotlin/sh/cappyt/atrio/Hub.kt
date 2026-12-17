@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -83,11 +84,22 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
         }
 
     val store = HubStore.open(appContext)
-    val apps = Apps(appContext, store)
-    val root = ProcessWide.root
-    val setup = homeSetup(appContext, store, root)
+
+    private var iconPack by mutableStateOf(store.state.value.iconPack)
+    private var iconEpoch by mutableIntStateOf(0)
+
     val ownerImages = OwnerImages(appContext.resources, appContext.filesDir, ::iconsChanged)
     val icons = IconResolver(DeviceIconSources(appContext, ownerImages))
+
+    // After the icons: the first app list can report a rename, which moves an owner image.
+    val apps = Apps(
+        appContext,
+        store,
+        onRenamed = { from, to -> ownerImages.move(from, to) },
+        onRemoved = { components -> components.forEach { ownerImages.remove(it) } },
+    )
+    val root = ProcessWide.root
+    val setup = homeSetup(appContext, store, root)
 
     private val deviceReadings = DeviceReadings(appContext, vendor, scope)
 
@@ -116,9 +128,6 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     private val feedback = Feedback(appContext, store.sounds, store.haptics)
     private val router = ActionRouter(pages, ::report, DebugOptions::logAction)
 
-    private var iconPack by mutableStateOf(store.state.value.iconPack)
-    private var iconEpoch by mutableIntStateOf(0)
-
     init {
         scope.launch {
             combine(resumed, snapshotFlow { pages.top }, ::readingsActive)
@@ -126,6 +135,8 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
                 .collect { if (it) deviceReadings.start() else deviceReadings.stop() }
         }
         scope.launch { store.iconPack.collect { iconPack = it } }
+        // An app update can bring a new icon, and a removed icon pack must leave the screen.
+        scope.launch { apps.revision.drop(1).collect { iconsChanged() } }
     }
 
     internal fun resume() {
@@ -170,7 +181,8 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
 
     /**
      * The painter of the icon of [component], or null while the first one loads. A new icon loads off the main thread
-     * and the last painter stays until it is ready. It loads again when the icon pack or an owner image changes.
+     * and the last painter stays until it is ready. It loads again when the icon pack, an owner image or the app list
+     * changes.
      */
     @Composable
     fun appIcon(component: String): Painter? {

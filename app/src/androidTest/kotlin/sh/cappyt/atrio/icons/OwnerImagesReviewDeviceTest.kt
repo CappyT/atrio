@@ -17,7 +17,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import sh.cappyt.atrio.apps.AppEntry
 import sh.cappyt.atrio.apps.cleanStore
@@ -128,17 +127,20 @@ class OwnerImagesReviewDeviceTest {
         assertEquals(1, changes)
     }
 
-    // The store moves a pinned app to its renamed launch activity. The owner image file is named after the old
-    // component, and the Hub moves it with `OwnerImages.move` from the rename that `Apps` reports.
-    @Ignore("needs the hub wiring")
+    // The store moves a pinned app to its renamed launch activity. The Hub gives each rename that `Apps` reports
+    // to `OwnerImages.move`, so the image follows.
     @Test
     fun ownerImageFollowsARenamedLaunchActivity() {
         val old = "com.review/com.review.Old"
         val new = "com.review/com.review.New"
         assertTrue(images.set(old) { ByteArrayInputStream(glyph(64, 64)) })
-        val state = cleanStore(HubState(pinned = listOf(old)), listOf(AppEntry(new, "Review")))
-        assertEquals(listOf(new), state.pinned)
+        val before = HubState(pinned = listOf(old))
+        val renames = before.launchRenames(setOf(new))
+        assertEquals(mapOf(old to new), renames)
+        renames.forEach { (from, to) -> images.move(from, to) }
+        assertEquals(listOf(new), cleanStore(before, listOf(AppEntry(new, "Review"))).pinned)
         assertNotNull(images.mask(new))
+        assertNull(images.mask(old))
     }
 
     @Test
