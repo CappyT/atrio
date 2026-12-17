@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_gallery_open">Apri</string>
+    <string name="design_gallery_options">Opzioni</string>
+    <string name="design_gallery_device">Device</string>
+    <string name="design_gallery_library">Libreria</string>
+    <string name="design_gallery_edit">Modifica</string>
+    <string name="design_gallery_reset_curve">Ripristina curva</string>
+    <string name="design_gallery_back">Indietro</string>
+    <string name="design_gallery_menu_performance">Prestazioni</string>
+    <string name="design_gallery_menu_fan">Ventola</string>
+    <string name="design_gallery_menu_lights">Luci</string>
+    <string name="design_gallery_menu_battery">Batteria</string>
+    <string name="design_gallery_menu_controller">Controller</string>
+    <string name="design_gallery_menu_screen">Schermo</string>
+    <string name="design_gallery_menu_profiles">Profili app</string>
+    <string name="design_gallery_menu_commands">Comandi</string>
+    <string name="design_gallery_fan_info">3900 giri, CPU a 41°</string>
+    <string name="design_gallery_option_charge">In carica passa a Smart</string>
+    <string name="design_gallery_option_source">Temperatura da</string>
+    <string name="design_gallery_option_sounds">Suoni</string>
+    <string name="design_gallery_option_haptics">Vibrazione</string>
+    <string name="design_gallery_panel_subtitle">Profilo: Massima, ventola Sport</string>
+    <string name="design_gallery_panel_resume">Riprendi</string>
+    <string name="design_gallery_panel_touch">Schema touch</string>
+    <string name="design_gallery_panel_profile">Modifica profilo</string>
+    <string name="design_gallery_panel_close">Chiudi app</string>
+    <string name="design_gallery_message">Questa app non è più installata</string>
+    <string name="design_gallery_date">giovedì 17 dicembre</string>
+    <string name="design_gallery_opened">Aperto ieri</string>
+    <string name="design_gallery_counts">10 app, 6 nascoste</string>
+</resources>

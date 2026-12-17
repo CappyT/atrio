@@ -1,0 +1,75 @@
+package sh.cappyt.atrio.design
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/** The line glyphs of `docs/design/mock.html`, on a grid of 24 units. A component draws a glyph in its own colour. */
+object Glyphs {
+    val Frontend by lazy { glyph(rect(7, 5, 10, 14, 2f), "M4 8v8M20 8v8") }
+    val Stream by lazy { glyph(rect(3, 5, 18, 12, 2f), "M10 9v4l4-2zM8 21h8") }
+    val Stick by lazy { glyph(circle(12f, 6f, 3f), "M12 9v7M5 20h14M7 20v-2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2") }
+    val Disc by lazy { glyph(circle(12f, 12f, 9f), circle(12f, 12f, 2.5f), "M12 3a9 9 0 0 1 6 2.3") }
+    val Handheld by lazy { glyph(rect(2, 7, 20, 10, 5f), "M7 10.5v3M5.5 12h3", circle(16.5f, 12f, 1.2f)) }
+    val Grid by lazy { glyph(rect(3, 3, 7, 7, 2f), rect(14, 3, 7, 7, 2f), rect(3, 14, 7, 7, 2f), rect(14, 14, 7, 7, 2f)) }
+    val Dual by lazy { glyph(rect(5, 3, 14, 8, 1.5f), rect(5, 13, 14, 8, 1.5f)) }
+    val Fold by lazy { glyph(rect(4, 3, 16, 8, 1.5f), rect(7, 13, 10, 8, 1.5f)) }
+    val Chip by lazy { glyph(rect(6, 6, 12, 12, 2f), "M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3") }
+    val Swirl by lazy { glyph("M12 12a3 3 0 1 1 3-3 6 6 0 1 1-6 6 9 9 0 1 1 9 3") }
+    val Box by lazy { glyph("M12 3v10M8 9l4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4") }
+    val Gear by lazy { glyph(circle(12f, 12f, 3f), "M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2") }
+    val Folder by lazy { glyph("M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z") }
+    val Shield by lazy { glyph("M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z") }
+    val Image by lazy { glyph(rect(3, 4, 18, 16, 2f), "M3 16l5-5 4 4 3-3 6 6", circle(15.5f, 8.5f, 1.3f)) }
+    val Sync by lazy { glyph("M20 12a8 8 0 0 1-14 5M4 12a8 8 0 0 1 14-5M18 3v4h-4M6 21v-4h4") }
+    val Temp by lazy { glyph("M12 3v10.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M12 9h3M12 6h3") }
+    val Fan by lazy {
+        glyph(
+            circle(12f, 12f, 2f),
+            "M12 10c0-4 1-6 4-6 1 3-1 5-4 6M14 12c4 0 6 1 6 4-3 1-5-1-6-4M12 14c0 4-1 6-4 6-1-3 1-5 4-6M10 12c-4 0-6-1-6-4 3-1 5 1 6 4",
+        )
+    }
+    val Bolt by lazy { glyph("M13 3 5 14h6l-1 7 8-11h-6z") }
+    val Battery by lazy { glyph(rect(3, 8, 16, 9, 2f), "M21.5 11v3M6 11v3M9 11v3M12 11v3") }
+    val Led by lazy { glyph(circle(12f, 12f, 4f), "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4") }
+    val Hz by lazy { glyph(rect(3, 5, 18, 12, 2f), "M7 13l3-4 3 4 3-4M9 21h6") }
+    val Terminal by lazy { glyph(rect(3, 4, 18, 16, 2f), "M7 9l3 3-3 3M12 15h5") }
+    val Pad by lazy {
+        glyph(
+            "M7 8h10a5 5 0 0 1 5 5v1a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-1a5 5 0 0 1 5-5z",
+            "M7 11v2M6 12h2",
+            circle(16.5f, 12f, .9f),
+        )
+    }
+    val Screen by lazy { glyph(rect(3, 5, 18, 12, 2f), "M9 21h6") }
+    val Profile by lazy { glyph(rect(4, 4, 16, 16, 3f), "M8 9h8M8 13h8M8 17h4") }
+    val Play by lazy { glyph("M8 5v14l11-7z") }
+    val Touch by lazy {
+        glyph("M9 11V5a2 2 0 0 1 4 0v6l4 1a2 2 0 0 1 1.5 2.4L17.5 19a3 3 0 0 1-3 2H11a4 4 0 0 1-3.2-1.6L5 15.5a1.6 1.6 0 0 1 2.4-2z")
+    }
+    val Close by lazy { glyph("M6 6l12 12M18 6 6 18") }
+    val Left by lazy { glyph("M15 5l-7 7 7 7") }
+    val Right by lazy { glyph("M9 5l7 7-7 7") }
+}
+
+private fun glyph(vararg paths: String): ImageVector =
+    ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+        for (path in paths) {
+            addPath(
+                addPathNodes(path),
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+    }.build()
+
+private fun rect(x: Int, y: Int, w: Int, h: Int, r: Float) =
+    "M${x + r} ${y}h${w - 2 * r}a$r $r 0 0 1 $r ${r}v${h - 2 * r}a$r $r 0 0 1 -$r ${r}h${2 * r - w}a$r $r 0 0 1 -$r -${r}v${2 * r - h}a$r $r 0 0 1 $r -${r}z"
+
+private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0z"

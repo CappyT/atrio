@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_gallery_app_frontend" translatable="false">ES-DE</string>
+    <string name="design_gallery_app_one" translatable="false">melonDS</string>
+    <string name="design_gallery_app_two" translatable="false">Azahar</string>
+    <string name="design_gallery_app_panel" translatable="false">Dolphin</string>
+    <string name="design_gallery_reading_temp" translatable="false">41°</string>
+    <string name="design_gallery_reading_fan" translatable="false">Smart</string>
+    <string name="design_gallery_reading_mode" translatable="false">Performance</string>
+    <string name="design_gallery_reading_battery" translatable="false">72%</string>
+    <string name="design_gallery_value_cpu" translatable="false">CPU</string>
+    <string name="design_gallery_key_a" translatable="false">A</string>
+    <string name="design_gallery_key_b" translatable="false">B</string>
+    <string name="design_gallery_key_x" translatable="false">X</string>
+    <string name="design_gallery_key_y" translatable="false">Y</string>
+    <string name="design_gallery_key_r1" translatable="false">R1</string>
+    <string name="design_gallery_open">Open</string>
+    <string name="design_gallery_options">Options</string>
+    <string name="design_gallery_device">Device</string>
+    <string name="design_gallery_library">Library</string>
+    <string name="design_gallery_edit">Edit</string>
+    <string name="design_gallery_reset_curve">Reset curve</string>
+    <string name="design_gallery_back">Back</string>
+    <string name="design_gallery_menu_performance">Performance</string>
+    <string name="design_gallery_menu_fan">Fan</string>
+    <string name="design_gallery_menu_lights">Lights</string>
+    <string name="design_gallery_menu_battery">Battery</string>
+    <string name="design_gallery_menu_controller">Controller</string>
+    <string name="design_gallery_menu_screen">Screen</string>
+    <string name="design_gallery_menu_profiles">App profiles</string>
+    <string name="design_gallery_menu_commands">Commands</string>
+    <string name="design_gallery_fan_info">3900 rpm, CPU at 41°</string>
+    <string name="design_gallery_option_charge">Smart while charging</string>
+    <string name="design_gallery_option_source">Temperature from</string>
+    <string name="design_gallery_option_sounds">Sounds</string>
+    <string name="design_gallery_option_haptics">Haptics</string>
+    <string name="design_gallery_panel_subtitle">Profile: Maximum, Sport fan</string>
+    <string name="design_gallery_panel_resume">Resume</string>
+    <string name="design_gallery_panel_touch">Touch scheme</string>
+    <string name="design_gallery_panel_profile">Edit profile</string>
+    <string name="design_gallery_panel_close">Close app</string>
+    <string name="design_gallery_message">This app is not installed any more</string>
+    <string name="design_gallery_clock" translatable="false">21:47</string>
+    <string name="design_gallery_date">Thursday 17 December</string>
+    <string name="design_gallery_opened">Opened yesterday</string>
+    <string name="design_gallery_counts">10 apps, 6 hidden</string>
+</resources>

@@ -49,6 +49,109 @@ Design in dp, never in pixels. The screen is 832 x 468 dp (density 369 dpi). A f
 | Screen margins | 36 dp left and right, 24 dp top, 20 dp bottom |
 | Device Panel | 348 dp wide, 12 dp from the screen edges, radius 22 dp |
 
+## Layout
+
+Sizes that the style sheet of the mock gives. Positions are from the screen edges.
+
+### Home
+
+| Element | Size |
+|---|---|
+| Clock | 36 dp from the left, 24 dp from the top, line height 0.86 |
+| Date | 11 dp under the clock, opacity 0.9 |
+| Readings row | 36 dp from the right, 30 dp from the top |
+| Reading | Glyph 20 dp, 6 dp to its text, 22 dp between readings |
+| Name of the app in focus | 36 dp from the left, its bottom 198 dp from the bottom, line height 1 |
+| Line under the name | 6 dp under the name, 16 sp, opacity 0.85 |
+| Dock | 36 dp from the left, its bottom 62 dp from the bottom, 14 dp between plates, plates aligned at the bottom |
+| Focused plate in the dock | 8 dp more space at the left, the right and the bottom |
+| Glyph on a plate | 34 dp on a 72 dp plate, 50 dp on a 108 dp plate |
+| Glyph stroke | 1.9 units on a grid of 24 units, round caps and joins |
+
+### Legend
+
+| Element | Size |
+|---|---|
+| Legend | 36 dp from the right, 20 dp from the bottom, 24 dp high |
+| Entry | 20 dp between entries, 7 dp from the button glyph to the label |
+| Button glyph | 24 dp high, at least 24 dp wide, 5 dp padding at each side, radius 12 dp, Paper with Ink text, 13 sp, weight 800 |
+
+### Library
+
+| Element | Size |
+|---|---|
+| Page title | 36 dp from the left, 24 dp from the top, line height 1 |
+| Counts | 8 dp under the title, 16 sp, opacity 0.85 |
+| Grid | 36 dp from the left and the right, 122 dp from the top, 6 equal columns, 22 dp between rows |
+| Cell | Plate of 72 dp centred in the column, 8 dp to the label, label line of 18 dp |
+| Label | Opacity 0.88, and 1 for the cell in focus |
+| Focused cell | The plate stays at 72 dp, inverts and gets the ring |
+
+### Page with a side menu
+
+| Element | Size |
+|---|---|
+| Menu | 36 dp from the left, 24 dp from the top, 196 dp wide |
+| Menu title | Line of 34 dp, 12 dp to the first item |
+| Menu item | 44 dp high, 12 dp padding at each side, radius 12 dp, glyph 20 dp, 10 dp to the label |
+| Menu item state | Opacity 0.8. The selected item is Paper with Ink text, opacity 1 |
+| Content | 256 dp from the left, 36 dp from the right, 28 dp from the top, 12 dp between blocks |
+| Content head | 34 dp high, title and reading on one baseline, reading at opacity 0.88 |
+| Segmented control | 48 dp high, radius 14 dp, 4 dp padding, 2 dp between options, option radius 11 dp, Ink raised |
+| Segmented option | 16 sp, weight 650, opacity 0.82. The selected option is Paper with Ink text |
+| Card | Ink at 0.85, radius 18 dp, padding 12 dp top, 16 dp sides, 8 dp bottom, label of 14 sp at opacity 0.82 |
+| Option rows | Two equal columns, 12 dp between them |
+| Option row | 52 dp high, Ink at 0.85, radius 14 dp, padding 14 dp left and 10 dp right |
+| Switch | 46 x 28 dp, Accent track, Ink knob of 20 dp, 4 dp from the track edge |
+| Small segmented control | 36 dp high, radius 10 dp, 3 dp padding, option radius 8 dp, 12 dp padding at each side, 15 sp, weight 650 |
+
+### Device Panel
+
+| Element | Size |
+|---|---|
+| Panel | Ink at 0.96, padding 14 dp top and bottom, 18 dp sides, 9 dp between rows |
+| Header | 30 dp high, title and readings on one baseline, readings of 14 sp at opacity 0.82 |
+| Value row and slider row | Ink raised, radius 14 dp |
+| Value row | Padding 14 dp left and 8 dp right |
+| Value | 36 dp high, radius 10 dp, 10 dp padding at each side, weight 700, arrows of 16 dp at opacity 0.7, 8 dp gaps |
+| Slider row | Padding 9 dp top, 14 dp sides, track 11 dp under the label line |
+| Slider | Track 8 dp high in Ink, fill in Accent, Paper thumb of 22 dp |
+| Tiles | 5 equal columns, 8 dp between them, radius 14 dp, glyph 22 dp, 4 dp to the label, label of 14 sp, weight 650, line of 16 dp |
+| Active tile | Accent with Ink content |
+| Footer | At the bottom of the panel, 14 sp, opacity 0.9 |
+
+### Overlay
+
+| Element | Size |
+|---|---|
+| Readings bar | 14 dp from the left and the top, 40 dp high, Ink at 0.92, radius 14 dp, 16 dp padding at each side |
+| Reading in the bar | 16 sp, weight 650, glyph 18 dp, 5 dp to its text, 18 dp between readings |
+| List panel | 14 dp from the left and the bottom, 264 dp wide, Ink at 0.96, radius 20 dp, padding 16 dp |
+| List panel title | 24 sp, weight 750, line height 1 |
+| List panel subtitle | 14 sp, weight 500, opacity 0.85, 6 dp under the title, 10 dp to the first row |
+| List panel row | 44 dp high, 12 dp padding at each side, radius 12 dp, glyph 20 dp, 10 dp to the label. The row in focus is Paper with Ink content |
+| Veil over a game | `#0A0A14` at 0.65 |
+
+### Shadows
+
+The shadow colour is `#0C0B20`.
+
+| Element | Offset | Opacity |
+|---|---|---|
+| App plate | 5 dp down | 0.70 |
+| Device Panel | 4 dp left, 6 dp down | 0.45 |
+| List panel | 4 dp right, 6 dp down | 0.45 |
+| Slider thumb | 3 dp down | 0.60 |
+
+### Focus ring
+
+| Element | Width | Gap | Radius of the outer edge |
+|---|---|---|---|
+| App plate | 3.5 dp | 4 dp | Plate radius plus 7.5 dp |
+| Row | 3 dp | 2 dp | Row radius plus 5 dp |
+
+The ring takes no space in the layout.
+
 ## Colour
 
 | Token | Value | Use |
@@ -64,6 +167,22 @@ Plate and Accent follow the Backdrop. Ink and Paper are fixed.
 ## Type
 
 Bricolage Grotesque, variable, SIL Open Font License ([fonts/](fonts/)). Weights: 500 for secondary text, 600 for labels, 650 to 750 for values and titles, 700 for the clock. Titles and the clock use negative tracking (-0.02 to -0.035 em).
+
+The font has an optical size axis from 12 to 96. Each text sets it to its own size in sp. The file alone gives weight 800 and optical size 96.
+
+| Text | Size | Weight | Tracking |
+|---|---|---|---|
+| Clock | 68 sp | 700 | -0.035 em |
+| Page title | 40 sp | 750 | -0.025 em |
+| Name of the app in focus | 32 sp | 750 | -0.02 em |
+| Menu title, content title | 28 sp | 750 | -0.02 em |
+| List panel title | 24 sp | 750 | -0.02 em |
+| Panel title | 22 sp | 750 | -0.02 em |
+| Date | 18 sp | 500 | 0 |
+| Line under a title | 16 sp | 500 | 0 |
+| Readings, row labels, menu items | 16 sp | 600 | 0 |
+| Row value | 16 sp | 700 | 0 |
+| Legend, grid labels | 14 sp | 600 | 0 |
 
 ## Focus
 
