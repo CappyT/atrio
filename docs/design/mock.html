@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Bricolage Local';src:url('fonts/BricolageGrotesque.ttf');font-weight:200 800}
+.wrap{display:grid;gap:30px;font-family:var(--font-sans)}
+.fr h3{margin:0 0 3px;font-size:15px;font-weight:650;color:var(--foreground)}
+.fr p{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--foreground);opacity:.72;max-width:74ch}
+/* One screen is 832 x 468 dp, the real size of the RP6 panel. Inside .c, 1px = 1dp. */
+.s{position:relative;width:100%;aspect-ratio:832/468;border-radius:var(--radius);overflow:hidden;isolation:isolate}
+.c{position:absolute;left:0;top:0;width:832px;height:468px;transform-origin:0 0;overflow:hidden;
+  font-family:'Bricolage Grotesque','Bricolage Local',system-ui,sans-serif;color:#fff6e9;--ink:#14132b;--ink2:#2c2a55;--paper:#fff6e9;--acc:#f7c98b}
+.c .bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.c .veil{position:absolute;inset:0;background:linear-gradient(#14132bcc,#14132b00 30%,#14132b00 40%,#14132bd9 76%,#14132bf2)}
+.c .veil.deep{background:#14132bd6}
+.c .veil.game{background:#0a0a14a6}
+.c>div{position:absolute}
+svg.g{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.key{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:12px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:800;font-style:normal;margin-right:7px;vertical-align:middle}
+
+.clock{left:36px;top:24px}
+.clock b{display:block;font-size:68px;line-height:.86;font-weight:700;letter-spacing:-.035em}
+.clock span{display:block;margin-top:11px;font-size:18px;font-weight:500;opacity:.9}
+.vitals{right:36px;top:30px;display:flex;gap:22px;font-size:16px;font-weight:600}
+.vitals span{display:flex;align-items:center;gap:6px}
+.vitals svg{width:20px;height:20px}
+.focus{left:36px;bottom:198px}
+.focus b{display:block;font-size:32px;line-height:1;font-weight:750;letter-spacing:-.02em}
+.focus span{display:block;margin-top:6px;font-size:16px;font-weight:500;opacity:.85}
+.dock{left:36px;bottom:62px;display:flex;align-items:flex-end;gap:14px}
+.plate{width:72px;height:72px;border-radius:16px;display:grid;place-items:center;background:#5a4a8e;color:var(--paper);box-shadow:0 5px 0 #0c0b20b3}
+.plate svg{width:34px;height:34px}
+.plate.on{width:108px;height:108px;border-radius:24px;background:var(--paper);color:var(--ink);outline:3.5px solid var(--acc);outline-offset:4px;margin:0 8px 8px}
+.plate.on svg{width:50px;height:50px}
+.legend{right:36px;bottom:20px;display:flex;gap:20px;font-size:14px;font-weight:600;line-height:24px}
+.legend.left{right:auto;left:36px}
+
+.title{left:36px;top:24px}
+.title b{display:block;font-size:40px;line-height:1;font-weight:750;letter-spacing:-.025em}
+.title span{display:block;margin-top:8px;font-size:16px;font-weight:500;opacity:.85}
+.grid{left:36px;right:36px;top:122px;display:grid;grid-template-columns:repeat(6,1fr);gap:22px 0}
+.cell{display:grid;justify-items:center;gap:8px;font-size:14px;font-weight:600;line-height:18px}
+.cell.on .plate{background:var(--paper);color:var(--ink);outline:3.5px solid var(--acc);outline-offset:4px}
+.cell:not(.on) span{opacity:.88}
+
+.panel{right:12px;top:12px;bottom:12px;width:348px;border-radius:22px;background:#14132bf5;padding:14px 18px;box-sizing:border-box;box-shadow:-4px 6px 0 #0c0b2073;display:flex;flex-direction:column;gap:9px}
+.panel header{display:flex;justify-content:space-between;align-items:baseline;height:30px}
+.panel header b{font-size:22px;font-weight:750;letter-spacing:-.02em}
+.panel header span{font-size:14px;font-weight:600;opacity:.82}
+.vrow{display:flex;justify-content:space-between;align-items:center;height:52px;border-radius:14px;background:var(--ink2);padding:0 8px 0 14px;font-size:16px;font-weight:600}
+.vrow .val{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:10px;font-weight:700}
+.vrow .val svg{width:16px;height:16px;opacity:.7}
+.vrow.on{outline:3px solid var(--acc);outline-offset:2px}
+.vrow.on .val{background:var(--paper);color:var(--ink)}
+.srow{height:60px;border-radius:14px;background:var(--ink2);padding:9px 14px 0;box-sizing:border-box;font-size:16px;font-weight:600}
+.srow div{display:flex;justify-content:space-between}
+.slider{position:relative;height:8px;border-radius:8px;background:#14132b;margin-top:11px}
+.slider u{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:var(--acc)}
+.slider s{position:absolute;top:50%;width:22px;height:22px;border-radius:50%;background:var(--paper);transform:translate(-50%,-50%);box-shadow:0 3px 0 #0c0b2099}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tile{height:62px;border-radius:14px;background:var(--ink2);display:grid;place-items:center;align-content:center;gap:4px;font-size:14px;font-weight:650;line-height:16px}
+.tile svg{width:22px;height:22px}
+.tile.on{background:var(--acc);color:var(--ink)}
+.panel footer{margin-top:auto;display:flex;justify-content:space-between;font-size:14px;font-weight:600;line-height:24px;opacity:.9}
+
+.nav{left:36px;top:24px;width:196px}
+.nav h4{margin:0 0 12px;font-size:28px;line-height:34px;font-weight:750;letter-spacing:-.02em}
+.nav a{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:12px;font-size:16px;font-weight:600;opacity:.8}
+.nav a.on{background:var(--paper);color:var(--ink);opacity:1}
+.nav svg{width:20px;height:20px}
+.main{left:256px;right:36px;top:28px;display:grid;gap:12px}
+.main .head{display:flex;justify-content:space-between;align-items:baseline;height:34px}
+.main .head b{font-size:28px;font-weight:750;letter-spacing:-.02em}
+.main .head span{font-size:16px;font-weight:600;opacity:.88}
+.seg{display:flex;height:48px;box-sizing:border-box;background:var(--ink2);border-radius:14px;padding:4px;gap:2px}
+.seg i{flex:1;display:grid;place-items:center;font-style:normal;font-size:16px;font-weight:650;border-radius:11px;opacity:.82}
+.seg i.on{background:var(--paper);color:var(--ink);opacity:1}
+.card{background:#14132bd9;border-radius:18px;padding:12px 16px 8px}
+.card>label{display:block;font-size:14px;font-weight:600;opacity:.82;margin-bottom:2px}
+.card svg{display:block;width:100%;height:auto}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{display:flex;justify-content:space-between;align-items:center;height:52px;box-sizing:border-box;background:#14132bd9;border-radius:14px;padding:0 10px 0 14px;font-size:16px;font-weight:600}
+.tog{width:46px;height:28px;border-radius:28px;background:var(--acc);position:relative;flex:none}
+.tog::after{content:'';position:absolute;right:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--ink)}
+.mini{display:flex;height:36px;box-sizing:border-box;background:var(--ink2);border-radius:10px;padding:3px}
+.mini i{display:grid;place-items:center;font-style:normal;font-size:15px;font-weight:650;padding:0 12px;border-radius:8px;opacity:.82}
+.mini i.on{background:var(--paper);color:var(--ink);opacity:1}
+
+.hud{left:14px;top:14px;display:flex;align-items:center;gap:18px;height:40px;background:#14132beb;border-radius:14px;padding:0 16px;font-size:16px;font-weight:650}
+.hud span{display:flex;align-items:center;gap:5px}
+.hud svg{width:18px;height:18px}
+.sess{left:14px;bottom:14px;width:264px;background:#14132bf5;border-radius:20px;padding:16px;box-sizing:border-box;box-shadow:4px 6px 0 #0c0b2073}
+.sess b{display:block;font-size:24px;font-weight:750;letter-spacing:-.02em;line-height:1}
+.sess>span{display:block;margin:6px 0 10px;font-size:14px;font-weight:500;opacity:.85}
+.sess a{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:12px;font-size:16px;font-weight:600}
+.sess a.on{background:var(--paper);color:var(--ink)}
+.sess a svg{width:20px;height:20px}
+.cloud{animation:drift 150s linear infinite}
+.cloud.c2{animation-duration:220s;animation-delay:-90s}
+@keyframes drift{from{transform:translateX(-520px)}to{transform:translateX(2300px)}}
+@media (prefers-reduced-motion:reduce){.cloud{animation:none}}
+body.export{margin:0;background:#000;overflow:hidden}
+body.export .wrap{display:block}
+body.export .fr{display:none}
+body.export .fr.show{display:block}
+body.export .fr h3,body.export .fr p{display:none}
+body.export .s{width:1920px;border-radius:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-frontend" viewBox="0 0 24 24"><rect x="7" y="5" width="10" height="14" rx="2"/><path d="M4 8v8M20 8v8"/></symbol>
+    <symbol id="i-stream" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 9v4l4-2zM8 21h8"/></symbol>
+    <symbol id="i-stick" viewBox="0 0 24 24"><circle cx="12" cy="6" r="3"/><path d="M12 9v7M5 20h14M7 20v-2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3a9 9 0 0 1 6 2.3"/></symbol>
+    <symbol id="i-handheld" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10.5v3M5.5 12h3"/><circle cx="16.5" cy="12" r="1.2"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-dual" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="8" rx="1.5"/><rect x="5" y="13" width="14" height="8" rx="1.5"/></symbol>
+    <symbol id="i-fold" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="8" rx="1.5"/><rect x="7" y="13" width="10" height="8" rx="1.5"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+    <symbol id="i-swirl" viewBox="0 0 24 24"><path d="M12 12a3 3 0 1 1 3-3 6 6 0 1 1-6 6 9 9 0 1 1 9 3"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3v10M8 9l4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.3"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14 5M4 12a8 8 0 0 1 14-5M18 3v4h-4M6 21v-4h4"/></symbol>
+    <symbol id="i-temp" viewBox="0 0 24 24"><path d="M12 3v10.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M12 9h3M12 6h3"/></symbol>
+    <symbol id="i-fan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-6 4-6 1 3-1 5-4 6M14 12c4 0 6 1 6 4-3 1-5-1-6-4M12 14c0 4-1 6-4 6-1-3 1-5 4-6M10 12c-4 0-6-1-6-4 3-1 5 1 6 4"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></symbol>
+    <symbol id="i-batt" viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21.5 11v3M6 11v3M9 11v3M12 11v3"/></symbol>
+    <symbol id="i-led" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+    <symbol id="i-hz" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M7 13l3-4 3 4 3-4M9 21h6"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></symbol>
+    <symbol id="i-pad" viewBox="0 0 24 24"><path d="M7 8h10a5 5 0 0 1 5 5v1a3 3 0 0 1-5.4 1.8L15 14H9l-1.6 1.8A3 3 0 0 1 2 14v-1a5 5 0 0 1 5-5z"/><path d="M7 11v2M6 12h2"/><circle cx="16.5" cy="12" r=".9"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+    <symbol id="i-touch" viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 0 1 4 0v6l4 1a2 2 0 0 1 1.5 2.4L17.5 19a3 3 0 0 1-3 2H11a4 4 0 0 1-3.2-1.6L5 15.5a1.6 1.6 0 0 1 2.4-2z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+<section class="fr">
+  <h3>1. Home</h3>
+  <p>Scala reale: lo schermo e 832 x 468 dp. Testi da 14 sp in su, tessere da 72 dp, quella in focus da 108 dp.</p>
+  <div class="s"><div class="c">
+    <svg class="bg scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil"></div>
+    <div class="clock"><b>21:47</b><span>giovedi 17 dicembre</span></div>
+    <div class="vitals" data-vitals></div>
+    <div class="focus"><b>ES-DE</b><span>Aperto ieri sera</span></div>
+    <div class="dock">
+      <div class="plate on"><svg class="g"><use href="#i-frontend"/></svg></div>
+      <div class="plate"><svg class="g"><use href="#i-stream"/></svg></div>
+      <div class="plate"><svg class="g"><use href="#i-stick"/></svg></div>
+      <div class="plate"><svg class="g"><use href="#i-disc"/></svg></div>
+      <div class="plate"><svg class="g"><use href="#i-handheld"/></svg></div>
+      <div class="plate"><svg class="g"><use href="#i-grid"/></svg></div>
+    </div>
+    <div class="legend"><span><i class="key">A</i>Apri</span><span><i class="key">X</i>Opzioni</span><span><i class="key">Y</i>Device</span><span><i class="key">R1</i>Libreria</span></div>
+  </div></div>
+</section>
+
+<section class="fr">
+  <h3>2. Libreria</h3>
+  <p>Due righe da sei, poi scorre. Etichette da 14 sp.</p>
+  <div class="s"><div class="c">
+    <svg class="bg scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil deep"></div>
+    <div class="title"><b>Libreria</b><span>10 app, 6 nascoste</span></div>
+    <div class="vitals" data-vitals></div>
+    <div class="grid">
+      <div class="cell"><div class="plate"><svg class="g"><use href="#i-dual"/></svg></div><span>melonDS</span></div>
+      <div class="cell on"><div class="plate"><svg class="g"><use href="#i-fold"/></svg></div><span>Azahar</span></div>
+      <div class="cell"><div class="plate"><svg class="g"><use href="#i-chip"/></svg></div><span>ARMSX2</span></div>
+      <div class="cell"><div class="plate"><svg class="g"><use href="#i-swirl"/></svg></div><span>Flycast</span></div>
+      <div class="cell"><div class="plate"><svg class="g"><use href="#i-box"/></svg></div><span>Obtainium</span></div>
+      <div class="cell"><div class="plate"><svg class="g"><use href="#i-sync"/></svg></div><span>Syncthing</span></div>
+      <div class="cell"><div class="plate"><svg class="g"><use href="#i-shield"/></svg></div><span>WG Tunnel</span></div>
+      <div class="cell"><div class="plate"><svg class="g"><use href="#i-folder"/></svg></div><span>File</span></div>
+      <div class="cell"><div class="plate"><svg class="g"><use href="#i-image"/></svg></div><span>Galleria</span></div>
+      <div class="cell"><div class="plate"><svg class="g"><use href="#i-gear"/></svg></div><span>Impostazioni</span></div>
+    </div>
+    <div class="legend"><span><i class="key">A</i>Apri</span><span><i class="key">X</i>Fissa in Home</span><span><i class="key">Y</i>Nascondi</span><span><i class="key">L1</i>Home</span></div>
+  </div></div>
+</section>
+
+<section class="fr">
+  <h3>3. Pannello Device</h3>
+  <p>Righe da 52 dp: su e giu scegli la riga, sinistra e destra cambi il valore. In basso gli interruttori e i tuoi Command Tile.</p>
+  <div class="s"><div class="c">
+    <svg class="bg scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil"></div>
+    <div class="clock"><b>21:47</b><span>giovedi 17 dicembre</span></div>
+    <div class="focus" style="opacity:.5"><b>ES-DE</b><span>Aperto ieri sera</span></div>
+    <div class="dock" style="opacity:.5">
+      <div class="plate on" style="outline:none"><svg class="g"><use href="#i-frontend"/></svg></div>
+      <div class="plate"><svg class="g"><use href="#i-stream"/></svg></div>
+      <div class="plate"><svg class="g"><use href="#i-stick"/></svg></div>
+      <div class="plate"><svg class="g"><use href="#i-disc"/></svg></div>
+    </div>
+    <div class="panel" data-panel></div>
+  </div></div>
+</section>
+
+<section class="fr">
+  <h3>4. Pagina Device</h3>
+  <p>Voci di menu da 44 dp, controlli da 48 dp. Qui la ventola: modo, curva con il punto attuale, comportamento in carica.</p>
+  <div class="s"><div class="c">
+    <svg class="bg scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil deep"></div>
+    <div class="nav">
+      <h4>Device</h4>
+      <a><svg class="g"><use href="#i-bolt"/></svg>Prestazioni</a>
+      <a class="on"><svg class="g"><use href="#i-fan"/></svg>Ventola</a>
+      <a><svg class="g"><use href="#i-led"/></svg>Luci</a>
+      <a><svg class="g"><use href="#i-batt"/></svg>Batteria</a>
+      <a><svg class="g"><use href="#i-pad"/></svg>Controller</a>
+      <a><svg class="g"><use href="#i-screen"/></svg>Schermo</a>
+      <a><svg class="g"><use href="#i-user"/></svg>Profili app</a>
+      <a><svg class="g"><use href="#i-term"/></svg>Comandi</a>
+    </div>
+    <div class="main">
+      <div class="head"><b>Ventola</b><span>3900 giri, CPU a 41&deg;</span></div>
+      <div class="seg"><i>Spenta</i><i>Piano</i><i class="on">Smart</i><i>Sport</i><i>Manuale</i></div>
+      <div class="card">
+        <label>Curva del modo Smart</label>
+        <svg viewBox="0 0 540 172" aria-hidden="true">
+          <g stroke="#fff6e9" stroke-opacity=".16" stroke-width="1"><path d="M46 14H530M46 80H530M46 146H530"/></g>
+          <path d="M46 119.6H167L288 86.6L409 53.6L530 14V146H46z" fill="#f7c98b" fill-opacity=".2"/>
+          <path d="M46 119.6H167L288 86.6L409 53.6L530 14" fill="none" stroke="#f7c98b" stroke-width="3" stroke-linejoin="round"/>
+          <g fill="#fff6e9"><circle cx="167" cy="119.6" r="6"/><circle cx="288" cy="86.6" r="6"/><circle cx="409" cy="53.6" r="6"/><circle cx="530" cy="14" r="6"/></g>
+          <path d="M143 14V146" stroke="#fff6e9" stroke-width="1.5" stroke-dasharray="4 5"/>
+          <circle cx="143" cy="119.6" r="7.5" fill="#14132b" stroke="#fff6e9" stroke-width="3"/>
+          <g fill="#fff6e9" fill-opacity=".78" font-family="Bricolage Grotesque,Bricolage Local,system-ui,sans-serif" font-size="14" font-weight="600">
+            <text x="2" y="19">100%</text><text x="10" y="85">50%</text><text x="18" y="151">0%</text>
+            <text x="155" y="168">45&deg;</text><text x="276" y="168">65&deg;</text><text x="397" y="168">85&deg;</text><text x="500" y="168">105&deg;</text>
+            <text x="152" y="34" fill-opacity="1">ora: 41&deg;, 20%</text>
+          </g>
+        </svg>
+      </div>
+      <div class="opts">
+        <div class="opt">In carica passa a Smart<span class="tog"></span></div>
+        <div class="opt">Temperatura da<span class="mini"><i class="on">CPU</i><i>GPU</i></span></div>
+      </div>
+    </div>
+    <div class="legend"><span><i class="key">A</i>Modifica</span><span><i class="key">X</i>Ripristina curva</span><span><i class="key">B</i>Indietro</span></div>
+  </div></div>
+</section>
+
+<section class="fr">
+  <h3>5. Overlay in gioco</h3>
+  <p>Tieni premuto Home sopra un gioco. Stesso pannello della Home, piu letture dal vivo e le azioni sulla sessione.</p>
+  <div class="s"><div class="c">
+    <svg class="bg game" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil game"></div>
+    <div class="hud">
+      <span>60 fps</span>
+      <span><svg class="g"><use href="#i-temp"/></svg>41&deg;</span>
+      <span><svg class="g"><use href="#i-bolt"/></svg>6,2 W</span>
+      <span>21:47</span>
+    </div>
+    <div class="sess">
+      <b>Dolphin</b><span>Profilo: Massima, ventola Sport</span>
+      <a class="on"><svg class="g"><use href="#i-play"/></svg>Riprendi</a>
+      <a><svg class="g"><use href="#i-touch"/></svg>Schema touch</a>
+      <a><svg class="g"><use href="#i-user"/></svg>Modifica profilo</a>
+      <a><svg class="g"><use href="#i-x"/></svg>Chiudi app</a>
+    </div>
+    <div class="panel" data-panel></div>
+  </div></div>
+</section>
+
+</div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+// mesh:begin
+function rng(seed){let s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+function rgb(h){return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}
+function mix(a,b,t){const pa=rgb(a),pb=rgb(b);return'#'+pa.map((v,i)=>Math.round(v+(pb[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function ramp(stops,t){t=Math.max(0,Math.min(1,t));for(let i=1;i<stops.length;i++){if(t<=stops[i][0]){const a=stops[i-1],b=stops[i];return mix(a[1],b[1],(t-a[0])/(b[0]-a[0]||1))}}return stops[stops.length-1][1]}
+function poly(parent,pts,fill,op){const p=document.createElementNS(NS,'polygon');p.setAttribute('points',pts.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '));p.setAttribute('fill',fill);p.setAttribute('stroke',fill);p.setAttribute('stroke-width','1.6');p.setAttribute('stroke-linejoin','round');if(op!=null)p.setAttribute('opacity',op);parent.appendChild(p);return p}
+function ngon(parent,cx,cy,rad,n,fill,op,rot){const pts=[];for(let i=0;i<n;i++){const a=(rot||0)+i/n*Math.PI*2;pts.push([cx+Math.cos(a)*rad,cy+Math.sin(a)*rad])}return poly(parent,pts,fill,op)}
+function cloud(gp,x,y,s,col){
+  poly(gp,[[x,y+44*s],[x+70*s,y+6*s],[x+170*s,y+18*s],[x+250*s,y-22*s],[x+360*s,y+16*s],[x+450*s,y+52*s],[x+230*s,y+70*s]],col,.5);
+  poly(gp,[[x+40*s,y+50*s],[x+230*s,y+38*s],[x+450*s,y+52*s],[x+230*s,y+70*s]],col,.35)}
+function pine(svg,x,y,h,col){const w=h*.42;for(let k=0;k<3;k++){const ty=y-h+k*h*.26,by=ty+h*.46,ww=w*(.55+k*.25);poly(svg,[[x,ty],[x+ww,by],[x-ww,by]],col)}}
+function ridge(svg,r,R,sunX){
+  const W=1920,H=1080,top=[];let x=-R.step;
+  while(x<W+R.step*2){const big=Math.sin(x/W*Math.PI*R.waves+R.phase)*.5+.5;top.push([x,R.y-R.amp*(.2+.8*r())*(.45+.55*big)]);x+=R.step*(.65+r()*.7)}
+  for(let i=0;i<top.length-1;i++){
+    const p=top[i],q=top[i+1],bp=[p[0],H+4],bq=[q[0],H+4];
+    const hi=Math.max(p[1],q[1]);
+    const m=[(p[0]+q[0])/2+(r()-.5)*R.step*.35,hi+(H-hi)*(.22+r()*.2)];
+    const rising=q[1]<p[1];const towardSun=((p[0]+q[0])/2<sunX)?!rising:rising;
+    poly(svg,[p,q,m],mix(R.light,R.dark,(towardSun?0:.62)+(r()-.5)*.25));
+    poly(svg,[q,bq,m],mix(R.light,R.dark,.72+(r()-.5)*.2));
+    poly(svg,[p,m,bp],mix(R.light,R.dark,.5+(r()-.5)*.2));
+    poly(svg,[bp,m,bq],mix(R.light,R.dark,.95));
+    if(R.pines&&r()<.55)pine(svg,p[0]+(q[0]-p[0])*r(),hi+28,R.pineH*(.7+r()*.6),R.pine)}}
+function lowpoly(svg,P,seed){
+  const W=1920,r=rng(seed),SH=1080*0.86,cols=10,rows=5,g=[];
+  for(let j=0;j<=rows;j++){g.push([]);for(let i=0;i<=cols;i++){
+    const jx=(i===0||i===cols)?0:(r()-.5)*130,jy=(j===0||j===rows)?0:(r()-.5)*90;g[j].push([i*W/cols+jx,j*SH/rows+jy])}}
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const a=g[j][i],b=g[j][i+1],c=g[j+1][i+1],d=g[j+1][i];
+    const tris=r()<.5?[[a,b,c],[a,c,d]]:[[a,b,d],[b,c,d]];
+    for(const t of tris){const cy=(t[0][1]+t[1][1]+t[2][1])/3/SH;poly(svg,t,ramp(P.sky,cy+(r()-.5)*.07))}}
+  ngon(svg,P.sun[0],P.sun[1],P.sun[2]*1.55,12,P.sunColor,.2,.2);
+  ngon(svg,P.sun[0],P.sun[1],P.sun[2],12,P.sunColor,1,.2);
+  const c1=document.createElementNS(NS,'g');c1.setAttribute('class','cloud');svg.appendChild(c1);cloud(c1,0,P.cloudY,1,P.cloud);
+  const c2=document.createElementNS(NS,'g');c2.setAttribute('class','cloud c2');svg.appendChild(c2);cloud(c2,0,P.cloudY+150,.7,P.cloud);
+  P.ridges.forEach(R=>ridge(svg,r,R,P.sun[0]))}
+const dusk={sky:[[0,'#23254f'],[.42,'#4a3f7f'],[.7,'#b86a86'],[.9,'#f2a65a'],[1,'#f7c98b']],sun:[1390,640,140],sunColor:'#fbe3b0',cloud:'#f7c98b',cloudY:330,
+  ridges:[{y:700,amp:170,step:170,waves:3.1,phase:1.2,light:'#9a78b0',dark:'#6a5390'},
+          {y:820,amp:150,step:150,waves:4.3,phase:4.0,light:'#5d4a8c',dark:'#3a2f63'},
+          {y:960,amp:110,step:125,waves:5.2,phase:2.2,light:'#332d5c',dark:'#1a1932',pines:true,pineH:74,pine:'#131227'}]};
+const game={sky:[[0,'#0f3b4a'],[.5,'#1f7a78'],[.85,'#e9b86a'],[1,'#f4d58a']],sun:[620,560,120],sunColor:'#fff1c2',cloud:'#f4d58a',cloudY:260,
+  ridges:[{y:660,amp:200,step:190,waves:2.2,phase:2.4,light:'#3f8f7a',dark:'#2a6b63'},
+          {y:840,amp:160,step:150,waves:3.4,phase:.6,light:'#1f5a4f',dark:'#123c3a'},
+          {y:980,amp:110,step:120,waves:5.6,phase:3.3,light:'#0f3331',dark:'#081f21',pines:true,pineH:90,pine:'#061717'}]};
+// mesh:end
+document.querySelectorAll('svg.scene').forEach(s=>lowpoly(s,dusk,21));
+document.querySelectorAll('svg.game').forEach(s=>lowpoly(s,game,5));
+
+const ic=(id)=>'<svg class="g"><use href="#i-'+id+'"/></svg>';
+document.querySelectorAll('[data-vitals]').forEach(el=>{el.innerHTML='<span>'+ic('temp')+'41&deg;</span><span>'+ic('fan')+'Smart</span><span>'+ic('bolt')+'Performance</span><span>'+ic('batt')+'72%</span>'});
+document.querySelectorAll('[data-panel]').forEach(el=>{el.innerHTML=
+ '<header><b>Device</b><span>41&deg;, 3900 giri, 6,2 W</span></header>'+
+ '<div class="vrow on"><span>Prestazioni</span><span class="val">'+ic('l')+'Performance'+ic('r')+'</span></div>'+
+ '<div class="vrow"><span>Ventola</span><span class="val">'+ic('l')+'Smart'+ic('r')+'</span></div>'+
+ '<div class="srow"><div><span>Luminosita</span><span>58%</span></div><div class="slider"><u style="width:58%"></u><s style="left:58%"></s></div></div>'+
+ '<div class="srow"><div><span>Volume</span><span>35%</span></div><div class="slider"><u style="width:35%"></u><s style="left:35%"></s></div></div>'+
+ '<div class="tiles"><div class="tile">'+ic('led')+'LED</div><div class="tile on">'+ic('hz')+'120 Hz</div><div class="tile on">'+ic('batt')+'80%</div><div class="tile">'+ic('shield')+'VPN</div><div class="tile">'+ic('sync')+'Sync</div></div>'+
+ '<footer><span><i class="key">X</i>Tutte le impostazioni</span><span><i class="key">B</i>Chiudi</span></footer>'});
+
+// Fit each 832 x 468 dp screen to its frame.
+function fit(){document.querySelectorAll('.s').forEach(s=>{const c=s.firstElementChild;c.style.transform='scale('+(s.clientWidth/832)+')'})}
+const m=location.hash.match(/^#export=(\d)$/);
+if(m){document.body.classList.add('export');const f=document.querySelectorAll('.fr')[+m[1]-1];if(f)f.classList.add('show')}
+fit();window.addEventListener('resize',fit);
+if(window.ResizeObserver)new ResizeObserver(fit).observe(document.body);
+})();
+</script>
+</body>
+</html>
