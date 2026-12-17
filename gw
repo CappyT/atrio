@@ -41,4 +41,5 @@ if [[ -n "$proxy" ]]; then
 fi
 
 export GRADLE_OPTS="${props[*]} ${GRADLE_OPTS:-}"
-exec "${GW_GRADLE:-$root/gradlew}" "${props[@]}" "$@"
+# One Gradle build at a time across every worktree: keeps memory and cores bounded.
+exec flock "$scratch/build.lock" "${GW_GRADLE:-$root/gradlew}" "${props[@]}" "$@"
