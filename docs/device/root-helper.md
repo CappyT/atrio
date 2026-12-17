@@ -10,7 +10,7 @@ Sources: decompiled vendor apps of firmware `RP6_V1.0.0.406` (`RetroidLauncher` 
 - Get the binder with reflection: `android.os.ServiceManager.getService("PServerBinder")`.
 - Call `transact(0, data, reply, 0)`. There is no interface token.
 - `data` holds one string array: `writeStringArray([command, flag])`. The vendor code sends flag `"1"` when it reads the output and `"0"` when it does not.
-- `reply.createByteArray()` returns stdout as bytes. The text `null` means no output. There is no exit code.
+- `reply.createByteArray()` returns stdout as bytes. A command with no output gives an empty array. There is no exit code.
 
 ## Measured values
 

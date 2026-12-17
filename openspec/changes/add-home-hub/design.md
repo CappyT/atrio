@@ -236,14 +236,14 @@ Accent and Plate:
 - `root` has one entry point. A suspend function takes a command and a time limit. It returns the output with the exit code, or a failure: not available, busy, timeout, too long.
 - The binder call is a function value, so a test can replace it.
 - In this phase the client sends the command inline, as `[command, "1"]`. The vendor code uses the flag `"1"` when it waits for the output.
-- The helper returns no exit code. The client sends `{ <command>; } 2>&1; echo "@@atrio:$?"` and reads the exit code after the last `@@atrio:` of the reply.
-- Other projects report builds of the helper that return only the first output line. If the measurement shows this on the RP6, the wrapper joins the output lines with the character 0x1E, and the client splits them again.
+- The helper returns the first line of stdout and no exit code (measured). The client sends `o=$({ <command>; } 2>&1); c=$?; s=$(printf '\036'); echo "$c|${o//$'\n'/$s}"`.
+- The reply is then one line: the exit code, a `|`, and the output with its lines joined by the character 0x1E. The client splits the lines again.
 - One call is in flight at a time. A request waits while the call in flight is inside its time limit. The wait counts against the time limit of the request.
 - A call that passes its time limit stays in flight until the binder call returns. During that time, waiting and new requests fail at once with "busy". When the call returns, the client works again.
 - Time limits: 2 s for the probe and for a reading, 5 s for the home role.
-- The client refuses a wrapped command that is longer than the limit of the helper. The limit is the value that the first root task measures, and 200 bytes until then. The client never sends a command that the helper cuts.
+- The client refuses a wrapped command that is longer than 255 bytes (measured). The helper cuts a longer command and runs the cut part, so the client never sends one. The wrapper takes 67 bytes, and a command can be 188 bytes long.
 - The probe runs `id -u` through the same path as every command and expects `0`. It runs before the first use in a process, and again after a failure.
-- The first root task measures the helper on the device before the client is written: the identity that `id` reports, the SELinux context, the longest command, the lines returned, the effect of the flag, and whether the helper can read and write a file in the private storage of Atrio. The results go to `docs/device/root-helper.md`.
+- The measured behaviour of the helper is in `docs/device/root-helper.md`: identity, SELinux context, command length, lines returned, flags, and access to the private storage of Atrio.
 
 Rejected for this phase: a script-file transport, where the client writes the command to a file and the helper runs the file. It removes the length limit, which only the Command Tiles of phase 2 need. Phase 2 adds it, with the file-access measurement of this phase.
 
