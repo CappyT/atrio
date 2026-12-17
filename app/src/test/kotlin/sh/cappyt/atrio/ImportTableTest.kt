@@ -1,0 +1,86 @@
+package sh.cappyt.atrio
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class ImportTableTest {
+    private val table = mapOf(
+        "root" to setOf(),
+        "device" to setOf("root"),
+        "store" to setOf(),
+        "apps" to setOf("store"),
+        "icons" to setOf(),
+        "design" to setOf(),
+        "input" to setOf(),
+        "feedback" to setOf(),
+        "backdrop" to setOf("design"),
+        "setup" to setOf("root", "store"),
+    )
+    private val shared = table.keys
+    private val pages = setOf("home", "library", "settings")
+    private val pageBaseTypes = setOf("Hub", "Page", "PageStack")
+    private val generated = setOf("R", "BuildConfig")
+    private val prefix = "sh.cappyt.atrio."
+    private val importLine = Regex("""^import\s+sh\.cappyt\.atrio\.([A-Za-z0-9_]+)""", RegexOption.MULTILINE)
+
+    private fun violations(sources: Map<String, String>): List<String> = buildList {
+        for ((path, text) in sources) {
+            val owner = path.substringAfter("sh/cappyt/atrio/", "").substringBeforeLast('/', "")
+                .substringBefore('/')
+            for (match in importLine.findAll(text)) {
+                val first = match.groupValues[1]
+                val allowed = when {
+                    first in generated -> true
+                    first in shared || first in pages -> when {
+                        first == owner -> true
+                        owner in pages -> first in shared
+                        owner in shared -> first in table.getValue(owner)
+                        else -> true
+                    }
+                    else -> when {
+                        owner in pages -> first in pageBaseTypes
+                        owner in shared -> false
+                        else -> true
+                    }
+                }
+                if (!allowed) add("$path: ${match.value.trim()}")
+            }
+        }
+    }
+
+    private fun readSources(): Map<String, String> =
+        listOf("src/main/kotlin", "src/debug/kotlin", "src/release/kotlin")
+            .map(::File).filter { it.isDirectory }
+            .flatMap { dir -> dir.walkTopDown().filter { it.extension == "kt" }.toList() }
+            .associate { it.invariantSeparatorsPath to it.readText() }
+
+    @Test
+    fun sourcesFollowTheImportTable() {
+        val sources = readSources()
+        assertTrue(sources.isNotEmpty(), "no Kotlin sources found")
+        assertEquals(emptyList(), violations(sources))
+    }
+
+    @Test
+    fun allowedImportsPass() {
+        val sources = mapOf(
+            "src/main/kotlin/sh/cappyt/atrio/HomeActivity.kt" to "import ${prefix}home.HomeScreen\nimport ${prefix}root.RootShell",
+            "src/main/kotlin/sh/cappyt/atrio/device/Readings.kt" to "import ${prefix}root.RootShell\nimport ${prefix}R",
+            "src/main/kotlin/sh/cappyt/atrio/library/LibraryPage.kt" to "import ${prefix}Hub\nimport ${prefix}apps.AppList\nimport ${prefix}design.Plate",
+        )
+        assertEquals(emptyList(), violations(sources))
+    }
+
+    @Test
+    fun forbiddenImportsFail() {
+        val sources = mapOf(
+            "src/main/kotlin/sh/cappyt/atrio/library/LibraryPage.kt" to "import ${prefix}home.HomeScreen",
+            "src/main/kotlin/sh/cappyt/atrio/store/Store.kt" to "import ${prefix}Hub",
+            "src/main/kotlin/sh/cappyt/atrio/icons/Silhouette.kt" to "import ${prefix}store.Store",
+            "src/main/kotlin/sh/cappyt/atrio/home/HomeScreen.kt" to "import ${prefix}HomeActivity",
+        )
+        assertEquals(4, violations(sources).size)
+    }
+}
