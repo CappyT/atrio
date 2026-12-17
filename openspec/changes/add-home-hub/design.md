@@ -156,7 +156,7 @@ Rejected: the Navigation Compose library. The stack has three pages, and back on
 - Each page keeps its focus as state, as an index or a key. The focus stops at the end of a row or a grid and does not wrap.
 - In a grid, a move down into a missing cell of the last row goes to the last item of that row.
 - A held direction repeats with the repeat events of the platform, limited to 8 moves per second.
-- On a page with a side menu, up and down move in the menu, and right or confirm enters the content. In the content, up and down move between rows, confirm changes the row, and left returns to the menu.
+- On a page with a side menu, up and down move in the menu, and right or confirm enters the content. In the content, up and down move between rows, confirm changes the row, and left or back returns to the menu. In the menu, back closes the page.
 
 Touch produces the same actions:
 
@@ -352,6 +352,9 @@ Rules for each page:
 - A page registers one action handler. A move returns "moved" when the focus changed and "silent" when it did not. A confirm that runs returns "confirmed". A panel or a mode that opens returns "opened", and one that closes returns "closed". An action with no effect on the page returns "not handled".
 - The legend shows the actions that work in the current state of the page. Its texts in both languages are in the string file of the page.
 - A list or a grid that is longer than its area scrolls, and keeps the item in focus in view.
+- A list or a grid that holds more than it shows has a scroll thumb at its right edge: 3 dp wide, Paper at 40 %, with round ends. Its length is the share of the items in view, and its place follows the scroll.
+- A list fades to nothing over 24 dp at an edge where more rows exist, so no row is cut with a hard line.
+- A text under a plate never passes the width of its cell: it ends with an ellipsis.
 - When the items change, the focus stays on the same item if it is still there, and moves to the nearest item if not.
 
 Home screen, as in `docs/design/screens/1-home.png`:
@@ -382,10 +385,12 @@ Settings page, in the layout of `docs/design/screens/4-device-page.png`: the tit
 | Backdrop | Two option rows: built-in landscape, system wallpaper. Confirm selects the row. The row of the Backdrop in use shows the value "In use" |
 | Icons | One row for the icon pack: confirm goes to the next of none and each installed pack, and the value is the name of the pack or "None". Then one row for each app, with its icon, its name and the source of its icon as the value: confirm picks an image with the document picker of the system, and options removes the image |
 | Sound and haptics | Two rows with a switch: interface sounds, haptics |
-| Hidden Apps | One row for each Hidden App, with its icon and name: confirm returns the app to the Library. With no Hidden App, the text "No app is hidden" |
+| Hidden Apps | One row for each Hidden App, with its icon and name: confirm returns the app to the Library, and the legend names the action "Show in Library". With no Hidden App, the text "No app is hidden" |
 | About | Version. Root Helper: "Available" or "Not available", from the probe. Home app: "Atrio" or "Another app"; confirm runs the home role steps again, with the message and the dialog when the steps need them. Font: "Bricolage Grotesque, SIL Open Font License 1.1" |
 
 - The icon sources have these names: your image, app icon, icon pack, silhouette.
+- When the picked image cannot be read, the page shows the message "This image cannot be used".
+- The menu glyphs are: a picture for Backdrop, a grid for Icons, a speaker for Sound and haptics, an eye with a line for Hidden Apps, and a circle with an "i" for About.
 - Legend: in the menu, Open and Back. In the content, Change and Back, and Remove image on the row of an app with an owner image.
 
 ### Languages and privacy
