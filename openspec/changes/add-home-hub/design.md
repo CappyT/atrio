@@ -343,27 +343,47 @@ Rejected: the system home settings page as the fallback. The role dialog needs f
 
 ### Pages
 
+Rules for each page:
+
+- A page builds only on the shared components of `design` and on the members of `Hub`. Its sizes and places come from `docs/design/README.md` and from the style sheet of `docs/design/mock.html`.
+- A page registers one action handler. A move returns "moved" when the focus changed and "silent" when it did not. A confirm that runs returns "confirmed". A panel or a mode that opens returns "opened", and one that closes returns "closed". An action with no effect on the page returns "not handled".
+- The legend shows the actions that work in the current state of the page. Its texts in both languages are in the string file of the page.
+- A list or a grid that is longer than its area scrolls, and keeps the item in focus in view.
+- When the items change, the focus stays on the same item if it is still there, and moves to the nearest item if not.
+
 Home screen, as in `docs/design/screens/1-home.png`:
 
-- Clock and date at the top left. The clock follows the time-tick broadcast of the system and the 12 or 24 hour setting. The date uses the pattern weekday, day, month in the system language.
-- Readings row at the top right: temperature, fan mode, performance mode, battery. The battery icon has a bolt while the device charges.
-- Name of the app in focus, and under it the last-opened line: "Opened today", "Opened yesterday", "Opened N days ago" up to 30 days, "Opened on" with the date after that, and "Not opened yet".
-- The dock, with the Library plate last. With no Pinned App, the line under the name says: "Pin an app from the Library."
-- The Device button is Y. Until phase 2 it starts `com.rp.settings/com.ro.settings.activity.MainSettingsActivity`.
-- The options open as a list panel over the dock, in the style of the session card of `docs/design/screens/5-overlay.png`: rows of 44 dp with an icon. Rows: move, remove from the home screen, hide, app info, settings of Atrio.
-- Move mode: left and right move the plate, confirm keeps the new place, back restores the old place. The legend shows these three actions.
+- Clock and date at the top left. The clock reads the clock of the `Hub` on each time-tick broadcast of the system, and follows the 12 or 24 hour setting. The date uses the pattern weekday, day, month in the system language.
+- Readings row at the top right, from `readingsRow()`.
+- The dock: the Pinned Apps, then the Library plate. A new home entry has the first Pinned App in focus, or the Library plate when there is none.
+- Name of the plate in focus, and one line under it. For an app, the last-opened line: "Opened today", "Opened yesterday", "Opened N days ago" up to 30 days, "Opened on" with the date after that, and "Not opened yet". For the Library plate, the counts of the Library page. With no Pinned App, the line says: "Pin an app from the Library."
+- Confirm starts the app in focus, or opens the Library from the Library plate. When the app does not start, the page shows the message "This app is no longer installed".
+- The secondary action (Y) is the Device button. Until phase 2 it starts `com.rp.settings/com.ro.settings.activity.MainSettingsActivity`.
+- Options (X) opens a list panel over the dock, in the style of the session card of `docs/design/screens/5-overlay.png`: the name of the app, then rows of 44 dp with an icon. Rows for an app: move, remove from the home screen, hide, app info, settings of Atrio. For the Library plate the panel has one row: settings of Atrio.
+- In the panel, up and down move, confirm runs the row, and back closes the panel. "Remove from the home screen" returns the app to the Library. "App info" opens the app details page of the system.
+- Move mode: left and right move the plate, confirm keeps the new place, back restores the old place.
+- Legend: Open, Options, Device, Library. With the panel open: Select, Close. In move mode: Move (with the key text "D-pad"), Keep, Cancel.
 
-Library page, as in `docs/design/screens/2-library.png`: title, counts, readings row, and a grid of six columns.
+Library page, as in `docs/design/screens/2-library.png`:
 
-Settings page, in the layout of `docs/design/screens/4-device-page.png`: a side menu of sections and the content of the section in focus. It is not the Device Page, which phase 2 adds.
+- Title, counts ("N apps, M hidden"), readings row, and a grid of six columns with the name under each plate.
+- Confirm starts the app in focus. Options (X) pins it: the app becomes the last Pinned App. The secondary action (Y) hides it.
+- A long press on a plate puts the focus on it and does not start the app, so that a touch on a legend entry can pin or hide it.
+- With no app in the Library, the page says: "Each app is on the home screen or hidden."
+- Legend: Open, Pin to Home, Hide, Home, Back.
+
+Settings page, in the layout of `docs/design/screens/4-device-page.png`: the title "Settings", a side menu of sections, and the content of the section in focus as a list of option rows. It is not the Device Page, which phase 2 adds.
 
 | Section | Content |
 |---|---|
-| Backdrop | Two option rows: built-in landscape, system wallpaper |
-| Icons | One row for the icon pack: confirm goes to the next of none and each installed pack. A list of all apps with the source of each icon: confirm picks an image, options removes it |
-| Sound and haptics | Two switches |
-| Hidden Apps | A list of the Hidden Apps: confirm returns the app to the Library |
-| About | Version, Root Helper state, home role state with its row, font licence |
+| Backdrop | Two option rows: built-in landscape, system wallpaper. Confirm selects the row. The row of the Backdrop in use shows the value "In use" |
+| Icons | One row for the icon pack: confirm goes to the next of none and each installed pack, and the value is the name of the pack or "None". Then one row for each app, with its icon, its name and the source of its icon as the value: confirm picks an image with the document picker of the system, and options removes the image |
+| Sound and haptics | Two rows with a switch: interface sounds, haptics |
+| Hidden Apps | One row for each Hidden App, with its icon and name: confirm returns the app to the Library. With no Hidden App, the text "No app is hidden" |
+| About | Version. Root Helper: "Available" or "Not available", from the probe. Home app: "Atrio" or "Another app"; confirm runs the home role steps again, with the message and the dialog when the steps need them. Font: "Bricolage Grotesque, SIL Open Font License 1.1" |
+
+- The icon sources have these names: your image, app icon, icon pack, silhouette.
+- Legend: in the menu, Open and Back. In the content, Change and Back, and Remove image on the row of an app with an owner image.
 
 ### Languages and privacy
 
