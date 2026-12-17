@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Library</string>
+    <string name="library_counts">%1$s, %2$s</string>
+    <plurals name="library_apps">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <plurals name="library_hidden">
+        <item quantity="one">%d hidden</item>
+        <item quantity="other">%d hidden</item>
+    </plurals>
+    <string name="library_empty">Each app is on the home screen or hidden.</string>
+    <string name="library_not_installed">This app is no longer installed</string>
+    <string name="library_open">Open</string>
+    <string name="library_pin">Pin to Home</string>
+    <string name="library_hide">Hide</string>
+    <string name="library_home">Home</string>
+    <string name="library_back">Back</string>
+</resources>
