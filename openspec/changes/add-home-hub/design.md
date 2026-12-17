@@ -238,7 +238,8 @@ Accent and Plate:
 
 - The synthesis is a pure function. Unit tests check the length, the peak level and the silent ends.
 - The Hub plays each sound from a static `AudioTrack` on the media stream. There is one focus sound per move, and the input limit of 8 moves per second also limits the sound.
-- Haptics: the tick effect on a focus move and the click effect on confirm. The feedback task asks the device if it supports both effects. If it does not, the Hub uses a one-shot vibration: 12 ms at amplitude 80 for a move, 20 ms at amplitude 160 for confirm.
+- Haptics: the tick effect on a focus move and the click effect on confirm. The device supports both effects (measured, `docs/device/haptics.md`), so the Hub has no other vibration path.
+- The synthesis scales each sound to the peak level, and both notes of a two-note sound share one phase, so the note change has no step.
 - `feedback` takes the two switches as flows in its constructor.
 
 ### Root Helper client
