@@ -67,11 +67,11 @@ Classes: `n1.b` (fan classes, file `p054n1/b.java`, RP6 class `k`), `com.ro.sett
 
 - `fan_mode` is an int. The fan trigger observes it and `fan_speed`, and applies the mode. Default on the RP6 is 1 (Quiet) when the key is not set.
 - `fan_speed` is an int. The Handheld Settings app never writes it. Only the System UI fan dialog writes it (see [System UI](system-ui.md)). Its default is 25000 in this app and 0 in the System UI. Not set on the device (settings dump).
-- Custom with `fan_speed` 0 to 100 gives duty `25000 + 25000 * value / 100`. The class `k` range is 25000 to 50000. A value above 100 is a raw duty.
+- Custom with `fan_speed` 0 to 100 gives duty `25000 + 25000 * value / 100`. The class `k` range is 25000 to 50000. A value above 100 is a raw duty. Measured 2026-12-17: `fan_speed` 0, 50 and 100 give duty 25000, 37500 and 50000, 1 s after the write.
 - `fan_thermal_management_area` is a string, `CPU` or `GPU`. The default is `CPU`. Not set on the device (settings dump).
 - Only the curve activity writes `fan_thermal_management_area`: a radio group, `CPU` or `GPU`. No observer watches the key. The Smart loop reads it at each tick, every 4000 ms, so a new value works at the next tick. After the change the activity applies Smart again when `fan_mode` is 4, and shows a hint when the mode is not Smart (`t0`).
-- The Smart curve points are in the app preferences, key `fan_temp_control_curve_point_key`. They are not a settings key. Not measured: the file of the preferences.
-- Fan while charging: the shared preference `ChargingToAutoOpenFanPref` (class `com.ro.settings.preference.usb.ChargingToAutoOpenFanPref`), default true. It lives in the default `SharedPreferences` of the app, not in a settings key. Not measured: the file path and whether a shell can read it.
+- The Smart curve points are in the app preferences, key `fan_temp_control_curve_point_key`. They are not a settings key. The preferences file is `/data/user_de/0/com.rp.settings/shared_prefs/com.rp.settings_preferences.xml` (owner `system`, mode 0660: the shell cannot read it, the Root Helper can). On the device it holds three keys (`VirtualJoystickPref`, `DPAudioOutputSwitchPreference`, `OLEDMuraFilterPreference`) and no curve key, so the default curve runs (measured 2026-12-17).
+- Fan while charging: the shared preference `ChargingToAutoOpenFanPref` (class `com.ro.settings.preference.usb.ChargingToAutoOpenFanPref`), default true. It lives in the default `SharedPreferences` of the app (the file above), not in a settings key. The key is absent on the device, so the default `true` applies. The shell cannot read the file (measured 2026-12-17).
 - With the preference true, a plug event writes `fan_mode` 4 and the unplug event writes the old mode back (class `trigger.l`, `onReceive`). Not measured: that `fan_mode` changes on a real plug event.
 - Game Assistant reads `performance_mode` and `fan_mode` when the screen turns on, and sets the fan mode of the foreground app through `FanProvider` (class `ScreenStateReceiver`, `x0.a`). Not measured: whether that call stores `fan_mode`.
 
@@ -92,7 +92,7 @@ Classes: `p057o1.c` (the applier), `J1.c` (the observer of the three keys), `Lig
 - The applier writes `brightness` as `1-R:G:B`. Each channel is `(int) (channel * brightness)`. It runs again after a change of any of the three keys.
 - The System UI colour dialog offers seven preset colours and a free colour wheel. The presets are `#ffffffff` (white), `#ffffff00` (yellow), `#ffff6700` (orange), `#ffff008c` (pink), `#ffff0000` (red), `#ff0000ff` (blue), `#ff00ff00` (green). Source: resources `qs_joystick_light_item_1_color` to `_7_color` of `SystemUI.apk`. The default colour `#2BE0D8` is not a preset.
 - The Handheld Settings app has no screen that writes the colour. The System UI is the only vendor writer of the colour and of the brightness.
-- No vendor code writes a breath mode or an effect. The string `breath` appears in no decoded source. The node `breath` is in [device facts](device-facts.md), and the video output code writes `vled_enable` 0 and 1. Not measured: what the `breath` node does.
+- No vendor code writes a breath mode or an effect. The string `breath` appears in no decoded source. The node `breath` is in [device facts](device-facts.md), and the video output code writes `vled_enable` 0 and 1. The node `breath` has mode 0220 and cannot be read, and the nodes `enable` and `brightness` return EIO on a read. Not measured: what the `breath` node does, and the values of the other nodes (a direct write to a node is out of scope).
 - The keys `joystick_handle_light_enabled` and `joystick_handle_light_picker_color` (four values) exist in the app but the RP6 observer does not use them.
 
 ## Charge keys
@@ -103,7 +103,7 @@ Classes: `trigger.C0186b` (charge limit), `trigger.C0187c` (charge separation), 
 - `charging_limit_power_limit`: int, `0` or `1`. The dialog radio buttons are named `v9_a3` (0) and `v5_a3` (1) in the layout ids. The effect on the sysfs nodes is in the table above.
 - `is_charging_separation`: int, `1` cuts charging (`usb_charge_now` 0). The trigger writes the node on each change of the key.
 - Reset rules of `is_charging_separation`: the app writes the key to 0 on `ACTION_SHUTDOWN` and `REBOOT`. The System UI writes it to 0 when the boot completes. On `SCREEN_OFF` the app sets the node to charge again and leaves the key at 1. On `SCREEN_ON` and on a change of the battery level it applies the key again. The receiver has no filter for the plug and unplug broadcasts.
-- Automatic cut: if the property `persist.is.auto.charging.separate` is true, the trigger cuts charging when the level reaches `set_value_to_auto_charging_separate` (default 80). Not measured: the property value on the device (`props.txt` has no such property).
+- Automatic cut: if the property `persist.is.auto.charging.separate` is true, the trigger cuts charging when the level reaches `set_value_to_auto_charging_separate` (default 80). The property is not set on the device (`getprop` returns an empty string, measured 2026-12-17), so the automatic cut is off.
 - No vendor code reads battery current or voltage.
 
 ## Controller keys
@@ -116,7 +116,7 @@ Classes: `ControllerStylePreference`, `ControllerStyleTileService`, `ExternalGam
 - On the broadcast `action_external_game_pad_connect_status` with `hasTargetDevice` true, the app applies style 2 and keeps `temp_abxy_layout_mode` as it is. When the extra is false, it applies the stored style again.
 - Default of `temp_abxy_layout_mode`: 1 in the System UI, and 0 or 1 in Handheld Settings by a product check. The device holds 1 (measured).
 - `trigger_input_mode`: int, 0 Analog, 1 Digital, 2 Both. Default 2. The Handheld Settings screen is a dialog that writes the key. Codes 32 and 33 of the Controller Driver apply it, as in the table above.
-- Not measured: how long the Controller Driver takes to apply a style after the three writes, and whether the order of the writes matters.
+- The Controller Driver applies a style within 650 ms of the three writes: `persist.sys.gamepad.type` changes and the input device is replaced by a new one, with a new id. Style 0 names the device `Xbox Wireless Controller`, style 1 names it `Retroid Pocket Controller` (measured 2026-12-17, see [device facts](device-facts.md#write-paths)). Not measured: whether the order of the writes matters.
 
 ## Screens that the Hub can open
 
@@ -125,7 +125,7 @@ Manifests: `.scratch/re/jadx/RPSettings/resources/AndroidManifest.xml`, `.../Gam
 | Screen | Component | Exported | Entry |
 |---|---|---|---|
 | Handheld Settings home | `com.rp.settings/com.ro.settings.activity.MainSettingsActivity` | yes | Action `android.intent.action.MAIN`. No extra selects a page. The pages are fragments of this one activity, so the Input page (M1, M2, Back, Controller style, Trigger mode, Gamepad test) has no component of its own |
-| Input control (dead zones, calibration, sensor, gamepad test) | `com.rp.settings/com.ro.settings.activity.InputControlActivity` | no | The activity has no intent filter and no `exported` attribute, so another app cannot start it. A start by root, with `am start -n`, passes the check. Not measured |
+| Input control (dead zones, calibration, sensor, gamepad test) | `com.rp.settings/com.ro.settings.activity.InputControlActivity` | no | The activity has no intent filter and no `exported` attribute, so another app cannot start it. A start by root, with `am start -n` through the Root Helper, opens it (measured 2026-12-17) |
 | Controller test | `com.rp.gameassistant/com.ro.gameassistant.activity.GamepadTestActivity` | yes | Action `settings.atcion.start.gamepad.test` (the spelling `atcion` is in the manifest). Full screen, landscape, `singleInstance` |
 | Fan curve | see "Fan curve screen" | yes | Action `action_fan_temp_control_curve_config` |
 | Joystick calibration | not found | not found | The action `settings.atcion.start.gamepad.calibration` is in `InputControlActivity`. No manifest of the five decoded apps handles it |
@@ -139,7 +139,7 @@ Manifests: `.scratch/re/jadx/RPSettings/resources/AndroidManifest.xml`, `.../Gam
 
 - Fan speed: Handheld Settings reads `/sys/class/gpio5_pwm2/speed` with a root shell command (`cat`, class `n1.b$d`). The node is world-readable (measured, see above).
 - Temperature: Game Assistant reads a list of nodes, the first one is `/sys/class/thermal/thermal_zone1/temp`. The fan loop reads the zones whose `type` contains `cpu` or `gpu`.
-- Battery current and voltage: no vendor code reads a node. The standard Android battery properties are the only candidate. Not measured.
+- Battery current and voltage: no vendor code reads a node. The app reads `/sys/class/power_supply/battery/current_now` and `voltage_now`, and `BatteryManager` `BATTERY_PROPERTY_CURRENT_NOW` returns the same current (measured 2026-12-17, see [device facts](device-facts.md#readings-measurement-9)).
 
 ## What stops when the app is disabled
 

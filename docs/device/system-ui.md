@@ -10,7 +10,9 @@ Source: decompiled `SystemUI.apk` of firmware `RP6_V1.0.0.406` (classes `com.and
 - The performance tile observes the key. On a change it sets the system property `persist.vendor.debug.mode` to the same number. The firmware reads that property to apply the mode.
 - Measured: `performance_mode` is 1, and `persist.vendor.debug.mode` is 1.
 - The observer exists only while the tile is in the Quick Settings panel. A writer of the key that needs the mode applied in every case sets the property too.
-- Not measured: what the firmware changes for each value of the property (CPU and GPU limits).
+- Measured 2026-12-17: after `settings put system performance_mode 0` through the Root Helper, the property reads 0 and `fan_mode` reads 1 at the first check, 99 ms after the call. The tiles `performancemode` and `fan` were in the tile list and the Quick Settings panel was closed.
+- Measured 2026-12-17: `setprop persist.vendor.debug.mode 2` through the Root Helper works, and it does not change `performance_mode` or `fan_mode`.
+- Not measured: what the firmware changes for each value of the property (CPU and GPU limits), and whether the observer runs when the tile is out of the tile list.
 
 ## Fan mode follows the performance mode
 
@@ -32,7 +34,7 @@ Classes: `FanTile`, `FanDialogView`, `QSDetailSelectItem`.
 - The tile dialog lists Quiet, Smart, Sport and Custom, with an Off switch. It writes `fan_mode` with `Settings.System.putInt`.
 - The Custom slider is a `SeekBar` with the default maximum, 100. Each change of the slider calls `onQSFanSpeedChange`: it writes `fan_mode` 6 when the mode is not 6, then writes `fan_speed` with the progress, 0 to 100. A value above 100 is a raw duty (see [Handheld Settings](handheld-settings.md)).
 - A tap on the tile (`handleClick`), when the tile is on: with `performance_mode` 0 it writes `fan_mode` 0. With another mode, it opens the dialog. When the tile is off, it writes `fan_mode` 5 if `performance_mode` is 2, else 1.
-- The observer of `performance_mode`: with `selfChange` false and mode 0 it writes the default fan mode, 1 on the RP6. With mode 1 or 2 it writes 4 (Smart). With `selfChange` true it writes nothing. A `settings put` from a shell gives `selfChange` false. Not measured: `selfChange` for a write by the Root Helper.
+- The observer of `performance_mode`: with `selfChange` false and mode 0 it writes the default fan mode, 1 on the RP6. With mode 1 or 2 it writes 4 (Smart). With `selfChange` true it writes nothing. A `settings put` from a shell gives `selfChange` false. A write by the Root Helper behaves the same way: `performance_mode` 0 gave `fan_mode` 1, and `performance_mode` 1 gave `fan_mode` 4 (measured 2026-12-17).
 - The broadcast `settings.notify.update.fan.ui.action` closes the dialog and refreshes the tile. Handheld Settings sends it after a charging fan change.
 
 ## Refresh rate tile
@@ -43,7 +45,7 @@ Class: `PeakRefreshRateTile`.
 - A tap writes two keys in `Settings.System` with `putFloat`: `min_refresh_rate` and `peak_refresh_rate`, both with the same value. 60 Hz writes `60.0`. The high rate writes the largest supported mode, from `Display.getSupportedModes()`, rounded value above 60. On the RP6 that is 120. The dump holds `120.00001` for both (measured), so the stored float is not exactly 120.
 - The tile is on when `Math.round(peak_refresh_rate) == Math.round(max rate)`. It reads only `peak_refresh_rate`, and observes only that key.
 - The tile is unavailable (state 0) after the broadcast `user.enter.fps.calibration.action` with the extra `calibration.state` false.
-- Who applies the two keys: the Android display mode logic, which reads `min_refresh_rate` and `peak_refresh_rate` from `Settings.System`. This is stock AOSP behaviour and not decoded here. Not measured.
+- Who applies the two keys: the Android display mode logic, which reads `min_refresh_rate` and `peak_refresh_rate` from `Settings.System`. Measured 2026-12-17: writing `60.0` to both keys through the Root Helper changes `mActiveModeId` from 2 to 1 within 1 s, and writing the first strings `120.00001` brings mode 2 back within 1 s. The votes `PRIORITY_USER_SETTING_PEAK_REFRESH_RATE` and `PRIORITY_USER_SETTING_MIN_REFRESH_RATE` in `dumpsys display` follow the keys.
 - The tile always writes both keys with one value. A writer that wants the same result writes both.
 
 ## Charge tiles

@@ -49,7 +49,8 @@ Findings that the client depends on:
 
 - The helper runs only the first 255 bytes of a command (measured). It drops the rest without an error. Keep a command under 255 bytes, or write a script file and run the file.
 - The reply holds the first line of stdout (measured). Join values on one line: `echo $(cat a) $(cat b)`.
-- Send one call at a time. A call can hang: bound each call with a timeout. The measurement saw no hang.
+- A call hangs while a command keeps a foreground child that ignores the end signal: `timeout 2 sh <file>` with a `sleep` in the file did not return in 8 s (measured 2026-12-17, see "Phase 2 measurements"). Bound each call with a timeout and end a command as the recipe below says.
+- The helper runs two calls at once: the client sends one call at a time by its own rule, not because the helper needs it.
 - Quote a value that contains `#` when you send a command without the client: the shell reads `#` as the start of a comment. The client sends the command on its own line, so a `#` ends at the end of the command.
 
 ## Reach
@@ -57,3 +58,46 @@ Findings that the client depends on:
 - `adb shell service call PServerBinder` fails with "Service PServerBinder does not exist": SELinux hides the service from the shell domain (measured 2026-12-17).
 - An app in the `untrusted_app` domain can call it (measured 2026-12-17 from the app process of Atrio: `ServiceManager.getService("PServerBinder")` returns the binder).
 - The identity is root (`uid=0`) in the domain `pservice` (measured with `id`).
+
+## Phase 2 measurements
+
+Measured on 2026-12-17 from the app process, with `app/src/androidTest/kotlin/sh/cappyt/atrio/root/RootHelperPhase2MeasureTest.kt` (tag `AtrioRootPhase2`). The test runs only with the instrumentation argument `rootPhase2`.
+
+### Time limit of a command
+
+- `timeout` is in the helper shell: `/system/bin/timeout`, a link to Toybox 0.8.6. Its options are `-s SIGNAL`, `-k DURATION` and the duration. `setsid` is in `/system/bin` too.
+- `timeout 2 sleep 10` returns after 2.03 s with exit code 124. `timeout -s KILL 2 sleep 10` returns after 2.03 s with code 137. `timeout 2 sleep 1` returns after 1.05 s with code 0.
+- `timeout 2 sh <file>`, where the file starts `sleep N`: the call did not return in 8 s. After 8 s the `timeout`, the `sh` and the `sleep` were all alive. The default end signal does not end `sh` here. The call returned only after the test killed the processes by PID.
+- `timeout -s KILL 2 sh <file>` returns after 2.1 s with code 137. The `sh` ends. The `sleep` child stays alive with parent 1, and nothing ends it.
+- The same holds for `timeout -k 1 2 sh <file>` (3.1 s, code 137), for a file with `sleep N &` and `wait`, and for `timeout -s KILL 2 sh <file> > out 2>&1`. The `sleep` survives in each case.
+- `setsid sh <file> > out 2>&1 & q=$!; sleep 2; kill -9 -- -$q` ends the whole process group. The call returns after 2.1 s, and no process of the file stays.
+- Recipe that ends a command and its children at the limit, and returns the exit code. The test ran it with `sh <recipe> <file> <seconds>`:
+
+```
+setsid sh "$1" > "$1.out" 2>&1 &
+q=$!
+setsid sh -c 'sleep "$1"; kill -9 -- -"$2"' x "$2" "$q" > /dev/null 2>&1 &
+w=$!
+wait $q
+rc=$?
+kill -9 -- -$w 2>/dev/null
+echo rc=$rc $(head -c 100 "$1.out")
+```
+
+- With the recipe, a file that runs `echo hi; exit 3` returns `rc=3 hi` after 137 ms and leaves no process (the watchdog also ends). A file that runs `sleep` past a limit of 2 s returns `rc=137` after 2.16 s and leaves no process.
+
+### Parallel calls
+
+- A second call that starts 500 ms into a call with `sleep 5` returns in 18 ms. The first call returns after 5.03 s. The helper does not queue calls.
+
+### Script file of 2000 characters
+
+- The app wrote a file of 2000 characters to `files/`. The helper ran `sh <file>`: the exit code is 0 and the last statement wrote its marker. The reply came after 26 ms.
+- The script file belongs to the app (`-rw------- u0_a216 u0_a216 u:object_r:app_data_file`). Root reads it.
+- The marker file that the script wrote belongs to `root` (`-rw------- root root`). The app cannot read it (`EACCES`).
+- The app can delete its script file. The app can also delete the marker of root: `File.delete()` returned `true`, because the app owns the folder. Root can delete both.
+
+### Start of a screen that is not exported
+
+- `am start -n com.rp.settings/com.ro.settings.activity.InputControlActivity` through the helper returns `Starting: Intent { cmp=... }` in 42 ms. After 2 s the top resumed activity is `InputControlActivity` and the screenshot shows the "Input control" screen: disable joysticks, gamepad test, joystick calibration, dead zone radius, analog trigger travel.
+- `input keyevent 3` through the helper brings back `sh.cappyt.atrio/.HomeActivity` within 1.5 s.
