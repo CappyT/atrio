@@ -162,7 +162,12 @@ The order of the sources is the order of the `app-icons` spec: owner image, mono
 - Monochrome layer: `AdaptiveIconDrawable.getMonochrome()`, cropped to its middle 72 of 108 parts, as the foreground layer is.
 - Icon pack: the Hub finds packs by the intent actions `org.adw.launcher.THEMES` and `com.novalauncher.THEME`. The parser takes an `XmlPullParser` and maps a component to a drawable name. The Hub opens `appfilter.xml` from the assets of the pack, or from its `res/xml`.
 - The selected pack applies only while it is installed. When it is not, the Hub acts as if the setting were empty, and the settings page shows none.
-- Silhouette rule, on an array of pixels. If at least 5 % of the pixels have an alpha under 128, the mask is the alpha. If not, the mask is the distance in RGB from the mean colour of the four corners: 0 under a distance of 24, 255 over 96, linear between.
+- Silhouette rule, on an array of pixels. It finds the glyph of an icon: the part that stands out from its plate or its background.
+- The shape is the set of pixels with an alpha of 128 or more. The edge colour is the mean colour of the rim of the shape: each shape pixel at the border of the image or next to a pixel outside the shape.
+- The distance of a pixel is its Euclidean distance in RGB from the edge colour. A threshold splits the shape pixels into near and far. The threshold comes from the method of Otsu on the distances, and is at least 24.
+- When the far pixels are between 3 % and 60 % of the shape, the icon is a glyph on a plate. The mask is then the far pixels: 0 at the threshold minus 16, 255 at the threshold plus 16, linear between.
+- In every other case the shape itself is the glyph, and the mask is the alpha of the image.
+- An image that is not square keeps its aspect ratio and sits in the middle of the mask.
 - The rule turns a pack drawable, an app icon and an owner image into a mask. For an adaptive icon the input is the foreground layer, cropped to its middle 72 of 108 parts. For any other icon the input is the whole bitmap.
 - Owner image: the system document picker returns the file. `icons` scales it so that its longer side is at most 512 px and writes it to `files/icons/<name>.png` in the private storage. The name is the first 16 hex digits of the SHA-256 of the component. The file itself is the record: `icons` sets and removes it. No storage permission is needed.
 - When a source fails for an app, for example on a broken pack file, the resolver uses the next source.
