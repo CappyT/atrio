@@ -12,15 +12,8 @@ import sh.cappyt.atrio.design.Palette
 const val BACKDROP_LANDSCAPE = "landscape"
 const val BACKDROP_WALLPAPER = "wallpaper"
 
-/**
- * What the landscape gives to the interface: the Accent and Plate of its palette, and its brightest colour under
- * the text bands. The defaults are the dusk values of the mock.
- */
-data class LandscapeColors(
-    val accent: Color = Palette.MockAccent,
-    val plate: Color = Palette.MockPlate,
-    val brightest: Color = Color(0xFFF7C98B),
-)
+/** What the landscape gives to the interface: the Accent and Plate of its palette. The defaults are the dusk values of the mock. */
+data class LandscapeColors(val accent: Color = Palette.MockAccent, val plate: Color = Palette.MockPlate)
 
 /**
  * The Backdrop in use. [mode] is [BACKDROP_LANDSCAPE] or [BACKDROP_WALLPAPER], [system] the colours of the system
@@ -38,8 +31,8 @@ class BackdropState(
         if (wallpaper) componentColors(fromSystem) else ComponentColors(fromLandscape.accent, fromLandscape.plate)
     }.distinctUntilChanged()
 
-    /** The brightest colour of the Backdrop: the input of [HomeVeil]. */
-    val veilInput: Flow<Color> = combine(showsWallpaper, system, landscape) { wallpaper, fromSystem, fromLandscape ->
-        if (wallpaper) veilInput(fromSystem) else fromLandscape.brightest
+    /** The argument of [HomeVeil]: null over the landscape, the brightest colour of the system wallpaper over it. */
+    val veilInput: Flow<Color?> = combine(showsWallpaper, system) { wallpaper, fromSystem ->
+        if (wallpaper) veilInput(fromSystem) else null
     }.distinctUntilChanged()
 }

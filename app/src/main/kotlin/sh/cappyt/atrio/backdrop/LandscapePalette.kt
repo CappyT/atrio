@@ -46,21 +46,23 @@ val Dusk = palette(
     plate = Palette.MockPlate,
 )
 
+// Dawn, day and night keep Paper text readable under the mock veil at each text row of the home screen:
+// the sky from its third colour down and the far ridge sit behind the app name and its line, where the veil is thin.
 val Dawn = palette(
-    sky = listOf(0xFF3B4A78, 0xFF6F7AA6, 0xFFC9A0B0, 0xFFF3C3A0, 0xFFFBE2BF),
+    sky = listOf(0xFF3B4A78, 0xFF6F7AA6, 0xFFAA8098, 0xFFDDA88C, 0xFFFBE2BF),
     sun = 0xFFFBE6C6,
     cloud = 0xFFFBE2BF,
-    ridges = listOf(0xFFA9A3C4 to 0xFF7E7AA6, 0xFF6C6A98 to 0xFF48487A, 0xFF3A3C66 to 0xFF20223F),
+    ridges = listOf(0xFF938DB4 to 0xFF7E7AA6, 0xFF6C6A98 to 0xFF48487A, 0xFF3A3C66 to 0xFF20223F),
     pine = 0xFF171830,
     accent = Color(0xFFF4B8A4),
     plate = Color(0xFF6A5687),
 )
 
 val Day = palette(
-    sky = listOf(0xFF2C5A8A, 0xFF4A7DAB, 0xFF86ADC6, 0xFFB7CFD0, 0xFFD6DCCB),
+    sky = listOf(0xFF2C5A8A, 0xFF4A7DAB, 0xFF6590B6, 0xFF8FB4C4, 0xFFD6DCCB),
     sun = 0xFFF6EDC8,
     cloud = 0xFFEEF2EE,
-    ridges = listOf(0xFF7FA59A to 0xFF5A8580, 0xFF4A7672 to 0xFF2F5458, 0xFF26464A to 0xFF142A30),
+    ridges = listOf(0xFF709A8E to 0xFF5A8580, 0xFF4A7672 to 0xFF2F5458, 0xFF26464A to 0xFF142A30),
     pine = 0xFF0E2024,
     accent = Color(0xFFA6D8C9),
     plate = Color(0xFF3F6A7A),
@@ -110,9 +112,9 @@ fun LandscapePalette.fill(tint: Tint): Color = when (tint) {
     Tint.Pine -> pine
 }
 
-/** What the palette gives to the interface. Each colour of the scene is under a text band: the brightest one counts. */
+/** What the palette gives to the interface. */
 val LandscapePalette.colors: LandscapeColors
-    get() = LandscapeColors(accent, plate, (sky + sun + cloud + pine + ridges.flatMap { listOf(it.light, it.dark) }).maxBy(::luminance))
+    get() = LandscapeColors(accent, plate)
 
 /** The palette at [time]: night, dawn, day and dusk hold or turn into the next one. */
 fun paletteAt(time: LocalTime): LandscapePalette {

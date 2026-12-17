@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -17,15 +18,16 @@ import kotlin.math.pow
 import sh.cappyt.atrio.design.Palette
 
 const val TEXT_CONTRAST = 4.5
+
+/** The contrast that large text needs: the clock and the name of the app in focus. */
+const val LARGE_TEXT_CONTRAST = 3.0
 const val FULL_VEIL_ALPHA = 0.84f
 
 /** The home screen has text from the top to this height. */
-val HomeTopBandEnd = 96.dp
+val HomeTopBandEnd = 116.dp
 
 /** The home screen has text from this height to the bottom. */
 val HomeBottomBandStart = 210.dp
-
-private val BandReturn = 40.dp
 
 private val MockStops = listOf(0f to 0.80f, 0.30f to 0f, 0.40f to 0f, 0.76f to 0.85f, 1f to 0.95f)
 
@@ -52,9 +54,9 @@ fun veiled(backdrop: Color, alpha: Float): Color = Color(
     blue = backdrop.blue + (Palette.Ink.blue - backdrop.blue) * alpha,
 )
 
-/** The lowest veil alpha that gives Paper text a contrast of [TEXT_CONTRAST] over [backdrop]. */
-fun veilAlphaFor(backdrop: Color): Float {
-    fun readable(alpha: Float) = contrast(Palette.Paper, veiled(backdrop, alpha)) >= TEXT_CONTRAST
+/** The lowest veil alpha that gives Paper text a contrast of [ratio] over [backdrop]. */
+fun veilAlphaFor(backdrop: Color, ratio: Double = TEXT_CONTRAST): Float {
+    fun readable(alpha: Float) = contrast(Palette.Paper, veiled(backdrop, alpha)) >= ratio
     if (readable(0f)) return 0f
     // The luminance under the veil is convex in the alpha, and full Ink is readable: one crossing exists.
     var low = 0f
@@ -76,28 +78,33 @@ fun mockVeilAlpha(fraction: Float): Float {
 }
 
 /**
- * Alpha of the home veil at the height [y] of a screen [height] high, over a Backdrop whose brightest colour is [input].
- * Inside a text band it is the larger of the mock alpha and [veilAlphaFor]. Outside, it returns to the mock alpha.
+ * Alpha of the home veil at the height [y] of a screen [height] high. Over the landscape, [wallpaper] is null and
+ * the veil is the one of the mock. Over the system wallpaper, [wallpaper] is its brightest colour: inside a text band
+ * the alpha is the larger of the mock alpha and [veilAlphaFor], and between the bands it falls to the mock alpha.
  */
-fun homeVeilAlpha(y: Dp, height: Dp, input: Color): Float = homeVeilAlpha(y, height, veilAlphaFor(input))
+fun homeVeilAlpha(y: Dp, height: Dp, wallpaper: Color?): Float = homeVeilAlpha(y, height, wallpaper?.let(::veilAlphaFor) ?: 0f)
 
-private fun homeVeilAlpha(y: Dp, height: Dp, textAlpha: Float): Float {
-    val mock = mockVeilAlpha(y / height)
-    val outside = if (y <= HomeTopBandEnd || y >= HomeBottomBandStart) 0.dp else min(y - HomeTopBandEnd, HomeBottomBandStart - y)
-    val share = (1 - outside / BandReturn).coerceAtLeast(0f)
-    return mock + (textAlpha - mock).coerceAtLeast(0f) * share
+private fun homeVeilAlpha(y: Dp, height: Dp, textAlpha: Float): Float = max(mockVeilAlpha(y / height), textAlpha * bandShare(y))
+
+/** 1 in a text band. Between the bands it falls to 0 in the middle of the gap, with no slope at either end. */
+private fun bandShare(y: Dp): Float {
+    if (y <= HomeTopBandEnd || y >= HomeBottomBandStart) return 1f
+    val middle = (HomeTopBandEnd + HomeBottomBandStart) / 2
+    val t = abs((y - middle) / (middle - HomeTopBandEnd))
+    return t * t * (3 - 2 * t)
 }
 
-private fun min(a: Dp, b: Dp) = if (a < b) a else b
-
-/** The veil of the home screen. [input] is the brightest colour of the Backdrop. */
+/**
+ * The veil of the home screen for the Backdrop in use: [wallpaper] is null over the landscape, and the brightest
+ * colour of the system wallpaper over it.
+ */
 @Composable
-fun HomeVeil(input: Color, modifier: Modifier = Modifier) {
+fun HomeVeil(wallpaper: Color?, modifier: Modifier = Modifier) {
     Spacer(
         modifier.fillMaxSize().drawWithCache {
             val height = size.height.toDp()
-            val textAlpha = veilAlphaFor(input)
-            // One stop for each dp: the alpha is not linear in the return zones.
+            val textAlpha = wallpaper?.let(::veilAlphaFor) ?: 0f
+            // One stop for each dp: the alpha is a curve between the text bands.
             val steps = ceil(height.value).toInt().coerceAtLeast(1)
             val stops = Array(steps + 1) {
                 val fraction = it.toFloat() / steps

@@ -3,6 +3,7 @@ package sh.cappyt.atrio.backdrop
 import androidx.compose.ui.graphics.Color
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -21,6 +22,34 @@ class LandscapePaletteTest {
     private fun colors(palette: LandscapePalette) = scene(palette) + palette.accent + palette.plate
 
     private fun channels(color: Color) = listOf(color.red, color.green, color.blue)
+
+    /** A text row of the home screen, in dp from the top of a screen of 832 x 468 dp, with the contrast that its text needs. */
+    private class TextRow(val name: String, val top: Int, val bottom: Int, val ratio: Double)
+
+    private val rows = listOf(
+        TextRow("clock", 24, 83, LARGE_TEXT_CONTRAST),
+        TextRow("readings", 30, 50, TEXT_CONTRAST),
+        TextRow("date", 93, 116, TEXT_CONTRAST),
+        TextRow("app name", 216, 248, LARGE_TEXT_CONTRAST),
+        TextRow("last-opened line", 254, 272, TEXT_CONTRAST),
+        TextRow("legend", 424, 448, TEXT_CONTRAST),
+    )
+
+    private val unitsPerDp = MESH_WIDTH / 832
+
+    /** The sky and ridge tints of the polygons that cross each row. The sun, the clouds and the pines do not count. */
+    private val tints = rows.associateWith { row ->
+        landscapeMesh().filter { it.tint is Tint.Sky || it.tint is Tint.Ridge }.filter { polygon ->
+            val ys = polygon.points.filterIndexed { index, _ -> index % 2 == 1 }
+            ys.max() >= row.top * unitsPerDp && ys.min() <= row.bottom * unitsPerDp
+        }.map { it.tint }.distinct()
+    }
+
+    /** The lowest contrast of Paper text in [row]: over the mock veil at each dp, over the brightest colour of the row. */
+    private fun contrastIn(row: TextRow, palette: LandscapePalette): Double {
+        val brightest = tints.getValue(row).map(palette::fill).maxBy(::luminance)
+        return (row.top..row.bottom).minOf { contrast(Palette.Paper, veiled(brightest, mockVeilAlpha(it / 468f))) }
+    }
 
     @Test
     fun eachTimeOfDayHoldsItsPalette() {
@@ -82,14 +111,41 @@ class LandscapePaletteTest {
     fun duskGivesTheMockColoursToTheInterface() {
         assertEquals(Palette.MockAccent, Dusk.colors.accent)
         assertEquals(Palette.MockPlate, Dusk.colors.plate)
-        assertEquals(Dusk.sun, Dusk.colors.brightest)
     }
 
     @Test
-    fun brightestColourIsTheOneWithTheMostLuminance() {
+    fun everyTextRowHasASkyOrRidgeColour() {
+        for (row in rows) assertTrue(tints.getValue(row).isNotEmpty(), row.name)
+    }
+
+    @Test
+    fun textIsReadableAtEachTextRowUnderTheMockVeil() {
         for ((name, palette) in named) {
-            assertEquals(scene(palette).maxOf(::luminance), luminance(palette.colors.brightest), name)
+            for (row in rows) {
+                val lowest = contrastIn(row, palette)
+                assertTrue(lowest >= row.ratio, "$name, ${row.name}: $lowest")
+            }
         }
+    }
+
+    @Test
+    fun textIsReadableAtEachTextRowAtEveryMinute() {
+        for (minute in 0 until 24 * 60) {
+            val palette = paletteAt(LocalTime.ofSecondOfDay(minute * 60L))
+            for (row in rows) {
+                val lowest = contrastIn(row, palette)
+                assertTrue(lowest >= row.ratio, "minute $minute, ${row.name}: $lowest")
+            }
+        }
+    }
+
+    @Test
+    fun printsTheLowestContrastOfEachPalette() {
+        for ((name, palette) in named) {
+            println("$name: " + rows.joinToString { "${it.name} %.2f".format(Locale.ROOT, contrastIn(it, palette)) })
+        }
+        val day = (0 until 24 * 60).map { paletteAt(LocalTime.ofSecondOfDay(it * 60L)) }
+        println("every minute: " + rows.joinToString { row -> "${row.name} %.2f".format(Locale.ROOT, day.minOf { contrastIn(row, it) }) })
     }
 
     // The night is for an AMOLED screen in a dark room: the sky and the ridges stay near black.

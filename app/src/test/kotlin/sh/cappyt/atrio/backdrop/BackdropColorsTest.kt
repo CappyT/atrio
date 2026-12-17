@@ -92,7 +92,7 @@ class BackdropColorsTest {
         val state = BackdropState(flowOf(BACKDROP_LANDSCAPE), flowOf(SystemColors(red, null, Color.White)))
         assertEquals(false, state.showsWallpaper.first())
         assertEquals(ComponentColors(Color(0xFFF7C98B), Color(0xFF5A4A8E)), state.colors.first())
-        assertEquals(Color(0xFFF7C98B), state.veilInput.first())
+        assertEquals(null, state.veilInput.first())
     }
 
     @Test

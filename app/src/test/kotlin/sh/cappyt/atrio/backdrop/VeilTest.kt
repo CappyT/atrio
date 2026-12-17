@@ -26,13 +26,15 @@ class VeilTest {
     fun alphaGivesPaperTheTextContrast() {
         for (input in inputs) {
             assertTrue(paperOver(input, veilAlphaFor(input)) >= TEXT_CONTRAST, "$input")
+            assertTrue(paperOver(input, veilAlphaFor(input, LARGE_TEXT_CONTRAST)) >= LARGE_TEXT_CONTRAST, "$input")
+            assertTrue(veilAlphaFor(input, LARGE_TEXT_CONTRAST) <= veilAlphaFor(input), "$input")
         }
     }
 
     @Test
     fun alphaIsTheLowestThatWorks() {
         val alpha = veilAlphaFor(Color.White)
-        assertTrue(alpha in 0.55f..0.70f, "$alpha")
+        assertEquals(0.60f, alpha, 0.005f)
         assertTrue(paperOver(Color.White, alpha - 0.001f) < TEXT_CONTRAST)
         assertEquals(0f, veilAlphaFor(Color.Black))
         assertEquals(0f, veilAlphaFor(Palette.Ink))
@@ -41,7 +43,7 @@ class VeilTest {
     @Test
     fun paperIsReadableOnWhiteInEachTextBand() {
         val bands = heights.filter { it <= HomeTopBandEnd || it >= HomeBottomBandStart }
-        assertEquals(97 + 259, bands.size)
+        assertEquals(117 + 259, bands.size)
         for (y in bands) {
             assertTrue(paperOver(Color.White, homeVeilAlpha(y, height, Color.White)) >= TEXT_CONTRAST, "$y")
         }
@@ -62,6 +64,11 @@ class VeilTest {
     }
 
     @Test
+    fun veilOverTheLandscapeIsTheMockVeil() {
+        for (y in heights) assertEquals(mockVeilAlpha(y / height), homeVeilAlpha(y, height, null))
+    }
+
+    @Test
     fun darkBackdropKeepsTheMockVeil() {
         for (y in heights) assertEquals(mockVeilAlpha(y / height), homeVeilAlpha(y, height, Color.Black))
     }
@@ -79,17 +86,21 @@ class VeilTest {
     }
 
     @Test
-    fun veilReturnsToTheMockOverFortyDp() {
+    fun wallpaperVeilFallsToTheMockInTheMiddleOfTheGap() {
         val text = veilAlphaFor(Color.White)
         assertEquals(text, homeVeilAlpha(HomeTopBandEnd, height, Color.White))
         assertEquals(text, homeVeilAlpha(HomeBottomBandStart, height, Color.White))
-        for (y in listOf(136.dp, 150.dp, 170.dp)) {
-            assertEquals(mockVeilAlpha(y / height), homeVeilAlpha(y, height, Color.White), 1e-6f)
+        assertEquals(mockVeilAlpha(163.dp / height), homeVeilAlpha(163.dp, height, Color.White))
+        val gap = (116..210).map { homeVeilAlpha(it.dp, height, Color.White) }
+        assertTrue(gap.take(48).zipWithNext().all { (a, b) -> b < a })
+        assertTrue(gap.drop(47).zipWithNext().all { (a, b) -> b > a })
+    }
+
+    @Test
+    fun wallpaperVeilHasNoStep() {
+        for (input in inputs) {
+            val steps = heights.map { homeVeilAlpha(it, height, input) }.zipWithNext { a, b -> kotlin.math.abs(b - a) }
+            assertTrue(steps.max() <= 0.02f, "$input ${steps.max()}")
         }
-        val half = homeVeilAlpha(116.dp, height, Color.White)
-        val mock = mockVeilAlpha(116.dp / height)
-        assertEquals(mock + (text - mock) / 2, half, 1e-6f)
-        val falling = (96..136).map { homeVeilAlpha(it.dp, height, Color.White) }
-        assertTrue(falling.zipWithNext().all { (a, b) -> b <= a })
     }
 }
