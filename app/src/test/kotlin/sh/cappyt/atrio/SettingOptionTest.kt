@@ -27,6 +27,7 @@ class SettingOptionTest {
         assertEquals(setOf("c/d", "e/f"), hidden?.hidden)
         assertEquals(listOf("a/b"), hidden?.pinned)
         assertEquals(emptyList(), pinned?.withSetting("pinned=")?.pinned)
+        assertEquals(listOf("a.b/a.b.Main", "c/d.E"), state.withSetting("pinned=a.b/.Main,c/d.E")?.pinned)
     }
 
     @Test

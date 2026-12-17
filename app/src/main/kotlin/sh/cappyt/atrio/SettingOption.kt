@@ -24,4 +24,11 @@ fun HubState.withSetting(entry: String): HubState? {
     }
 }
 
-private fun components(value: String): List<String> = value.split(',').filter { it.isNotBlank() }.distinct()
+private fun components(value: String): List<String> =
+    value.split(',').filter { it.isNotBlank() }.map(::fullComponent).distinct()
+
+/** `adb` prints a class of the app's own package in the short form `pkg/.Cls`: the store holds `pkg/pkg.Cls`. */
+private fun fullComponent(component: String): String {
+    val (pkg, cls) = component.split('/', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+    return if (cls.startsWith(".")) "$pkg/$pkg$cls" else component
+}
