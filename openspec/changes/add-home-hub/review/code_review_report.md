@@ -53,3 +53,18 @@ Not checked by the reviewer: audio after a route change, the back gesture of the
 Checked with no defect: the Library (focus after a pin and a hide, counts, plural forms, the empty state, legend against handler, the ellipsis of a long label); the home screen (focus after each change of the list, the panel, cancel and keep of a move, the empty dock); the settings (the last Hidden App, back in the menu and in the content, a pack that is removed); each English string has its Italian string, and no text is built from parts; odd icons (1 px, 4096 px, very wide, animated, transparent) and odd pack files (30000 items, a truncated file); a refused start writes no opened time; Atrio is in no list.
 
 Not checked by the reviewer: an app on a storage that is not ready, a disabled app, the removal of a pack, an app update, a second icon pack, the picker flow, and the English layout on the device.
+
+## Resolution
+
+Each finding with the decision "Fix" is fixed, and no review test is ignored.
+
+| Part | Commit | Evidence |
+|---|---|---|
+| Half A: A1 to A3, A5 to A11 | 9a7ab36 | A1: on the device, a held hat value gives no move after the notification shade takes the focus. A2: with Atrio in the background, `dumpsys media.audio_flinger` lists no track of Atrio, and the free fast slots go from `0xc0` to `0xfc`. A3: the recreation tests pass on the device. The other findings have JVM tests |
+| Half B: B1, B2, B4 to B14 | a075f5a | B1: on the device, a tap moves a plate in move mode, and the order in the store changes. B13: a long press on a row moves the focus and opens no picker. B14: the Library plate shows "Impostazioni" for X, and X opens the settings. The other findings have JVM or instrumented tests |
+| The Hub connects both halves (B5, B8) | 8f34f30 | An owner image follows a rename and is deleted with its app. An icon on the screen is resolved again when the app list changes |
+
+After the fixes, on `main`: 520 JVM tests and 99 instrumented tests on the device, 0 failures. One measurement test is skipped by design.
+
+No device evidence: A8 (one Root Helper client for the process) and A11 (the colours of the wallpaper off the main thread) are read in the code. B2 has a JVM test, and the scenario run of task 11.2 checks it on the device with a disabled app. B5 and B8 on a real app update are not checked.
+
