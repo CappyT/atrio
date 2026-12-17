@@ -5,7 +5,7 @@ Two review agents that did not see the work read the specs and the code. Each wr
 | Half | Packages | Reviewer | State |
 |---|---|---|---|
 | A | base package, `input`, `device`, `setup`, `feedback`, `backdrop` | opus, effort xhigh | Done |
-| B | `store`, `apps`, `icons`, `design`, `home`, `library`, `settings` | opus, effort high | In work |
+| B | `store`, `apps`, `icons`, `design`, `home`, `library`, `settings` | opus, effort high | Done |
 
 The package `root` had its own review during task 2.2.
 
@@ -32,4 +32,24 @@ Not checked by the reviewer: audio after a route change, the back gesture of the
 
 ## Half B
 
-In work.
+| Id | Severity | Finding | Decision |
+|---|---|---|---|
+| B1 | Major | In move mode on the home screen, touch cannot move a plate: a tap on a plate does nothing, and the Move entry of the legend has no action. Seen on the device. | Fix. A tap on another plate moves the plate to that place. The Move entry stays a hint. |
+| B2 | Major | A package that is disabled or not available for a moment runs the store cleanup, which deletes its pin, its place and its hidden level. An app on a storage that is not ready at boot loses its level. Proved by a JVM test. | Fix. The store removes entries only when the system reports a removed package. |
+| B3 | Nit | In move mode the app name and its line stay visible, and the design said that they fade. | Accept the code. The design was wrong: the name tells which plate moves. |
+| B4 | Nit | A rename into an activity that is hidden leaves the app in two levels. | Fix. The moved entry wins. |
+| B5 | Nit | An owner image does not follow a renamed launch activity, and no code deletes the image of a removed app. | Fix. `apps` reports each rename and removal, and the Hub moves or deletes the image. |
+| B6 | Nit | A fully transparent owner image is stored and gives no mask. The row shows no message and no way to remove the file. | Fix. `icons` refuses an image that gives no mask. |
+| B7 | Nit | A resolve of the old pack that ends after a pack switch writes its mask into the cache. | Fix. A resolve that began before a clear does not write into the cache. |
+| B8 | Nit | An icon on the screen is not resolved again after an app update or after the removal of the selected pack. Inferred. | Fix. The app list has a revision number, and the Hub resolves again when it changes. |
+| B9 | Nit | The lists sort a name with an accent after "Z". | Fix. The lists use the collation of the system language. |
+| B10 | Nit | While Atrio holds the home role, the about row still offers "Change", and a confirm plays its sound and changes nothing. | Fix. The row has no action then. |
+| B11 | Nit | A stored key of the wrong type throws in the constructor of the `Hub`, so the home screen fails at each start. | Fix. Such a value counts as absent. |
+| B12 | Nit | A refused start of the Device screen or of the app details page shows no message. Any refused start says "no longer installed", also for an app that is installed. | Fix. Two messages. |
+| B13 | Nit | With touch only, "Remove image" is reachable only after the picker opens and closes. | Fix. A long press on a row puts the focus on it and does not confirm. |
+| B14 | Nit | The options panel of the Library plate has one row and covers half of the plate in focus. Seen on the device. | Fix. No panel on the Library plate: X opens the settings, and the legend says "Settings". |
+| B15 | Nit | The Italian texts say "Sfondo" for Backdrop, and the glossary lists "background" under Avoid. | Accept. The Avoid words are English, and "Sfondo" is the Italian word of the owner. The design now says so. |
+
+Checked with no defect: the Library (focus after a pin and a hide, counts, plural forms, the empty state, legend against handler, the ellipsis of a long label); the home screen (focus after each change of the list, the panel, cancel and keep of a move, the empty dock); the settings (the last Hidden App, back in the menu and in the content, a pack that is removed); each English string has its Italian string, and no text is built from parts; odd icons (1 px, 4096 px, very wide, animated, transparent) and odd pack files (30000 items, a truncated file); a refused start writes no opened time; Atrio is in no list.
+
+Not checked by the reviewer: an app on a storage that is not ready, a disabled app, the removal of a pack, an app update, a second icon pack, the picker flow, and the English layout on the device.

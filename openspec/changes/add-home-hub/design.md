@@ -177,6 +177,7 @@ Touch produces the same actions:
 
 - A tap on a plate or a row puts the focus on it and confirms.
 - A long press on a plate opens the options.
+- A long press on a row of the settings puts the focus on it and does not confirm, so that a touch on a legend entry can run its other action.
 - Each entry of the legend is a button: a tap runs its action.
 - A drag scrolls the dock and the grid.
 
@@ -199,8 +200,10 @@ One class in `store` owns the SharedPreferences file `hub` and exposes each valu
 
 - The key of an app is its launch component, written as `package/class`.
 - The logic is a set of pure functions on an immutable state value: pin, unpin, hide, unhide, move, remove, rename. JVM tests cover them. A thin adapter reads and writes the file, and an instrumented test covers it.
-- At start and on each change of the app list, the store removes the entries of apps that are gone.
-- An update can rename the launch activity of an app. If a stored component is gone and its package has exactly one launchable activity, the entry moves to that activity.
+- The store removes the entries of a package only when the system reports that the package was removed. An app that is missing from the list for another reason keeps its level and its place: a disabled app, an app on a storage that is not ready, a list that is empty for a moment at boot. The app returns to them when it is back.
+- An entry of a package that was removed while the Hub did not run stays in the store and is not shown.
+- An update can rename the launch activity of an app. If a stored component is gone, its package is in the list, and the package has exactly one launchable activity, the entry moves to that activity. When that activity already has a level, the moved entry wins: an app has one level.
+- A stored value of the wrong type counts as absent, and its default applies. A broken store must not stop the home screen.
 
 Rejected: DataStore and Room. The data is a few dozen small values, and the platform API covers it.
 
@@ -210,7 +213,9 @@ Rejected: DataStore and Room. The data is a few dozen small values, and the plat
 - `LauncherApps` adds an entry for an app that has no such activity. `apps` drops those entries.
 - `apps` joins the list with the levels from `store` and exposes three lists: Pinned Apps, Library and Hidden Apps. `apps` also drops the entries of the Atrio package, so a debug activity cannot put Atrio in a list.
 - `apps` starts an app with `LauncherApps.startMainActivity` and writes the `opened` time to the store.
-- At start and on each callback, `apps` calls the store functions that remove the entries of apps that are gone and move the entry of a renamed launch activity.
+- On each callback, `apps` moves the entry of a renamed launch activity. On the callback for a removed package, it removes the entries of that package.
+- `apps` tells its caller about each rename and each removal, and counts the changes of the app list in a revision number. The Hub uses them: an owner image follows a rename, the image of a removed app is deleted, and an icon on the screen is resolved again when the revision changes.
+- The lists are sorted by name with the collation of the system language, so a name with an accent sits at its letter.
 
 Rejected: an intent query through `PackageManager`. It gives no callback when the app list changes.
 
@@ -235,7 +240,8 @@ The order of the sources is the order of the `app-icons` spec: owner image, mono
 - The rule turns a pack drawable, an app icon and an owner image into a mask. For an adaptive icon the input is the foreground layer, cropped to its middle 72 of 108 parts. For any other icon the input is the whole bitmap.
 - Owner image: the system document picker returns the file. `icons` scales it so that its longer side is at most 512 px and writes it to `files/icons/<name>.png` in the private storage. The name is the first 16 hex digits of the SHA-256 of the component. The file itself is the record: `icons` sets and removes it. No storage permission is needed.
 - When a source fails for an app, for example on a broken pack file, the resolver uses the next source.
-- `icons` caches masks in memory, by component and source. It clears the cache when an owner image or the pack setting changes. There is no disk cache in this phase: no measurement shows a slow start.
+- `icons` caches masks in memory, by component and source. It clears the cache when an owner image or the pack setting changes, and when the app list changes. A resolve that began before a clear does not write into the cache. There is no disk cache in this phase: no measurement shows a slow start.
+- `icons` refuses an owner image that gives no mask, such as a fully transparent image, and stores nothing.
 
 Rejected: a colour filter on the full colour icon. A full-bleed icon then becomes a filled square.
 
@@ -381,15 +387,15 @@ Home screen, as in `docs/design/screens/1-home.png`:
 - Readings row at the top right, from `readingsRow()`.
 - The dock: the Pinned Apps, then the Library plate. A new home entry has the first Pinned App in focus, or the Library plate when there is none.
 - Name of the plate in focus, and one line under it. For an app, the last-opened line: "Opened today", "Opened yesterday", "Opened N days ago" up to 30 days, "Opened on" with the date after that, and "Not opened yet". For the Library plate, the counts of the Library page. With no Pinned App, the line says: "Pin an app from the Library."
-- Confirm starts the app in focus, or opens the Library from the Library plate. When the app does not start, the page shows the message "This app is no longer installed".
+- Confirm starts the app in focus, or opens the Library from the Library plate. When the app does not start and is no longer installed, the page shows the message "This app is no longer installed". When the system refuses the start of an installed app, of the Device screen or of the app details page, the message is "This cannot be opened".
 - The secondary action (Y) is the Device button. Until phase 2 it starts `com.rp.settings/com.ro.settings.activity.MainSettingsActivity`.
-- Options (X) opens a list panel over the dock, in the style of the session card of `docs/design/screens/5-overlay.png`: the name of the app, then rows of 44 dp with an icon. Rows for an app: move, remove from the home screen, hide, app info, settings of Atrio. For the Library plate the panel has one row: settings of Atrio.
+- Options (X) opens a list panel over the dock, in the style of the session card of `docs/design/screens/5-overlay.png`: the name of the app, then rows of 44 dp with an icon. Rows for an app: move, remove from the home screen, hide, app info, settings of Atrio. On the Library plate there is no panel: X opens the settings of Atrio, and the legend names it "Settings".
 - In the panel, up and down move, confirm runs the row, and back closes the panel. "Remove from the home screen" returns the app to the Library. "App info" opens the app details page of the system.
-- Move mode: left and right move the plate, confirm keeps the new place, back restores the old place. The plate slides to its new place with the focus timing.
-- While the panel is open or move mode is on, the name and its line fade out, and the other actions do nothing. A tap outside the panel closes it.
+- Move mode: left and right move the plate, confirm keeps the new place, back restores the old place. The plate slides to its new place with the focus timing. A tap on another plate moves the plate to that place.
+- While the panel is open, the name and its line fade out. In move mode they stay: they name the plate that moves. In both states the other actions do nothing. A tap outside the panel closes it.
 - The panel rows have these glyphs: two arrows for move, a cross for remove, an eye with a line for hide, a circle with an "i" for app info, a gear for the settings of Atrio.
 - The "Opened on" form shows day, month and year. Its Italian text is "Ultima apertura:" with the date.
-- Legend: Open, Options, Device, Library. With the panel open: Select, Close. In move mode: Move (with the key text "D-pad"), Keep, Cancel.
+- Legend: Open, Options, Device, Library. On the Library plate: Open, Settings, Device. With the panel open: Select, Close. In move mode: Move (with the key text "D-pad"), Keep, Cancel. The Move entry is a hint and takes no tap: a tap on a plate does the move.
 
 Library page, as in `docs/design/screens/2-library.png`:
 
@@ -407,7 +413,7 @@ Settings page, in the layout of `docs/design/screens/4-device-page.png`: the tit
 | Icons | One row for the icon pack: confirm goes to the next of none and each installed pack, and the value is the name of the pack or "None". Then one row for each app, with its icon, its name and the source of its icon as the value: confirm picks an image with the document picker of the system, and options removes the image |
 | Sound and haptics | Two rows with a switch: interface sounds, haptics |
 | Hidden Apps | One row for each Hidden App, with its icon and name: confirm returns the app to the Library, and the legend names the action "Show in Library". With no Hidden App, the text "No app is hidden" |
-| About | Version. Root Helper: "Available" or "Not available", from the probe. Home app: "Atrio" or "Another app"; confirm runs the home role steps again, with the message and the dialog when the steps need them. Font: "Bricolage Grotesque, SIL Open Font License 1.1" |
+| About | Version. Root Helper: "Available" or "Not available", from the probe. Home app: "Atrio" or "Another app". While another app holds the role, confirm runs the home role steps again, with the message and the dialog when the steps need them. While Atrio holds it, the row has no action. Font: "Bricolage Grotesque, SIL Open Font License 1.1" |
 
 - The icon sources have these names: your image, app icon, icon pack, silhouette.
 - When the picked image cannot be read, the page shows the message "This image cannot be used".
@@ -417,6 +423,7 @@ Settings page, in the layout of `docs/design/screens/4-device-page.png`: the tit
 ### Languages and privacy
 
 - Text is in Android string resources: English by default, Italian in `values-it`.
+- The "Avoid" words of the glossary are English. The Italian interface says "Sfondo" for Backdrop, "Libreria" for Library and "App nascoste" for Hidden Apps.
 - The manifest removes the internet permission from the merged manifest, so a library cannot add it.
 - A Gradle task, `checkNoInternetPermission`, reads the merged manifest of the debug and the release variant and fails when it requests the permission. The `check` task and both `assemble` tasks depend on it.
 
