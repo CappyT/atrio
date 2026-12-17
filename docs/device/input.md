@@ -56,15 +56,27 @@ In the table, "intended" is a code that the design or `device-facts.md` gives. I
 | M2 | Xbox | KEYCODE_BUTTON_Z (101), intended | none | not measured |
 | M2 | Retro | KEYCODE_BUTTON_Z (101), intended | none | not measured |
 | M2 | None | KEYCODE_BUTTON_Z (101), intended | none | not measured |
-| D-pad up | Xbox | KEYCODE_DPAD_UP (19), intended | Move up | not measured |
-| D-pad up | Retro | KEYCODE_DPAD_UP (19), intended | Move up | not measured |
-| D-pad up | None | KEYCODE_DPAD_UP (19), intended | Move up | not measured |
-| D-pad down | Xbox | KEYCODE_DPAD_DOWN (20), intended | Move down | not measured |
-| D-pad down | Retro | KEYCODE_DPAD_DOWN (20), intended | Move down | not measured |
-| D-pad down | None | KEYCODE_DPAD_DOWN (20), intended | Move down | not measured |
-| D-pad left | Xbox | KEYCODE_DPAD_LEFT (21), intended | Move left | not measured |
-| D-pad left | Retro | KEYCODE_DPAD_LEFT (21), intended | Move left | not measured |
-| D-pad left | None | KEYCODE_DPAD_LEFT (21), intended | Move left | not measured |
-| D-pad right | Xbox | KEYCODE_DPAD_RIGHT (22), intended | Move right | not measured |
-| D-pad right | Retro | KEYCODE_DPAD_RIGHT (22), intended | Move right | not measured |
-| D-pad right | None | KEYCODE_DPAD_RIGHT (22), intended | Move right | not measured |
+| D-pad up | Xbox | Hat axis `AXIS_HAT_Y` -1, expected | Move up | injected, not pressed |
+| D-pad up | Retro | Hat axis `AXIS_HAT_Y` -1, expected | Move up | injected, not pressed |
+| D-pad up | None | Hat axis `AXIS_HAT_Y` -1, expected | Move up | injected, not pressed |
+| D-pad down | Xbox | Hat axis `AXIS_HAT_Y` 1, expected | Move down | injected, not pressed |
+| D-pad down | Retro | Hat axis `AXIS_HAT_Y` 1, expected | Move down | injected, not pressed |
+| D-pad down | None | Hat axis `AXIS_HAT_Y` 1, expected | Move down | injected, not pressed |
+| D-pad left | Xbox | Hat axis `AXIS_HAT_X` -1, expected | Move left | injected, not pressed |
+| D-pad left | Retro | Hat axis `AXIS_HAT_X` -1, expected | Move left | injected, not pressed |
+| D-pad left | None | Hat axis `AXIS_HAT_X` -1, expected | Move left | injected, not pressed |
+| D-pad right | Xbox | Hat axis `AXIS_HAT_X` 1, expected | Move right | injected, not pressed |
+| D-pad right | Retro | Hat axis `AXIS_HAT_X` 1, expected | Move right | injected, not pressed |
+| D-pad right | None | Hat axis `AXIS_HAT_X` 1, expected | Move right | injected, not pressed |
+
+## Measured without the owner
+
+Measured on 2026-12-17 over adb, with events injected into the controller node (`sendevent /dev/input/event7`) and the debug build in front.
+
+- The controller declares the D-pad as keys (`BTN_DPAD_UP`, `BTN_DPAD_DOWN`, `BTN_DPAD_LEFT`, `BTN_DPAD_RIGHT`) and as hat axes (`ABS_HAT0X`, `ABS_HAT0Y`).
+- The key layout `/system/usr/keylayout/Generic.kl` has no line for the D-pad keys (544 to 547). An injected `BTN_DPAD_RIGHT` reaches the app as `KEYCODE_UNKNOWN`. So the D-pad can reach an app only as hat axes.
+- The key layout maps the Linux codes 304 to 318 to `BUTTON_A`, `BUTTON_B`, `BUTTON_C`, `BUTTON_X`, `BUTTON_Y`, `BUTTON_Z`, `BUTTON_L1`, `BUTTON_R1`, `BUTTON_L2`, `BUTTON_R2`, `BUTTON_SELECT`, `BUTTON_START`, `BUTTON_MODE`, `BUTTON_THUMBL`, `BUTTON_THUMBR`.
+- An injected hat value of 1 on `ABS_HAT0X`, held for 1.2 s, gives a move right at once, a second move after 0.41 s, then one move each 0.14 s, and no move after the release.
+- An injected value of 32767 on `ABS_X` (the left stick) gives the same moves.
+- Which Linux code each physical button sends, for each controller style, is not measured: the owner session measures it.
+

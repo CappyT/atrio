@@ -117,6 +117,9 @@ Actions:
 - The activity acts on the press of a key, not on its release. A held key repeats only for a move, through the repeat limit.
 - The activity gives the back gesture of the system to the Hub as the back action.
 - The platform sends no event for a stick that does not move. While the stick is past its threshold, the activity calls the stick handler on a timer.
+- The controller declares the D-pad both as keys and as hat axes (measured). The activity consumes each joystick motion event, and moves for a hat value with the rules of the stick. A D-pad key moves through the key map.
+- For an action that the design names no outcome for, the default is silent: home has no sound.
+- When the controller style cannot be read, the style is Retro, the value of the device.
 - A key with no action goes to the system.
 
 Backdrop:
