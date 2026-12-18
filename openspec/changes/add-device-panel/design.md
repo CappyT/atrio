@@ -138,6 +138,7 @@ Rejected:
 - The brightness slider has 21 places. Place n writes the value 1 + 254 x n / 20, rounded. The screen stays on at 1, the lowest brightness (measured). The Hub never writes 0: the display then keeps its brightness. The device ignores `screen_brightness_mode` (measured), so the Hub does not write it.
 - The Custom speed slider and the slider of the LED brightness have 21 places, from 0 to 100 and from `0.00` to `1.00`.
 - A slider shows the place that is nearest to the value of the device.
+- A percent text on the screen has no space before the sign, as the battery reading of phase 1: "45%".
 - A held direction repeats with the repeat limit of phase 1 (`RepeatLimit`).
 - The rule for the place that a slider shows during a move is one state holder of `design`. The Device Panel and the Device Page both use it.
 - The label of a segmented control never ends with an ellipsis. A mode name that does not fit gets a short text for the control.
@@ -236,7 +237,7 @@ The panel is one composable, `DevicePanel(host)`. It is a layer over the home sc
 - The panel uses up, down, left, right, confirm, back, the secondary action and the options action. Each other action does nothing and gives no sound.
 - Back and the secondary action close the panel. The options action (X) closes it and opens the Device Page. A `HOME` intent closes it and resets the stack. The panel also closes when the activity stops.
 - The base package draws the layer: the panel slides in and out over 150 ms. The class `Hub` exposes the state "Device Panel open", and the home screen and the Library hide their legend and their readings row while it is true. The header of the panel shows the readings. The open gives the page-open sound, and the close gives the back sound.
-- In the panel, each action reports its outcome to the host: a move, a confirm for a change, or a refusal. The host gives the sound and the haptic of phase 1 for that outcome. A value row at the end of its values refuses the move, with no sound.
+- In the panel, each action reports its outcome to the host: a move for a focus move, a confirm for a change of a value or of a tile, or a refusal. The Device Page reports the same outcomes. The host gives the sound and the haptic of phase 1 for that outcome. A value row at the end of its values refuses the move, with no sound.
 - Layout, as in `docs/design/screens/3-device-panel.png`. The sizes are in the section "Device Panel" of `docs/design/README.md`.
 
 | Row | Content | Left and right | Confirm |
@@ -278,7 +279,7 @@ The page uses `MenuPage`, as in `docs/design/screens/4-device-page.png`. The tit
 | Performance | A segmented control: Standard, Performance, High Performance |
 | Fan | The header shows the fan speed and the temperature. A segmented control: Off, Quiet, Smart, Sport, Custom. A slider for the Custom speed. A small segmented control for the temperature source: CPU, GPU. A row that opens the vendor screen of the Smart curve |
 | Lights | A switch for the stick LEDs. The colour row with the seven colours. A slider for the brightness |
-| Battery | The header shows the level and the power. A switch for the charge limit, with the line "Stops the charge at 80 %". A switch for the charge separation, with the line "Runs from the charger and does not charge the battery" |
+| Battery | The header shows the level and the power. A switch for the charge limit, with the line "Stops the charge at 80%". A switch for the charge separation, with the line "Runs from the charger and does not charge the battery" |
 | Controller | A segmented control for the style: Xbox, Retro. A segmented control for the trigger mode: Analog, Digital, Both. Rows that open the vendor screens: controller test, key mapping, other controller settings |
 | Screen | A segmented control for the refresh rate: 60 Hz, 120 Hz. The brightness slider |
 | Commands | One row for each Command Tile, with its glyph, its name and the result of its last run. A row "Add a command". With no tile, the text "Add a command to run it from the Device Panel" |
