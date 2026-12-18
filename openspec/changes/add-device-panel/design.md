@@ -139,6 +139,8 @@ Rejected:
 - The Custom speed slider and the slider of the LED brightness have 21 places, from 0 to 100 and from `0.00` to `1.00`.
 - A slider shows the place that is nearest to the value of the device.
 - A held direction repeats with the repeat limit of phase 1 (`RepeatLimit`).
+- The rule for the place that a slider shows during a move is one state holder of `design`. The Device Panel and the Device Page both use it.
+- The label of a segmented control never ends with an ellipsis. A mode name that does not fit gets a short text for the control.
 
 ### Live readings
 
