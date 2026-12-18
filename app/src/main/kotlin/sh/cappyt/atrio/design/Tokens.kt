@@ -181,7 +181,7 @@ object Sizes {
     val TileRadius = 14.dp
     val TileGlyph = 22.dp
     val TileGlyphGap = 4.dp
-    val TileLabelSide = 4.dp
+    val TileLabelSide = 2.dp
     val TileRing = 22.dp
     val TileRingStroke = 2.dp
 
