@@ -25,14 +25,14 @@ import kotlin.math.roundToInt
 
 /**
  * A row with a label, the text of its value and a slider. The slider has the places 0 to [last], and [place] is the
- * place that it shows. A tap or a drag on the row calls [onPlace] with the place under the finger, once for each
- * new place.
+ * place that it shows: null shows no thumb. A tap or a drag on the row calls [onPlace] with the place under the finger,
+ * once for each new place.
  */
 @Composable
 fun SliderRow(
     label: String,
     value: String,
-    place: Int,
+    place: Int?,
     last: Int,
     focused: Boolean,
     onPlace: (Int) -> Unit,
@@ -56,7 +56,7 @@ fun SliderRow(
                     }
                 }
                 detectHorizontalDragGestures(
-                    onDragStart = { sent = shown; send(it.x) },
+                    onDragStart = { sent = shown ?: -1; send(it.x) },
                     onHorizontalDrag = { change, _ -> send(change.position.x) },
                 )
             }
@@ -70,13 +70,14 @@ fun SliderRow(
             Label(value, Type.Label)
         }
         Spacer(Modifier.height(Sizes.SliderTrackTop))
-        val fraction = if (last > 0) place.coerceIn(0, last) / last.toFloat() else 0f
+        val fraction = place?.let { if (last > 0) it.coerceIn(0, last) / last.toFloat() else 0f }
         Box(
             Modifier.fillMaxWidth().height(Sizes.SliderTrack).drawBehind {
                 val round = CornerRadius(size.height / 2)
+                drawRoundRect(Palette.Ink, cornerRadius = round)
+                if (fraction == null) return@drawBehind
                 val centre = Offset(size.width * fraction, size.height / 2)
                 val radius = Sizes.SliderThumb.toPx() / 2
-                drawRoundRect(Palette.Ink, cornerRadius = round)
                 drawRoundRect(accent, size = Size(centre.x, size.height), cornerRadius = round)
                 drawCircle(
                     Palette.Shadow.copy(alpha = Sizes.SliderThumbShadowAlpha),

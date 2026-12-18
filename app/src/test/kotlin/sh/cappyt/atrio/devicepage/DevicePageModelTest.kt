@@ -205,4 +205,12 @@ class DevicePageModelTest {
         assertEquals("CPU at 41°", headInfo(null, "CPU at 41°"))
         assertNull(headInfo(null, null))
     }
+
+    @Test
+    fun aSliderWithNoValueTakesNoStepAndGivesNoSound() {
+        val focus = on(Section.Fan, Control.FanSpeed)
+        val unreadable: (Control) -> ControlState = { ControlState(null, 20) }
+        assertEquals(Handled(focus, Outcome.Silent), handle(Action.MoveLeft, focus, unreadable))
+        assertEquals(Handled(focus, Outcome.Silent), handle(Action.MoveRight, focus, unreadable))
+    }
 }

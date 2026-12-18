@@ -228,4 +228,15 @@ class PanelModelTest {
             assertEquals(PanelHandled(tile(1), Outcome.Silent), act(action, tile(1)))
         }
     }
+
+    @Test
+    fun aKeyOnASliderWithNoValueIsSilent() {
+        val rows = mapOf(PanelRow.Brightness to Place(null, 20))
+        for (action in listOf(Action.MoveLeft, Action.MoveRight)) {
+            assertEquals(
+                PanelHandled(row(PanelRow.Brightness), Outcome.Silent),
+                act(action, row(PanelRow.Brightness), input(rows = rows)),
+            )
+        }
+    }
 }

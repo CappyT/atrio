@@ -2,6 +2,7 @@ package sh.cappyt.atrio.design
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class SliderHoldTest {
     @Test
@@ -52,5 +53,23 @@ class SliderHoldTest {
     @Test
     fun `the hold is 500 ms`() {
         assertEquals(500, SLIDER_HOLD_MILLIS)
+    }
+
+    @Test
+    fun `a value that the Hub cannot read gives no place outside a move`() {
+        val hold = SliderHold()
+        assertNull(hold.shown(device = null, now = 0))
+        hold.move(4, now = 1000)
+        assertEquals(4, hold.shown(device = null, now = 1000))
+        assertNull(hold.shown(device = null, now = 1000 + SLIDER_HOLD_MILLIS + 1))
+    }
+
+    @Test
+    fun `the percent of a slider is null with no place`() {
+        assertNull(sliderPercent(null, 20))
+        assertEquals(0, sliderPercent(0, 20))
+        assertEquals(60, sliderPercent(12, 20))
+        assertEquals(7, sliderPercent(1, 15))
+        assertEquals(0, sliderPercent(0, 0))
     }
 }

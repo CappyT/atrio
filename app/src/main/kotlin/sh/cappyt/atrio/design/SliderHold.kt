@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /** The time that a slider shows the place of a move after the last move. */
@@ -26,21 +27,25 @@ class SliderHold {
         until = now + SLIDER_HOLD_MILLIS
     }
 
-    fun shown(device: Int, now: Long): Int = if (now < until) moved else device
+    /** [device] is null when the Hub cannot read the value: the slider then has no place, outside a move. */
+    fun shown(device: Int?, now: Long): Int? = if (now < until) moved else device
 
     /** The time until the slider shows the place of the device again. 0 when it shows it now. */
     fun remaining(now: Long): Long = (until - now).coerceAtLeast(0)
 }
 
 /** The place that a slider shows, and the call that tells a move of the owner. */
-class HeldPlace(val shown: Int, val move: (Int) -> Unit)
+class HeldPlace(val shown: Int?, val move: (Int) -> Unit)
+
+/** The percent that a slider shows for [place] among the places 0 to [last]. Null when the slider has no place. */
+fun sliderPercent(place: Int?, last: Int): Int? = place?.let { if (last > 0) (it * 100f / last).roundToInt() else 0 }
 
 /**
- * A [SliderHold] for one slider of a composable. [device] is the place of the device. A drag and a held direction
+ * A [SliderHold] for one slider of a composable. [device] is the place of the device, null when the Hub cannot read it. A drag and a held direction
  * both call [HeldPlace.move] with the new place.
  */
 @Composable
-fun rememberSliderHold(device: Int): HeldPlace {
+fun rememberSliderHold(device: Int?): HeldPlace {
     val hold = remember { SliderHold() }
     var moves by remember { mutableIntStateOf(0) }
     var ends by remember { mutableIntStateOf(0) }

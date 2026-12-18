@@ -55,7 +55,7 @@ fun fanSpeedEnabled(fanMode: Int?): Boolean = fanMode == CUSTOM_FAN_MODE
 data class ControlState(val index: Int?, val last: Int, val enabled: Boolean = true)
 
 sealed interface Run {
-    /** One step to the value before or after. From a value that is not in the values, it selects the first one. */
+    /** One step to the value before or after. From a value that is not in the values, it selects the first one. A slider with no value takes no step. */
     data class Step(val control: Control, val direction: Int) : Run
     data class Toggle(val control: Control) : Run
     data class Open(val control: Control) : Run
@@ -98,7 +98,9 @@ fun handle(action: Action, focus: MenuFocus, state: (Control) -> ControlState): 
 }
 
 private fun step(focus: MenuFocus, control: Control, direction: Int, state: ControlState): Handled {
-    val changes = state.enabled && state.last >= 0 && (state.index == null || state.index + direction in 0..state.last)
+    // A slider whose value the Hub cannot read takes no step: it has no place to move from.
+    val changes = state.enabled && state.last >= 0 &&
+        if (state.index == null) control.kind != Kind.Slider else state.index + direction in 0..state.last
     // A slider place gives the move feedback, because a held direction repeats it.
     val outcome = if (control.kind == Kind.Slider) Outcome.Moved else Outcome.Confirmed
     return if (changes) Handled(focus, outcome, Run.Step(control, direction)) else Handled(focus, Outcome.Silent)

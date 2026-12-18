@@ -388,7 +388,7 @@ private fun ControlsSample() {
             val volumeHold = rememberSliderHold(volume)
             SliderRow(
                 stringResource(R.string.design_gallery_brightness),
-                stringResource(R.string.design_gallery_percent, brightnessHold.shown * 5),
+                stringResource(R.string.design_gallery_percent, (brightnessHold.shown ?: 0) * 5),
                 brightnessHold.shown,
                 last = 20,
                 focused = focus == 2,
@@ -396,7 +396,7 @@ private fun ControlsSample() {
             )
             SliderRow(
                 stringResource(R.string.design_gallery_volume),
-                stringResource(R.string.design_gallery_percent, volumeHold.shown * 100 / 15),
+                stringResource(R.string.design_gallery_percent, (volumeHold.shown ?: 0) * 100 / 15),
                 volumeHold.shown,
                 last = 15,
                 focused = focus == 3,
@@ -463,8 +463,20 @@ private fun ControlsSample() {
             }
             ColorRow(stringResource(R.string.design_gallery_color), LED_COLORS, color, focus == 0 || focus == 14, { focus = 14; color = it })
             ColorRow(stringResource(R.string.design_gallery_color), LED_COLORS, other, focus == 15, { focus = 15; other = it })
-            Card(label = stringResource(R.string.design_gallery_card_label)) {
-                Label(stringResource(R.string.design_gallery_card_text), Type.Label)
+            Row(horizontalArrangement = Arrangement.spacedBy(Sizes.ContentGap)) {
+                Card(Modifier.weight(1f), label = stringResource(R.string.design_gallery_card_label)) {
+                    Label(stringResource(R.string.design_gallery_card_text), Type.Label)
+                }
+                // A device whose value the Hub cannot read: the text "-" and no thumb.
+                SliderRow(
+                    stringResource(R.string.design_gallery_brightness),
+                    "-",
+                    null,
+                    last = 20,
+                    focused = focus == 16,
+                    onPlace = { focus = 16 },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }

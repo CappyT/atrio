@@ -44,6 +44,7 @@ import sh.cappyt.atrio.design.hardShadow
 import sh.cappyt.atrio.design.listFade
 import sh.cappyt.atrio.design.rememberSliderHold
 import sh.cappyt.atrio.design.scrollThumb
+import sh.cappyt.atrio.design.sliderPercent
 import sh.cappyt.atrio.device.DeviceState
 import sh.cappyt.atrio.device.ModeNames
 import sh.cappyt.atrio.device.VendorModes
@@ -79,7 +80,7 @@ fun DevicePanel(host: PanelHost) {
     val readings by host.readings.collectAsState()
 
     val brightnessLast = functions.screenBrightness.function.values.lastIndex
-    val brightnessHold = rememberSliderHold(brightness?.let(functions.screenBrightness.function::indexOf) ?: 0)
+    val brightnessHold = rememberSliderHold(brightness?.let(functions.screenBrightness.function::indexOf))
     val volumeHold = rememberSliderHold(volume)
 
     var focus by remember { mutableStateOf(StartFocus) }
@@ -282,8 +283,8 @@ private fun modeText(value: Int?, names: ModeNames): String {
 }
 
 @Composable
-private fun percent(place: Int, last: Int): String =
-    stringResource(R.string.panel_percent, if (last > 0) (place * 100f / last).roundToInt() else 0)
+private fun percent(place: Int?, last: Int): String =
+    sliderPercent(place, last)?.let { stringResource(R.string.panel_percent, it) } ?: NoValue
 
 private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints ->
     val edge = by.roundToPx()

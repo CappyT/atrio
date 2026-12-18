@@ -107,8 +107,8 @@ private class PageSlider<T : Any>(val control: FunctionControl<T>, val held: Hel
     }
 
     fun step(direction: Int) {
-        val index = control.place()
-        held.move(if (index == null) 0 else (index + direction).coerceIn(0, control.function.values.lastIndex))
+        val index = control.place() ?: return
+        held.move((index + direction).coerceIn(0, control.function.values.lastIndex))
         control.step(direction)
     }
 }
@@ -116,7 +116,7 @@ private class PageSlider<T : Any>(val control: FunctionControl<T>, val held: Hel
 @Composable
 private fun <T : Any> rememberSlider(control: FunctionControl<T>): PageSlider<T> {
     val value by control.state.collectAsState()
-    return PageSlider(control, rememberSliderHold(value?.let(control.function::indexOf) ?: 0))
+    return PageSlider(control, rememberSliderHold(value?.let(control.function::indexOf)))
 }
 
 private fun DeviceFunctions.of(control: Control): FunctionControl<*>? = when (control) {
@@ -368,7 +368,7 @@ private fun Slider(control: Control, slider: PageSlider<*>, focused: Boolean, en
     val last = slider.control.function.values.lastIndex
     SliderRow(
         label = stringResource(control.label),
-        value = stringResource(R.string.devicepage_percent, slider.held.shown * 100 / last),
+        value = slider.held.shown?.let { stringResource(R.string.devicepage_percent, it * 100 / last) } ?: "-",
         place = slider.held.shown,
         last = last,
         focused = focused,
