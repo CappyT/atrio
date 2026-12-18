@@ -26,6 +26,9 @@ object ControllerStyle {
     const val NONE = 2
 }
 
+/** The kind of a button that the legend names. The legend draws a cap for each kind. */
+enum class ButtonKind { Face, LeftShoulder, RightShoulder, Start }
+
 object KeyMap {
     private val common: Map<Int, Action> = mapOf(
         Keys.DPAD_UP to Action.MoveUp,
@@ -55,10 +58,21 @@ object KeyMap {
         Action.Settings to "Start",
     )
 
-    // A style overrides single key codes or labels of the common tables. A style
+    private val commonKinds: Map<Action, ButtonKind> = mapOf(
+        Action.Confirm to ButtonKind.Face,
+        Action.Back to ButtonKind.Face,
+        Action.Options to ButtonKind.Face,
+        Action.Secondary to ButtonKind.Face,
+        Action.Library to ButtonKind.RightShoulder,
+        Action.Home to ButtonKind.LeftShoulder,
+        Action.Settings to ButtonKind.Start,
+    )
+
+    // A style overrides single key codes, labels or kinds of the common tables. A style
     // that is not here uses the common tables.
     private val keyOverrides: Map<Int, Map<Int, Action>> = emptyMap()
     private val labelOverrides: Map<Int, Map<Action, String>> = emptyMap()
+    private val kindOverrides: Map<Int, Map<Action, ButtonKind>> = emptyMap()
 
     /** The action of [keyCode] in [style], or null when the code has none. */
     fun actionFor(keyCode: Int, style: Int): Action? =
@@ -67,4 +81,8 @@ object KeyMap {
     /** The letter printed on the button of [action] in [style], or null for a move. */
     fun labelFor(action: Action, style: Int): String? =
         labelOverrides[style]?.get(action) ?: commonLabels[action]
+
+    /** The kind of the button of [action] in [style], or null for a move. */
+    fun kindFor(action: Action, style: Int): ButtonKind? =
+        kindOverrides[style]?.get(action) ?: commonKinds[action]
 }

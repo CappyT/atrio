@@ -83,6 +83,27 @@ class KeyMapTest {
     }
 
     @Test
+    fun eachLegendButtonHasItsKindInEachStyle() {
+        val expected = mapOf(
+            Action.Confirm to ButtonKind.Face,
+            Action.Back to ButtonKind.Face,
+            Action.Options to ButtonKind.Face,
+            Action.Secondary to ButtonKind.Face,
+            Action.Library to ButtonKind.RightShoulder,
+            Action.Home to ButtonKind.LeftShoulder,
+            Action.Settings to ButtonKind.Start,
+        )
+        for (style in styles + 7) for (action in Action.entries) {
+            assertEquals(expected[action], KeyMap.kindFor(action, style), "action $action, style $style")
+            assertEquals(
+                KeyMap.labelFor(action, style) == null,
+                KeyMap.kindFor(action, style) == null,
+                "an action has a kind when it has a label: $action, style $style",
+            )
+        }
+    }
+
+    @Test
     fun movesHaveNoLabel() {
         for (style in styles) for (action in listOf(
             Action.MoveUp, Action.MoveDown, Action.MoveLeft, Action.MoveRight,

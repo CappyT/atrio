@@ -184,7 +184,9 @@ private fun ComponentsSample() {
                 LegendEntry(stringResource(R.string.design_gallery_key_a), open) { message = open },
                 LegendEntry(stringResource(R.string.design_gallery_key_x), stringResource(R.string.design_gallery_options)) { message = "X" },
                 LegendEntry(stringResource(R.string.design_gallery_key_y), stringResource(R.string.design_gallery_device)) { message = "Y" },
-                LegendEntry(stringResource(R.string.design_gallery_key_r1), stringResource(R.string.design_gallery_library)) { message = "R1" },
+                LegendEntry("L1", stringResource(R.string.design_gallery_back), LegendCap.BumperLeft) { message = "L1" },
+                LegendEntry(stringResource(R.string.design_gallery_key_r1), stringResource(R.string.design_gallery_library), LegendCap.BumperRight) { message = "R1" },
+                LegendEntry("Start", stringResource(R.string.design_gallery_edit)) { message = "Start" },
             ),
             Modifier.align(Alignment.BottomEnd).padding(end = Sizes.ScreenSide, bottom = Sizes.ScreenBottom),
         )

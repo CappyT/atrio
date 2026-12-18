@@ -62,6 +62,9 @@ object Sizes {
     val LegendGap = 20.dp
     val LegendKeyPadding = 5.dp
     val LegendKeyGap = 7.dp
+    val LegendBumperWidth = 34.dp
+    val LegendBumperRadius = 7.dp
+    val LegendBumperOuterRadius = 12.dp
 
     val TitleToCounts = 8.dp
     val GridTop = 122.dp

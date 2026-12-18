@@ -37,7 +37,7 @@ interface PanelHost {
     @Composable
     fun PanelActionHandler(handler: (Action) -> Outcome)
 
-    /** A legend entry with the letter printed on the button of [action] for the controller style now in use. */
+    /** A legend entry with the letter and the cap of the button of [action] for the controller style now in use. */
     @Composable
     fun legendEntry(action: Action, text: String): LegendEntry
 

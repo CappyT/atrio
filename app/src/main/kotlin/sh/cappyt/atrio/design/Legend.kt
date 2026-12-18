@@ -9,13 +9,40 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 
-/** One entry of the legend: the letter printed on the button, the name of its action, and the action. */
-class LegendEntry(val key: String, val label: String, val onClick: () -> Unit)
+/** The cap behind the letter of a legend entry. A bumper has its outer top corner at the side of its button. */
+enum class LegendCap { Round, BumperLeft, BumperRight }
+
+/** One entry of the legend: the letter printed on the button, the name of its action, the cap, and the action. */
+class LegendEntry(val key: String, val label: String, val cap: LegendCap = LegendCap.Round, val onClick: () -> Unit)
+
+private fun bumper(left: Boolean): Shape {
+    val outer = Sizes.LegendBumperOuterRadius
+    val corner = Sizes.LegendBumperRadius
+    return AbsoluteRoundedCornerShape(
+        topLeft = if (left) outer else corner,
+        topRight = if (left) corner else outer,
+        bottomRight = corner,
+        bottomLeft = corner,
+    )
+}
+
+private val LegendCap.shape: Shape
+    get() = when (this) {
+        LegendCap.Round -> RoundedCornerShape(Sizes.LegendHeight / 2)
+        LegendCap.BumperLeft -> bumper(left = true)
+        LegendCap.BumperRight -> bumper(left = false)
+    }
+
+private val LegendCap.minWidth: Dp
+    get() = if (this == LegendCap.Round) Sizes.LegendHeight else Sizes.LegendBumperWidth
 
 @Composable
 fun Legend(entries: List<LegendEntry>, modifier: Modifier = Modifier) {
@@ -25,8 +52,8 @@ fun Legend(entries: List<LegendEntry>, modifier: Modifier = Modifier) {
                 Box(
                     Modifier
                         .height(Sizes.LegendHeight)
-                        .widthIn(min = Sizes.LegendHeight)
-                        .background(Palette.Paper, RoundedCornerShape(Sizes.LegendHeight / 2))
+                        .widthIn(min = entry.cap.minWidth)
+                        .background(Palette.Paper, entry.cap.shape)
                         .padding(horizontal = Sizes.LegendKeyPadding),
                     contentAlignment = Alignment.Center,
                 ) {

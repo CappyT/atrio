@@ -43,6 +43,7 @@ import sh.cappyt.atrio.backdrop.landscapeColors
 import sh.cappyt.atrio.backdrop.landscapePalettes
 import sh.cappyt.atrio.backdrop.wallpaperColors
 import sh.cappyt.atrio.design.Glyphs
+import sh.cappyt.atrio.design.LegendCap
 import sh.cappyt.atrio.design.LegendEntry
 import sh.cappyt.atrio.design.Reading
 import sh.cappyt.atrio.design.alphaMaskPainter
@@ -62,6 +63,7 @@ import sh.cappyt.atrio.icons.IconResolver
 import sh.cappyt.atrio.icons.MASK_SIZE
 import sh.cappyt.atrio.icons.OwnerImages
 import sh.cappyt.atrio.input.Action
+import sh.cappyt.atrio.input.ButtonKind
 import sh.cappyt.atrio.input.ControllerStyle
 import sh.cappyt.atrio.input.KeyMap
 import sh.cappyt.atrio.input.Outcome
@@ -304,11 +306,19 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
         }
     }
 
-    /** A legend entry that shows the letter printed on the button of [action] for the controller style now in use. */
+    /**
+     * A legend entry that shows the letter printed on the button of [action] for the controller style now in use,
+     * in the cap of the kind of that button.
+     */
     @Composable
     override fun legendEntry(action: Action, text: String): LegendEntry {
         val style by controllerStyle.collectAsState()
-        return LegendEntry(KeyMap.labelFor(action, style).orEmpty(), text) { act(action) }
+        val cap = when (KeyMap.kindFor(action, style)) {
+            ButtonKind.LeftShoulder -> LegendCap.BumperLeft
+            ButtonKind.RightShoulder -> LegendCap.BumperRight
+            ButtonKind.Face, ButtonKind.Start, null -> LegendCap.Round
+        }
+        return LegendEntry(KeyMap.labelFor(action, style).orEmpty(), text, cap) { act(action) }
     }
 
     /** The debug option `atrio.set`. */

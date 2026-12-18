@@ -88,6 +88,8 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | Legend | 36 dp from the right, 20 dp from the bottom, 24 dp high |
 | Entry | 20 dp between entries, 7 dp from the button glyph to the label |
 | Button glyph | 24 dp high, at least 24 dp wide, 5 dp padding at each side, radius 12 dp, Paper with Ink text, 13 sp, weight 800 |
+| Face button (A, B, X, Y) and Start | The button glyph. The cap of Start grows with its text |
+| Shoulder button (L1, R1) | A bumper cap: 24 dp high, at least 34 dp wide, corners of 7 dp, outer top corner of 12 dp (top left for L1, top right for R1), text in the centre |
 
 ### Library
 
