@@ -47,7 +47,7 @@ After a run, the Hub SHALL show a message with the name of the tile and its resu
 - **THEN** the message says that the tile failed with code 3
 
 #### Scenario: Root Helper is not available
-- **WHEN** the owner runs a tile and the Root Helper does not answer
+- **WHEN** the owner runs a tile and the Hub cannot reach the Root Helper
 - **THEN** the message says that the tile did not start
 
 ### Requirement: Time limit of a run

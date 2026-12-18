@@ -131,7 +131,7 @@ Rejected:
 
 - The Hub sets the media volume with `AudioManager.setStreamVolume` for the music stream, with no flag, so the system shows no volume window.
 - The range is 0 to the highest index of the stream, 15 on the device. One press moves the slider by one index.
-- The Hub follows a change by another writer with the broadcast `android.media.VOLUME_CHANGED_ACTION` for the music stream (measured). The receiver runs only while a surface with Device Functions is in front.
+- The Hub follows a change by another writer with the broadcast `android.media.VOLUME_CHANGED_ACTION` for the music stream (measured). The receiver runs only while a surface with Device Functions is in front: the class `Hub` gives the surfaces the volume as a flow that stops when the activity is not in front, also when the panel is still drawn.
 
 ### Sliders
 
@@ -151,7 +151,7 @@ Rejected:
 - The text of the power has one decimal, in the format of the locale: "6.2 W" for a draw and "+6.2 W" for a charge. The Hub rounds first, and it shows "+" only when the rounded number is over zero and the battery takes power.
 - The two values are read every 3 s with the temperature, and only while a surface with Device Functions is in front.
 - The readings of phase 1 (temperature, battery, fan mode, performance mode) run while the home screen, the Library or the Device Page is in front.
-- A value that the Hub cannot read is hidden.
+- A value that the Hub cannot read is hidden. A slider whose value the Hub cannot read shows "-" and no thumb.
 
 Rejected: the node `power_now`. Its value is constant on the device (measured).
 
@@ -176,7 +176,7 @@ The client has two functions:
 
 `runScript`:
 
-- The client writes the command to `<n>.sh` in its folder. The app owns the file, and root reads it (measured).
+- The client writes the command to `<n>.sh` in its folder. The app owns the file, and root reads it (measured). The name `<n>` starts with a token of the process, so two processes never use one file name. A watchdog that a dead process left can therefore not end or mark a run of the next process.
 - The client sends `cd <folder> && sh limit.sh <n>.sh <seconds>`, with no wrapper of phase 1. The folder is in the command once. The limit script is the file `limit.sh` in the same folder. When the command is longer than 255 bytes in UTF-8, the client sends nothing and returns the failure "not available". The client writes it when the file is missing.
 - The limit script follows the measured recipe of the section "Time limit of a command" of `docs/device/root-helper.md`. It starts the command in a process group of its own, with the output in the file `<n>.sh.out`. A watchdog process ends the whole group with `kill -9` at the limit. `timeout` alone does not end a script and its children (measured).
 - The watchdog creates the file `<n>.sh.end` before it ends the group. The limit script reads that file to know that the limit ended the command.
@@ -202,7 +202,8 @@ The store is the SharedPreferences file `commands`:
 
 | Key | Type | Meaning |
 |---|---|---|
-| `ids` | String | The ids in the order of the tiles, joined with `,`. An id is a positive number. A new tile gets the highest id plus 1 |
+| `ids` | String | The ids in the order of the tiles, joined with `,`. An id is a positive number. A new tile gets the value of the key `next` |
+| `next` | Int | The id of the next new tile. It starts at 1 and only grows, so the store never gives an id again. A result of a tile that the owner removed during its run is dropped |
 | `name.<id>` | String | The name |
 | `glyph.<id>` | String | The glyph name |
 | `command.<id>` | String | The command |
@@ -250,7 +251,7 @@ The panel is one composable, `DevicePanel(host)`. It is a layer over the home sc
 | Tiles | Rows of five tiles: stick LEDs, refresh rate, charge limit, then the Command Tiles | The tile before or after | Switches a function tile, runs a Command Tile |
 | Footer | The legend of the panel: the Device Page, close | None | None |
 
-- The focus starts on the performance row. Up and down move between the rows. Up from the first row of tiles goes to the volume row. Down from the last row of tiles does nothing.
+- The focus starts on the performance row at each open of the panel, also when the panel opens again during its slide. Up and down move between the rows. Up from the first row of tiles goes to the volume row. Down from the last row of tiles does nothing.
 - The function tile of the stick LEDs is active when the LEDs are on. The function tile of the refresh rate shows the rate, "60 Hz" or "120 Hz", and is active at the high rate. The function tile of the charge limit shows "80%", in the form of the battery reading of phase 1, and is active when the limit is on.
 - A Command Tile that runs shows a ring that turns.
 - When the content is taller than the panel, the part between the header and the footer scrolls, with the scroll helpers of phase 1.
@@ -311,7 +312,8 @@ The editor of one Command Tile shows in the content area:
 - "Save" with a blank name or command keeps the editor open and names what is missing: "Enter a name", "Enter a command", or "Enter a name and a command".
 - After a save, the list shows with the row of the saved tile in focus.
 - Back with no text focus returns to the list and drops the changes of the editor.
-- "Remove" opens a `ListPanel` with the question "Remove this command?" and the rows "Remove" and "Keep". Back answers "Keep".
+- "Remove" opens a `ListPanel` with the question "Remove this command?" and the rows "Remove" and "Keep". The focus starts on "Keep". Back answers "Keep". The Home action keeps the default of the Hub while the question is open.
+- A touch on another row of the editor ends the text focus first, and then acts on that row. A tap on "Save" during a text edit therefore saves the tile.
 - Legend of the editor: on a text row, Edit and Back. With the text focus, Done for the back action. On "Save" and "Remove", Select and Back.
 
 Rejected: a keyboard of the Hub for the gamepad. The owner types a Command Tile once, and touch works on the keyboard of the system.
