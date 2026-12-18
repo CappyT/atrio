@@ -50,7 +50,7 @@ Commands:
   - JVM tests pass for the volume index of a slider place.
   - On the device, with `-e deviceWrite 1`, the instrumented test sets the volume to another index and reads it from `AudioManager`. It gets the change event for `cmd media_session volume --stream 3 --set <index>`. It sets the start volume again.
   - On the device, the fan speed and the power are not hidden.
-- [ ] 1.4 `logic` Needs: 1.1. Writes: `M/commands/**`, `T/commands/**`, `A/commands/**`. Write the Command Tiles of the design section "Command Tiles in `commands`": the model, the codec with the key table, the store, and the runner with its results and its events. The runner takes the `runScript` call as a function value. Check:
+- [x] 1.4 `logic` Needs: 1.1. Writes: `M/commands/**`, `T/commands/**`, `A/commands/**`. Write the Command Tiles of the design section "Command Tiles in `commands`": the model, the codec with the key table, the store, and the runner with its results and its events. The runner takes the `runScript` call as a function value. Check:
   - JVM tests pass for the codec in both directions, and for the id of a new tile.
   - JVM tests pass for the refused blank name, the refused blank command and the limit of 24 characters.
   - JVM tests pass for a confirm on the tile that runs, and for a confirm on another tile during a run.
