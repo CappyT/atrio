@@ -169,7 +169,7 @@ Commands:
   - `./gw :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` passes.
   - `verification.md` has the rows of the scenarios "Colour of the owner" and "Colour that is not in the set".
 
-- [ ] 6.4 `UI` Needs: 6.3. Writes: `M/device/LedColour.kt`, `T/device/**`, `M/devicepage/**` except the files named `Command*.kt`, `T/devicepage/**` except the files named `Command*Test.kt`, `openspec/changes/add-device-panel/verification.md`. Keep the last hue place in the lights section, as the design section "Owner feedback after the first use" says. Check:
+- [x] 6.4 `UI` Needs: 6.3. Writes: `M/device/LedColour.kt`, `T/device/**`, `M/devicepage/**` except the files named `Command*.kt`, `T/devicepage/**` except the files named `Command*Test.kt`, `openspec/changes/add-device-panel/verification.md`. Keep the last hue place in the lights section, as the design section "Owner feedback after the first use" says. Check:
   - JVM tests pass for: a fall of the saturation to 0 and a rise give the hue place of before, the hue slider shows the last hue place for a grey, the saturation track of a grey uses the last hue place, a move of the hue from a grey still gives the full saturation, and a page that opens with a grey shows place 0.
   - On the device, with a colour of 240 degrees: left on the saturation slider to 0 gives `ffffff`, and one right gives a colour of 240 degrees. The script sets the start value again.
   - `./gw :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` passes.
