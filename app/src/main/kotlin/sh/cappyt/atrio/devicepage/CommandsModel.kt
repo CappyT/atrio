@@ -114,7 +114,8 @@ fun handleCommands(
             EditorRow.Name, EditorRow.Command -> to(editor.copy(typing = true), Outcome.Confirmed)
             EditorRow.Glyph -> to(editor, Outcome.NotHandled)
             EditorRow.Save -> saved(state, editor, tiles, save)
-            EditorRow.Remove -> to(editor.copy(question = RemoveAnswer.Remove), Outcome.Opened)
+            // The focus starts on "Keep": a second confirm alone never removes a tile.
+            EditorRow.Remove -> to(editor.copy(question = RemoveAnswer.Keep), Outcome.Opened)
         }
         // Back drops the changes of the editor.
         Action.Back -> to(null, Outcome.Closed)

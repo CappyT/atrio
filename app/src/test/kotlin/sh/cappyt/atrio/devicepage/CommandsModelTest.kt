@@ -141,13 +141,15 @@ class CommandsModelTest {
     fun removeOpensTheQuestionOnRemoveAndBackAnswersKeep() {
         val onRemove = editing(editorOf(second).copy(row = EditorRow.Remove), row = 1)
         val asked = act(Action.Confirm, onRemove)
-        assertEquals(RemoveAnswer.Remove, asked.state.editor?.question)
+        assertEquals(RemoveAnswer.Keep, asked.state.editor?.question)
         assertEquals(Outcome.Opened, asked.outcome)
 
         assertEquals(onRemove, act(Action.Back, asked.state).state)
-        val onKeep = act(Action.MoveDown, asked.state).state
-        assertEquals(RemoveAnswer.Keep, onKeep.editor?.question)
-        assertEquals(onRemove, act(Action.Confirm, onKeep).state)
+        assertEquals(onRemove, act(Action.Confirm, asked.state).state)
+        assertEquals(emptyList(), removed)
+        val onRemoveAnswer = act(Action.MoveUp, asked.state)
+        assertEquals(RemoveAnswer.Remove, onRemoveAnswer.state.editor?.question)
+        assertEquals(Outcome.Moved, onRemoveAnswer.outcome)
         assertEquals(asked.state, act(Action.Secondary, asked.state).state)
         assertEquals(Outcome.Silent, act(Action.Secondary, asked.state).outcome)
         assertEquals(emptyList(), removed)
@@ -155,7 +157,7 @@ class CommandsModelTest {
 
     @Test
     fun removeThenRemoveRemovesTheTileAndShowsTheList() {
-        val asked = act(Action.Confirm, editing(editorOf(second).copy(row = EditorRow.Remove), row = 1)).state
+        val asked = act(Action.MoveUp, act(Action.Confirm, editing(editorOf(second).copy(row = EditorRow.Remove), row = 1)).state).state
         val handled = act(Action.Confirm, asked)
         assertEquals(listOf(4), removed)
         assertEquals(CommandsState(inList(1)), handled.state)

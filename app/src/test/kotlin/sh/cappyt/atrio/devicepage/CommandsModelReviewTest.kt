@@ -54,10 +54,10 @@ class CommandsModelReviewTest {
     fun aFirstConfirmOnRemoveNeverRemovesTheTile() {
         val onRemove = editing(editorOf(tile).copy(row = EditorRow.Remove))
         val asked = act(Action.Confirm, onRemove)
-        assertEquals(RemoveAnswer.Remove, asked.state.editor?.question)
+        assertEquals(RemoveAnswer.Keep, asked.state.editor?.question)
         assertEquals(emptyList(), removed)
         // The touch path of the first confirm opens the question too.
-        assertEquals(RemoveAnswer.Remove, tap(EditorRow.Remove, Action.Confirm, editing(editorOf(tile))).state.editor?.question)
+        assertEquals(RemoveAnswer.Keep, tap(EditorRow.Remove, Action.Confirm, editing(editorOf(tile))).state.editor?.question)
         assertEquals(emptyList(), removed)
     }
 
