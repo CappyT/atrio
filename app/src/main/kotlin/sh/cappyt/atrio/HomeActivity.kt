@@ -134,7 +134,7 @@ class HomeActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         DebugOptions.logKey(event)
         if (KeyMap.takesWithNoAction(event.keyCode)) return true
-        val action = KeyMap.actionFor(event.keyCode, hub.controllerStyle.value)
+        val action = KeyMap.actionFor(event.keyCode)
         if (action == null || keyGoesToText(hub.textFocus, action)) return super.dispatchKeyEvent(event)
         if (event.action == KeyEvent.ACTION_DOWN && keyPresses.shouldRun(action, event.repeatCount, event.eventTime)) {
             hub.act(action)

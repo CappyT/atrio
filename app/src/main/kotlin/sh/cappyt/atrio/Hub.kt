@@ -30,7 +30,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.shareIn
@@ -54,7 +53,6 @@ import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.DeviceReadings
 import sh.cappyt.atrio.device.DeviceState
 import sh.cappyt.atrio.device.ModeValue
-import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSettings
 import sh.cappyt.atrio.device.Volume
 import sh.cappyt.atrio.feedback.Feedback
@@ -64,7 +62,6 @@ import sh.cappyt.atrio.icons.MASK_SIZE
 import sh.cappyt.atrio.icons.OwnerImages
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.ButtonKind
-import sh.cappyt.atrio.input.ControllerStyle
 import sh.cappyt.atrio.input.KeyMap
 import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.panel.PanelHost
@@ -151,13 +148,6 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
      */
     var textFocus by mutableStateOf(false)
         private set
-
-    /** The value of `temp_abxy_layout_mode`. It follows the setting while the activity is resumed. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val controllerStyle: StateFlow<Int> = resumed
-        .flatMapLatest { if (it) vendor.observeInt(VendorKeys.ControllerStyle) else emptyFlow() }
-        .filterNotNull()
-        .stateIn(scope, SharingStarted.Eagerly, vendor.readInt(VendorKeys.ControllerStyle) ?: ControllerStyle.RETRO)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     internal val palettes = clockFlow.flatMapLatest { landscapePalettes(it) }
@@ -307,18 +297,16 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     }
 
     /**
-     * A legend entry that shows the letter printed on the button of [action] for the controller style now in use,
-     * in the cap of the kind of that button.
+     * A legend entry that shows the letter of the key code that [action] uses, in the cap of the kind of that button.
      */
     @Composable
     override fun legendEntry(action: Action, text: String): LegendEntry {
-        val style by controllerStyle.collectAsState()
-        val cap = when (KeyMap.kindFor(action, style)) {
+        val cap = when (KeyMap.kindFor(action)) {
             ButtonKind.LeftShoulder -> LegendCap.BumperLeft
             ButtonKind.RightShoulder -> LegendCap.BumperRight
             ButtonKind.Face, ButtonKind.Start, null -> LegendCap.Round
         }
-        return LegendEntry(KeyMap.labelFor(action, style).orEmpty(), text, cap) { act(action) }
+        return LegendEntry(KeyMap.labelFor(action).orEmpty(), text, cap) { act(action) }
     }
 
     /** The debug option `atrio.set`. */

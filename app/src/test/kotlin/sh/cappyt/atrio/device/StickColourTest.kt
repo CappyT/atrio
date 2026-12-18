@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class StickColourTest {
@@ -98,7 +99,9 @@ class StickColourTest {
         val hue = StickColour.hueTrack()
         assertEquals(7, hue.size)
         assertEquals("ff0000", hue.first())
-        assertEquals(hue.first(), hue.last())
+        assertEquals(StickColour.colour(0, 20), hue.first())
+        assertEquals(StickColour.colour(35, 20), hue.last())
+        assertNotEquals(hue.first(), hue.last())
         assertEquals(listOf("ffffff", "0000ff"), StickColour.saturationTrack("8080ff"))
     }
 

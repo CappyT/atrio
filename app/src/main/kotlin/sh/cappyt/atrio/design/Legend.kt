@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.Dp
 /** The cap behind the letter of a legend entry. A bumper has its outer top corner at the side of its button. */
 enum class LegendCap { Round, BumperLeft, BumperRight }
 
-/** One entry of the legend: the letter printed on the button, the name of its action, the cap, and the action. */
+/** One entry of the legend: the letter of the key code, the name of its action, the cap, and the action. */
 class LegendEntry(val key: String, val label: String, val cap: LegendCap = LegendCap.Round, val onClick: () -> Unit)
 
 private fun bumper(left: Boolean): Shape {

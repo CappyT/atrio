@@ -15,6 +15,7 @@ data class Hsv(val hue: Double, val saturation: Double, val value: Double)
 object StickColour {
     const val HuePlaces = 36
     const val HueStep = 10
+    private const val HueTrackStops = 7
     const val SaturationPlaces = 21
     const val SaturationStep = 5
 
@@ -81,8 +82,9 @@ object StickColour {
     fun withSaturation(colour: String, saturationPlace: Int, lastHue: Int = 0): String =
         colour(huePlace(colour, lastHue), saturationPlace)
 
-    /** The stops of the hue track, from 0 to 360 degrees in steps of 60. */
-    fun hueTrack(): List<String> = List(7) { fromHsv(Hsv(it * 60.0, 1.0, 1.0)) }
+    /** The stops of the hue track, from 0 to 350 degrees (the first and the last hue place) in seven even steps. */
+    fun hueTrack(): List<String> =
+        List(HueTrackStops) { fromHsv(Hsv(it * (HuePlaces - 1) * HueStep.toDouble() / (HueTrackStops - 1), 1.0, 1.0)) }
 
     /** The stops of the saturation track: white and the full colour of the hue of [colour], or of [lastHue] for a grey. */
     fun saturationTrack(colour: String, lastHue: Int = 0): List<String> =

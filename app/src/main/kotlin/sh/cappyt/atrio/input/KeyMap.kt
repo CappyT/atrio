@@ -21,13 +21,6 @@ object Keys {
     const val BUTTON_START = 108
 }
 
-/** Values of the vendor setting `temp_abxy_layout_mode`. */
-object ControllerStyle {
-    const val XBOX = 0
-    const val RETRO = 1
-    const val NONE = 2
-}
-
 /** The kind of a button that the legend names. The legend draws a cap for each kind. */
 enum class ButtonKind { Face, LeftShoulder, RightShoulder, Start }
 
@@ -70,13 +63,6 @@ object KeyMap {
         Action.Settings to ButtonKind.Start,
     )
 
-    // The Hub follows the key codes in each style (owner decision): in the Xbox style the
-    // vendor driver sends the code of the place of a face button, and the button that sends
-    // BUTTON_A confirms. So no style overrides the common tables.
-    private val keyOverrides: Map<Int, Map<Int, Action>> = emptyMap()
-    private val labelOverrides: Map<Int, Map<Action, String>> = emptyMap()
-    private val kindOverrides: Map<Int, Map<Action, ButtonKind>> = emptyMap()
-
     // The platform turns an unhandled click of a stick into DPAD_CENTER, which confirms.
     // The Hub takes the click so that it does nothing (owner decision).
     private val noAction: Set<Int> = setOf(Keys.BUTTON_THUMBL, Keys.BUTTON_THUMBR)
@@ -84,15 +70,12 @@ object KeyMap {
     /** True when the Hub takes [keyCode] and runs no action for it. */
     fun takesWithNoAction(keyCode: Int): Boolean = keyCode in noAction
 
-    /** The action of [keyCode] in [style], or null when the code has none. */
-    fun actionFor(keyCode: Int, style: Int): Action? =
-        keyOverrides[style]?.get(keyCode) ?: common[keyCode]
+    /** The action of [keyCode], or null when the code has none. The map is the same in each controller style. */
+    fun actionFor(keyCode: Int): Action? = common[keyCode]
 
-    /** The letter printed on the button of [action] in [style], or null for a move. */
-    fun labelFor(action: Action, style: Int): String? =
-        labelOverrides[style]?.get(action) ?: commonLabels[action]
+    /** The letter of the key code that [action] uses, or null for a move. */
+    fun labelFor(action: Action): String? = commonLabels[action]
 
-    /** The kind of the button of [action] in [style], or null for a move. */
-    fun kindFor(action: Action, style: Int): ButtonKind? =
-        kindOverrides[style]?.get(action) ?: commonKinds[action]
+    /** The kind of the button of [action], or null for a move. */
+    fun kindFor(action: Action): ButtonKind? = commonKinds[action]
 }

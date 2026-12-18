@@ -47,7 +47,7 @@ class LedSlidersTest {
     }
 
     @Test
-    fun heldRightOnTheHueWalksTheNextPlacesFromTheColourThatWaits() {
+    fun walkingTheHueFromAGreyOneCallAtATimeGivesTheNextPlacesAtFullSaturation() {
         var colour = "ffffff"
         val seen = mutableListOf<Int>()
         repeat(3) {
@@ -74,7 +74,7 @@ class LedSlidersTest {
     }
 
     @Test
-    fun aPageThatOpensWithAGreyShowsHuePlaceZero() {
+    fun aGreyGivesHuePlaceZeroWhenNoHueWasKept() {
         assertEquals(0, StickColour.huePlace("ffffff", 0))
         assertEquals(0, StickColour.lastHue("ffffff", 0))
     }

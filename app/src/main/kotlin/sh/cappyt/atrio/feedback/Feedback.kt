@@ -28,9 +28,10 @@ import sh.cappyt.atrio.BuildConfig
  * a track of the low-latency kind takes one of the few fast mixer slots of the device, and a game in front needs them.
  *
  * The calls of the tracks and of the vibrator run on one thread, in the order of the presses, so the caller never
- * waits for them. `stop` and `play` of a fast track that plays take 20 to 35 ms each at times, so the focus move sound
- * has two tracks. A start of a track while the fast mixer sleeps takes about 100 ms, so a silent loop on a sixth fast
- * track keeps the mixer awake for [IDLE_LOOP_MILLIS] after each sound and after [acquire].
+ * waits for them. A restart of a fast track that plays stalls for 20 to 95 ms (measured), so the focus move sound has
+ * two tracks. A start of a track while the fast mixer sleeps takes about 100 ms, so a silent loop keeps the output
+ * awake for [IDLE_LOOP_MILLIS] after each sound and after [acquire]. The loop asks for a fast track and gets a normal
+ * track on this device, because the five tracks of the sounds are built first and take the five fast tracks.
  */
 class Feedback(
     context: Context,
@@ -66,7 +67,8 @@ class Feedback(
         scope.launch {
             sounds.collect {
                 soundsOn = it
-                if (!it) sounder.post(::endLoop)
+                // The setting can arrive after the tracks are built: the post of acquire then found it off.
+                sounder.post { if (soundsOn) touchLoop() else endLoop() }
             }
         }
         scope.launch { haptics.collect { hapticsOn = it } }
