@@ -198,12 +198,12 @@ The owner accepts phase 2.
 
 The last drift review ran after the owner session. Its fixes changed the code in three points. The release build `.scratch/keep/atrio-phase2-candidate.apk` holds them: it is the build of commit 58c3fca. The JVM tests pass on it: 774 tests, 0 failures.
 
-| Change | Evidence | Open on the device |
+| Change | Evidence | On the device, 2026-12-18 |
 |---|---|---|
-| The key map has no controller style: the parameter, the empty tables and the observer of the Hub are gone | No change of behaviour: the tables were empty. `KeyMapTest` passes | Nothing |
-| The hue track goes from 0 to 350 degrees, as the places of the slider | `StickColourTest.theTracksStartAndEndAtTheRightColours` | A screenshot of the lights section |
-| The silent loop also starts when the sounds setting arrives after the tracks are built | Read of the code: the first sound after a cold start paid the wake of the mixer | A cold start with the feedback log of the debug build |
+| The key map has no controller style: the parameter, the empty tables and the observer of the Hub are gone | No change of behaviour: the tables were empty. `KeyMapTest` passes | No check needed |
+| The hue track goes from 0 to 350 degrees, as the places of the slider | `StickColourTest.theTracksStartAndEndAtTheRightColours` | pass: in the screenshot of the lights section the track ends at the colour of 350 degrees, and the thumb of 240 degrees sits at 0.69 of the track |
+| The silent loop also starts when the sounds setting arrives after the tracks are built | Read of the code: the first sound after a cold start paid the wake of the mixer | pass: debug build, sounds on, after `am force-stop` and a start with no key: the feedback log has `loop start` with no sound line before it, and `loop stop` 10.0 s later |
 
-The scenario "Click with an app in focus" names the home screen, and its device check ran on the Device Page. A click of the left stick on the home screen is open on the device.
+The scenario "Click with an app in focus" names the home screen. On the release build, an injected click of the left stick on the home screen with ES-DE in focus started no app: the Hub stayed in front.
 
-The owner used the device while these changes landed, so the three device checks run with the install of this build.
+The device holds this release build: the hash of the installed APK equals the hash of the file. One start shows no crash, the HOME intent resolves to `sh.cappyt.atrio.HomeActivity`, and `settings list system` is the same before and after the checks. The sounds setting of the owner is off, as before the checks.
