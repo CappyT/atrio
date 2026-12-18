@@ -67,7 +67,7 @@ Commands:
 
 ## 3. Wiring
 
-- [ ] 3.1 `logic` Needs: 1.1, 1.2, 1.3, 1.4, 2.1. Writes: `M/*.kt`, `T/*.kt`, `D/DebugOptions.kt`, `app/src/release/kotlin/sh/cappyt/atrio/DebugOptions.kt`, `M/panel/PanelHost.kt`, `M/panel/DevicePanel.kt`, `M/devicepage/DevicePage.kt`, `M/home/**`, `T/home/**`, `M/apps/AppInfo.kt`, `T/apps/AppInfoTest.kt`, `R/values/strings_hub.xml`, `R/values-it/strings_hub.xml`, `R/values/strings_home.xml`, `R/values-it/strings_home.xml`. Wire the change in the base package:
+- [x] 3.1 `logic` Needs: 1.1, 1.2, 1.3, 1.4, 2.1. Writes: `M/*.kt`, `T/*.kt`, `D/DebugOptions.kt`, `app/src/release/kotlin/sh/cappyt/atrio/DebugOptions.kt`, `M/panel/PanelHost.kt`, `M/panel/DevicePanel.kt`, `M/devicepage/DevicePage.kt`, `M/home/**`, `T/home/**`, `M/apps/AppInfo.kt`, `T/apps/AppInfoTest.kt`, `R/values/strings_hub.xml`, `R/values-it/strings_hub.xml`, `R/values/strings_home.xml`, `R/values-it/strings_home.xml`. Wire the change in the base package:
   - `ProcessWide`: the two clients with their folders, and the Command Tile runner with its store.
   - The import test: `commands` and `panel` as rows of the table, `devicepage` as a page, with the imports of the design section "Packages".
   - `Page.Device`, and the state "Device Panel open" with each close rule of the design section "Device Panel in `panel`".
