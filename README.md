@@ -124,7 +124,7 @@ The key codes of the physical buttons are not measured yet. The table follows th
 
 A device script ends in the same state on each exit path:
 
-- The accepted release build is installed: `adb install -r <main checkout>/.scratch/keep/atrio-release.apk`.
+- The build of the owner is installed. `CLAUDE.md` names its file under `.scratch/keep/` of the main checkout.
 - Atrio is the holder of the home role: `adb shell cmd package resolve-activity -c android.intent.category.HOME -a android.intent.action.MAIN` names `sh.cappyt.atrio`.
 - Each device setting has the value that it had before the script.
 - The screen is off: `adb shell input keyevent KEYCODE_SLEEP`.
