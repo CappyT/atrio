@@ -64,6 +64,20 @@ class LibraryStateReviewTest {
     }
 
     @Test
+    fun theDeviceButtonGoesToTheHubAndChangesNoApp() {
+        val state = at(2)
+        assertEquals(LibraryStep(state, Outcome.NotHandled), libraryAct(state, Action.Secondary))
+    }
+
+    @Test
+    fun withTheOptionsOpenTheDeviceButtonDoesNothingAndHomeGoesToTheHub() {
+        val open = libraryAct(at(2), Action.Options).state
+        assertEquals(LibraryStep(open, Outcome.Silent), libraryAct(open, Action.Secondary))
+        assertEquals(Outcome.NotHandled, libraryAct(open, Action.Home).outcome)
+        assertEquals(listOf(LibraryLegend.Select, LibraryLegend.Close), libraryLegend(open))
+    }
+
+    @Test
     fun legendOfAFullLibraryMatchesTheDesign() {
         assertEquals(
             listOf(LibraryLegend.Open, LibraryLegend.Options, LibraryLegend.Device, LibraryLegend.Home, LibraryLegend.Back),
