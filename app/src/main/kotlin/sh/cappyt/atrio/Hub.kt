@@ -231,12 +231,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
         if (it == RunRequest.OtherRuns) say(appContext.getString(R.string.hub_command_other_runs))
     }
 
-    override fun closePanel() = panel.close()
-
-    override fun openDevicePage() {
-        panel.close()
-        pages.push(Page.Device)
-    }
+    fun closePanel() = panel.close()
 
     /** Opens the Device Panel for the debug option `atrio.panel`. It opens over the home screen or the Library only. */
     internal fun openPanel(): Boolean = panel.show()

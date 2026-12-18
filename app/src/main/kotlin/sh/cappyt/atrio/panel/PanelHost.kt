@@ -46,7 +46,4 @@ interface PanelHost {
 
     fun say(text: String)
 
-    fun closePanel()
-
-    fun openDevicePage()
 }
