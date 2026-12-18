@@ -343,8 +343,11 @@ The owner used the release candidate on 2026-12-18 and named three points. Tasks
 Fast presses:
 
 - With fast presses of a button or fast pushes of the stick, the animations and the sounds skip, and the focus seems to wait for the end of an animation.
-- The key press rule and the stick driver of phase 1 run each new press: only a held direction passes the repeat limit. The cause is therefore not known from the code. Task 6.1 measures it on the device before it changes code.
-- The rule after the fix: each press moves the focus at once. A focus animation that runs starts again from the place where it is, toward the new element. A sound that plays starts again. No call of the feedback blocks the main thread.
+- The key press rule and the stick driver of phase 1 run each new press: only a held direction passes the repeat limit.
+- The cause is the sound (measured): the restart of a static fast `AudioTrack` (`stop`, then `play`) blocks its thread for 20 to 95 ms about once in four restarts at presses 50 to 60 ms apart. Phase 1 made these calls on the main thread, so the frames and the next key events waited. With the sounds off the fault is gone.
+- The class `Feedback` makes each track call and each vibrator call on one thread of its own, in the order of the presses. No call of the feedback takes more than 4 ms on the main thread.
+- The focus move sound has two tracks, used in alternation: the next press starts the other track and stops no track, so no restart blocks. Each other sound has one track, because it does not repeat fast. Five tracks fit the fast mixer slots of the device.
+- A move sound starts within 20 ms of its press.
 
 Colour of the owner for the stick LEDs (owner decision: a hue and a saturation):
 
