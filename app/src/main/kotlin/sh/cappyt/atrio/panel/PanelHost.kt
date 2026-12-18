@@ -19,6 +19,9 @@ import sh.cappyt.atrio.input.Outcome
 interface PanelHost {
     val functions: DeviceFunctions
     val volume: Volume
+
+    /** The media volume index. It follows the system only while a surface with Device Functions is in front. */
+    val volumeLevel: StateFlow<Int>
     val readings: StateFlow<DeviceState>
 
     /** The Command Tiles in the order of the owner. */

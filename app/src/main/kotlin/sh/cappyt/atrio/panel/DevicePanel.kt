@@ -73,7 +73,7 @@ fun DevicePanel(host: PanelHost) {
     val rate by functions.refreshRate.state.collectAsState()
     val charge by functions.chargeLimit.state.collectAsState()
     val volumeLast = remember(host) { host.volume.max }
-    val volume by remember(host) { host.volume.changes() }.collectAsState(remember(host) { host.volume.read() })
+    val volume by host.volumeLevel.collectAsState()
     val commands by host.tiles.collectAsState()
     val running by host.runningTile.collectAsState()
     val readings by host.readings.collectAsState()

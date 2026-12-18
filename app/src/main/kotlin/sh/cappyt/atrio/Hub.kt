@@ -126,6 +126,20 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
 
     internal val panel = PanelLayer(pages)
 
+    /** True while the activity is resumed and a surface with Device Functions is in front. */
+    private val functionsOn = combine(resumed, snapshotFlow { pages.top }, snapshotFlow { panel.open }, ::functionsActive)
+        .distinctUntilChanged()
+
+    /**
+     * The media volume. The receiver of the broadcast lives only while [functionsOn] is true, so a panel that is still
+     * drawn under another app keeps none. The value is the last one that the Hub read: the first emission of a new
+     * receiver brings the current one.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val volumeLevel: StateFlow<Int> = functionsOn
+        .flatMapLatest { if (it) volume.changes() else emptyFlow() }
+        .stateIn(scope, SharingStarted.Eagerly, volume.read())
+
     /** The state "Device Panel open". The home screen and the Library hide their legend while it is true. */
     val panelOpen: Boolean get() = panel.open
 
@@ -165,12 +179,10 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
                 .collect { if (it) deviceReadings.start() else deviceReadings.stop() }
         }
         scope.launch {
-            combine(resumed, snapshotFlow { pages.top }, snapshotFlow { panel.open }, ::functionsActive)
-                .distinctUntilChanged()
-                .collect {
-                    if (it) functions.start() else functions.stop()
-                    deviceReadings.setFunctionReadings(it)
-                }
+            functionsOn.collect {
+                if (it) functions.start() else functions.stop()
+                deviceReadings.setFunctionReadings(it)
+            }
         }
         scope.launch {
             functions.failedWrites.collect { name -> failedWriteText(name)?.let { say(appContext.getString(it)) } }
