@@ -123,7 +123,34 @@ Rules of the evidence:
 
 ## Frames and memory
 
-Task 5.5 fills this section.
+Release candidate of phase 2 (`.scratch/keep/atrio-phase2-candidate.apk`, sha256 `ae5c6cdd`), built from `main` at commit c139eae. Checked on 2026-12-18. Atrio in front on the home screen. The store of the owner holds the built-in landscape Backdrop. The Backdrop was not changed.
+
+### Frame check
+
+`dumpsys gfxinfo sh.cappyt.atrio reset` with the Device Panel open (key code 100), then 20 focus moves in the panel (4 down, 4 up, 4 down, 4 up, 4 down), 0.3 s between presses, then `dumpsys gfxinfo`. The script sent only key codes 20 and 19 in the panel.
+
+| Backdrop | Moves | Total frames | Janky frames | Share | 50th | 90th | 95th | 99th |
+|---|---|---|---|---|---|---|---|---|
+| Built-in landscape | 20 | 402 | 5 | 1.24 % | 5 ms | 10 ms | 12 ms | 17 ms |
+
+- The limit is 5 % janky frames. It reads the line "Janky frames" of `gfxinfo`, as the design section "Checks" says. The share is under it: pass.
+- The line "Janky frames (legacy)" is not the limit. It reads 44 of 402 (10.95 %). It is given for information only.
+
+### Memory
+
+`dumpsys meminfo sh.cappyt.atrio` with the panel open, PSS in KB.
+
+| State | TOTAL PSS | Java heap | Native heap | Graphics |
+|---|---|---|---|---|
+| Panel open over the landscape | 96540 | 16196 | 27108 | 38364 |
+
+Phase 1 read 91016 KB total PSS on the home screen with no panel.
+
+### Device state
+
+- `settings list system` before the panel opened and after it closed: equal.
+- The panel closed with key code 97. The focus of the home screen was on the same tile (ES-DE) before and after. The screenshots differ only in the temperature and in the drift of a cloud of the Backdrop.
+- The screenshots and the raw output are in `.scratch/checks/5.5/` (`run1-*`).
 
 ## Owner session
 
