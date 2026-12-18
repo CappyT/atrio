@@ -40,11 +40,15 @@ A confirm on a Command Tile in the Device Panel SHALL run its command as root th
 - **THEN** the marker is written
 
 ### Requirement: Result of a run
-After a run, the Hub SHALL show a message with the name of the tile and its result: done, or failed with the exit code. The commands section SHALL show the output of the last run of each tile.
+After a run, the Hub SHALL show a message with the name of the tile and its result: done, or failed with the exit code. When the command did not start, the message SHALL say so. The commands section SHALL show the output of the last run of each tile.
 
 #### Scenario: Command fails
 - **WHEN** a command ends with exit code 3
 - **THEN** the message says that the tile failed with code 3
+
+#### Scenario: Root Helper is not available
+- **WHEN** the owner runs a tile and the Root Helper does not answer
+- **THEN** the message says that the tile did not start
 
 ### Requirement: Time limit of a run
 A run SHALL have a time limit of 30 seconds. When the limit passes, the Hub SHALL end the command, and the message SHALL say that the tile took too long. The Device Functions SHALL work again after it.
@@ -52,6 +56,13 @@ A run SHALL have a time limit of 30 seconds. When the limit passes, the Hub SHAL
 #### Scenario: Command that does not end
 - **WHEN** the owner runs a tile whose command waits for 5 minutes
 - **THEN** after 30 seconds the message says that the tile took too long, and a change of the fan mode then works
+
+### Requirement: A run does not block the Device Functions
+While a Command Tile runs, a change of a Device Function SHALL reach the device.
+
+#### Scenario: Fan mode during a run
+- **WHEN** a tile runs a command that waits for 20 seconds, and the owner changes the fan mode
+- **THEN** the device holds the new fan mode within 2 seconds
 
 ### Requirement: Only the owner runs a command
 The Hub SHALL run a Command Tile only on a confirm of the owner on that tile. The Hub SHALL keep the tiles in its private storage.

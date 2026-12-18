@@ -2,237 +2,372 @@
 
 ## Context
 
-This change is phase 2 of `docs/roadmap.md`. The motivation is in `proposal.md`, the work items are in `tasks.md`, and the terms are in `GLOSSARY.md`. Paths in this file start at the repository root.
+This change is phase 2 of `docs/roadmap.md`. The motivation is in `proposal.md`, the work items are in `tasks.md`, and the terms are in `GLOSSARY.md`. Repository paths in this file start at the repository root. A path on the device starts with `/`.
 
-- Phase 1 is the base: one activity, the page stack, the `Hub` object, the Root Helper client, the device readings, the design system and the input actions. Its design is `openspec/changes/add-home-hub/design.md`. This file names only what changes or is new.
-- The Hub is the home app of the owner. Every check on the device starts and ends with the release build of `main`, the home role with Atrio and each device setting at its first value. `CLAUDE.md` holds the rule.
-- The vendor mechanism of each Device Function is in `docs/device/handheld-settings.md` and `docs/device/system-ui.md`. The measured write paths are in the section "Write paths" of `docs/device/device-facts.md`, and the measured limits of the Root Helper in `docs/device/root-helper.md`.
+- Phase 1 is the base: one activity, the page stack, the Root Helper client, the device readings, the design system and the input actions. Its design is `openspec/changes/add-home-hub/design.md`. This file names only what changes or is new.
+- The Root Helper is the vendor binder service that runs a shell command as root. `docs/device/root-helper.md` holds its protocol and each measured limit.
+- The vendor mechanism of each Device Function is in `docs/device/handheld-settings.md` and `docs/device/system-ui.md`. The measured write paths are in the section "Write paths" of `docs/device/device-facts.md`.
+- Handheld Settings (`com.rp.settings`) and the System UI stay enabled. They apply a vendor setting to the hardware. The Hub writes vendor settings and never writes a sysfs node. ADR `docs/adr/0003-atrio-drives-the-hardware.md` gives the node writes to phase 6.
 - The approved renders are `docs/design/screens/3-device-panel.png` and `docs/design/screens/4-device-page.png`, with their sizes in `docs/design/README.md`.
-- Handheld Settings and the System UI stay enabled. They apply each settings key to the hardware. The Hub writes the keys and never writes a hardware node.
+- The Hub is the home app of the owner. `CLAUDE.md` holds the rule for the end of a device script.
+
+Terms of this file:
+
+- Atrio and the Hub name the same app. `Hub` in code font is the class of the base package that holds the state of one activity.
+- A vendor setting is a key of `Settings.System` that a vendor app applies, as in phase 1.
+- A surface with Device Functions is the Device Panel or the Device Page.
+- The start value of a setting is the value that the device holds before a device check starts.
+- The fan speed is the measured speed of the fan in turns per minute. The Custom speed is the vendor setting `fan_speed`, from 0 to 100.
+- A function tile is a tile of the Device Panel that switches a Device Function. A Quick Settings tile is a tile of the vendor System UI.
+- An options panel is the list panel that opens for one app. The Device Panel is never called "the panel" where an options panel is near.
+- A shared package is a row of the import table of phase 1. A page package is `home`, `library`, `settings` or `devicepage`. The base types are `Hub`, `Page` and `PageStack`.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
-- One place in the code for each Device Function: its key, its values, its write command and its read.
-- A Device Panel that does not depend on the activity or on the `Hub` class, so phase 3 can draw it over a running app.
-- A screen that always shows the value of the device, also after a failed write and after a change by a vendor screen.
-- No work while no surface with Device Functions is in front.
+- One place in the code for each Device Function: its vendor settings, its values, its write command and its read.
+- A Device Panel that does not depend on the activity or on the class `Hub`, so phase 3 can draw it over a running app.
+- A control that shows the value of the device, also after a failed write and after a change by a vendor screen.
+- No read and no observer for the Device Functions while no surface with Device Functions is in front. A Command Tile that runs is the one work that goes on: it ends within 30 s.
+- A Command Tile that runs never delays a Device Function.
 
 **Non-Goals:**
 
 - A write to a sysfs node, a fan loop or a boot service: phase 6.
 - An editor for the Smart fan curve, the dead zones, the calibration or the key mapping: rows open the vendor screens.
-- The controller style "Disconnect". It removes the built-in gamepad, and the Hub is driven by it. The vendor screens keep it.
+- The controller style "Disconnect". It removes the built-in controller, and the owner drives the Hub with that controller. The vendor screens keep it.
 - An undo of a Command Tile, or a check of its command.
 
 ## Decisions
 
 ### Packages
 
-The module and the import test of phase 1 stay. The table gains these rows, and `device` changes.
+The module and the import test of phase 1 stay. The import table gains the shared packages `commands` and `panel` and the page package `devicepage`.
 
-| Package | Holds | May import |
-|---|---|---|
-| `device` | Device readings, names of the vendor values, the Device Functions with their writes, the live readings | `root` |
-| `commands` | Command Tiles: the model, the store, the run | `root` |
-| `panel` | The Device Panel | every shared package. No base type, no page |
-| `devicepage` | The Device Page | every shared package, `panel` for the shared rows, and the base types `Hub`, `Page` and `PageStack` |
+| Package | Kind | Holds | May import |
+|---|---|---|---|
+| `device` | Shared | As in phase 1, and: the Device Functions with their writes, the volume, the two new readings | `root` |
+| `commands` | Shared | Command Tiles: the model, the store, the runner | `root` |
+| `panel` | Shared | The Device Panel and the interface `PanelHost` | `device`, `commands`, `design`, `input`, `feedback` |
+| `devicepage` | Page | The Device Page | Each shared package and the base types |
 
-- `panel` imports no base type. It gets what it needs from the `Hub` through one interface that it declares, `PanelHost`. Phase 3 gives it another host.
+- `panel` is a shared package, so the import test refuses a base type in it. It gets what it needs through the interface `PanelHost`, which it declares. The class `Hub` implements it. Phase 3 gives the panel another host.
+- `devicepage` does not import `panel`. The controls that both surfaces use are components of `design`.
 - `Page` gains the value `Device`.
-- The shared files of phase 1 keep one owner at a time: the wiring task of this change owns the base package, the manifest and the Gradle files.
-- The version catalog stays closed. This change needs no new dependency: the text field for a Command Tile is `BasicTextField` of Compose foundation.
+- A file of the base package, the manifest and the Gradle files have one owner at a time: the wiring task of `tasks.md`.
+- The version catalog gets no new entry. The text field of a Command Tile is `BasicTextField` of Compose foundation.
+
+### Reuse of phase 1
+
+- `device` declares the interface `VendorSource`: the read of the text of a setting, and the observe of a setting. `VendorSettings` implements it and keeps its functions of phase 1. `DeviceFunctions` takes a `VendorSource`, so a JVM test gives a fake.
+- `VendorKeys`, `VendorModes` and `ModeValue` keep their names and their members. This change adds the keys of the new functions.
+- `VendorModes` gains the string resource of each mode name, from the strings `hub_fan_*` and `hub_performance_*` of phase 1. The readings row, the panel and the Device Page use that one map. The functions `fanModeText` and `performanceModeText` of the base package call it.
+- The Device Page uses `MenuPage`, `OptionRow`, `Switch`, `ListPanel` and the scroll helpers of `design`, as the settings page does.
+- The glyphs of the mock exist in `design/Glyphs.kt`: `Bolt`, `Fan`, `Led`, `Battery`, `Pad`, `Screen`, `Hz`, `Terminal`, `Shield`, `Sync`, `Speaker`, `Temp`. New glyphs are `Power`, `Network` and `Rocket`, with their shapes in the glyph table of `docs/design/README.md`.
+- The start of the "App info" screen moves from `home` to `apps`, so the Library can use it.
 
 ### Device Functions in `device`
 
-`device` holds one description of each Device Function and one class that reads and writes them, `DeviceFunctions`.
+`device` holds one description of each Device Function and one class that reads and writes them, `DeviceFunctions`. The class `Hub` builds it, so it lives as long as one activity.
 
-| Function | Keys in `Settings.System` | Values | Write |
+| Function | Vendor settings | Values | Read |
 |---|---|---|---|
-| Performance mode | `performance_mode`, and the property `persist.vendor.debug.mode` | 0 Standard, 1 Performance, 2 High Performance | Root Helper: the key, then the property |
-| Fan mode | `fan_mode` | 0 Off, 1 Quiet, 4 Smart, 5 Sport, 6 Custom | Root Helper |
-| Fan speed of the Custom mode | `fan_speed` | 0 to 100 | Root Helper |
-| Temperature source of the fan | `fan_thermal_management_area` | `CPU`, `GPU`. A key that is not set means `CPU` | Root Helper |
-| Stick LEDs | `joystick_light_enabled` | `1,1` on, `0,0` off | Root Helper |
-| Colour of the stick LEDs | `joystick_led_light_picker_color` | `#ffrrggbb,#ffrrggbb`, both sticks the same | Root Helper |
-| Brightness of the stick LEDs | `led_light_brightness_percent` | A number from 0 to 1 | Root Helper |
-| Charge limit | `percent_80_charge_limit` | 1 on, 0 off | Root Helper |
-| Charge separation | `is_charging_separation` | 1 on, 0 off | Root Helper |
-| Refresh rate | `min_refresh_rate` and `peak_refresh_rate`, both with one value | `60.0`, or the highest rate of the display | Root Helper |
-| Controller style | `temp_abxy_layout_mode`, `flip_button_layout`, `no_create_gamepad_button_layout` | Xbox: 0, 1, 0. Retro: 1, 0, 0 | Root Helper, the three keys in one command |
-| Trigger mode | `trigger_input_mode` | 0 Analog, 1 Digital, 2 Both. A key that is not set means Both | Root Helper |
-| Screen brightness | `screen_brightness` | 0 to 255 | The app, with the permission to write system settings |
-| Media volume | The media stream of the audio service | 0 to the highest index of the stream, 15 on the device | The app |
+| Performance mode | `performance_mode`, and the system property `persist.vendor.debug.mode` | 0 Standard, 1 Performance, 2 High Performance | The number of `performance_mode` |
+| Fan mode | `fan_mode` | 0 Off, 1 Quiet, 4 Smart, 5 Sport, 6 Custom. The vendor has no value 2 or 3 | The number. Not set means 1 |
+| Custom speed | `fan_speed` | 0 to 100 | The number. Not set means 0. A number over 100 is a raw duty: the value is (number - 25000) / 250, kept from 0 to 100 |
+| Temperature source of the fan | `fan_thermal_management_area` | `CPU`, `GPU` | The text. Not set means `CPU` |
+| Stick LEDs | `joystick_light_enabled` | `1,1` on, `0,0` off | On when the text holds a `1` |
+| Colour of the stick LEDs | `joystick_led_light_picker_color` | `#ffrrggbb,#ffrrggbb` in lower case, both sticks the same | The last six hex digits of the first colour, with no regard to case |
+| Brightness of the stick LEDs | `led_light_brightness_percent` | A decimal number from `0.00` to `1.00` | The number. Two numbers are equal when they differ by less than 0.01 |
+| Charge limit | `percent_80_charge_limit` | 1 on, 0 off | The number |
+| Charge separation | `is_charging_separation` | 1 on, 0 off | The number |
+| Refresh rate | `min_refresh_rate` and `peak_refresh_rate`, both with one value | `60.0`, or the highest rate of the display as the system gives it | The number of `peak_refresh_rate`, rounded: 60, or the high rate |
+| Controller style | `temp_abxy_layout_mode`, `flip_button_layout`, `no_create_gamepad_button_layout` | Xbox: 0, 1, 0. Retro: 1, 0, 0 | The number of `temp_abxy_layout_mode` |
+| Trigger mode | `trigger_input_mode` | 0 Analog, 1 Digital, 2 Both | The number. Not set means 2 |
+| Screen brightness | `screen_brightness` | 0 to 255 | The number |
 
-Rules:
+The seven colours of the stick LEDs are those of the vendor screens: white `ffffff`, yellow `ffff00`, orange `ff6700`, pink `ff008c`, red `ff0000`, blue `0000ff`, green `00ff00`.
 
-- Android refuses a write of a vendor key from a normal app, also with the permission to write system settings (measured, `docs/device/device-facts.md`). The Hub writes these keys with `settings put system <key> <value>` through the Root Helper. One such call takes about 50 ms (measured). Each command is built from the table and a value of a closed set: no text of the owner reaches these commands.
-- A function with more than one key writes all of them in one command, joined with `;`, in the order of the table.
-- Each function exposes its value as a state flow of the value that the device holds. The value comes from a read of the key and from a `ContentObserver`, the read path of phase 1.
-- A write is a suspend function: it runs the command with a time limit of 5 s, reads the keys again, and returns the result. The state flow gets the value of that read. The write returns a failure when the helper fails or when the read differs from the value that was asked.
-- The screen shows only the state flow. A failed write therefore leaves the old value on the screen, and the surface shows a message that names the function: "The fan mode did not change".
-- A value that is not in the table shows as its text, and the control selects nothing. The next change of the owner writes a value of the table.
-- The Root Helper runs one command at a time. Each function keeps at most one write in wait: a new value replaces a value that waits. A held direction on a slider then sends only the last value.
-- After a write of the performance mode, the fan mode can change: the vendor fan tile writes it within 0.1 s (measured). The Hub does not copy that rule. The observer of `fan_mode` shows what the device holds.
-- The vendor performance tile also sets the property (measured). The Hub sets it too, so the mode applies when the tile is not in the Quick Settings panel.
-- A change of the controller style replaces the input device of the controller under a new device id (measured). The input code of the Hub uses the key code and the source of an event, and keeps no device id.
-- The observers and the reads run only while a surface with Device Functions is in front: the Device Panel or the Device Page. At that moment each function reads its keys once.
+Write:
+
+- Android refuses a write of a vendor setting from a normal app, also with the permission to write system settings (measured). The Hub writes with `settings put system <key> <value>` through the Root Helper. One call takes about 50 ms (measured).
+- The command comes from the table and a value of a closed set. No text of the owner reaches these commands.
+- A function with more than one setting writes them in one command, joined with `&&`, in the order of the table.
+- The command of the performance mode is `settings put system performance_mode <n> && setprop persist.vendor.debug.mode <n> && getprop persist.vendor.debug.mode`. The firmware applies the mode from the property. The vendor performance tile sets the property only while it is in the Quick Settings panel, so the Hub sets it too (measured).
+- Each command fits in one inline call of the Root Helper: the longest has about 125 bytes, and an inline command can have 180.
+- The highest rate of the display comes from the display modes of the system. On the device it is `120.00001`, and the controls show it as "120 Hz".
+- A write is a suspend function with a time limit of 5 s. It runs the command, reads the settings again, and returns the result.
+- The write fails when the helper fails, when the exit code is not 0, or when the read does not equal the asked value under the rule of the column "Read". For the performance mode, the output of the command must also equal the asked number.
+- Each function keeps at most one write that waits. A new value replaces the value that waits. A write that waits also runs after the surface closes.
 - The Hub writes nothing at start, at resume or when a surface opens.
 
-Rejected: one settings write per key through the vendor binder `SettingsController`. It covers only the fan. Rejected: a direct write of the sysfs nodes. Handheld Settings would write them again, and phase 6 owns that work.
+Read and show:
 
-### Screen brightness and volume
+- Each function exposes the value of the device as a state flow. The value comes from a read of the setting and from a `ContentObserver`, as the readings of phase 1 do.
+- The observers and the reads run only while a surface with Device Functions is in front. When a surface comes to the front, each function reads its settings once.
+- A control shows the state flow. A failed write therefore leaves the old value in the control, and the surface shows a message that names the function: "The fan mode did not change".
+- One exception: while the owner moves a slider with a finger or with a held direction, the slider shows the place of that move. 500 ms after the last move it shows the state flow again. This holds for each slider of this change.
+- A step starts from the value that waits in the function, when one waits, and from the state flow when none waits. Two quick presses therefore move two steps.
+- A value that is not in the table shows as its text, and the control selects nothing. From such a value, left and right select the first value of the order.
+- After a write of the performance mode, the vendor fan tile can write the fan mode within 0.1 s (measured). The Hub does not copy that rule. The observer of `fan_mode` shows what the device holds.
+- A change of the controller style replaces the input device of the controller under a new device id (measured). The key map of phase 1 uses the key code only and keeps no device id, so it needs no change. When an input device goes away, the activity resets its stick drivers, so a held direction does not repeat.
 
-- The manifest requests `android.permission.WRITE_SETTINGS`. Without that line the system ignores the grant (measured). When the first surface with Device Functions opens and `Settings.System.canWrite` is false, the Hub runs `appops set sh.cappyt.atrio WRITE_SETTINGS allow` through the Root Helper, once in a process.
-- The Hub writes `screen_brightness` with `Settings.System.putInt`, from 0 to 255. The screen stays on at 0 (measured). The slider shows the value as a percent of 255.
-- The device ignores `screen_brightness_mode` (measured), so the Hub does not write it.
-- The Hub sets the media volume with `AudioManager.setStreamVolume` and no flag, so no system panel shows. It follows a change from outside with the broadcast `android.media.VOLUME_CHANGED_ACTION` for stream type 3 (measured).
-- Both sliders show the value under the finger or the stick during a change, and the value of the device 500 ms after the last change.
-- One press moves the brightness slider and the sliders of the Device Page by 5 % of their range. One press moves the volume slider by one index of the stream. A held direction repeats with the repeat limit of phase 1.
+Controller style and key codes:
+
+- The key codes of each style come from the owner session of phase 1, task 5.4 of `add-home-hub`. That task fills the tables of `KeyMap` for each style.
+- Until those tables hold a style, a change to that style can swap the action of two buttons. Touch works in each style and is the way back.
+- The owner session of this change runs in one sitting with that task, before the owner accepts this change.
+
+Rejected:
+
+- One write through the vendor binder `SettingsController` of Handheld Settings: it covers only the fan.
+- A direct write of the sysfs nodes: Handheld Settings writes them again, and phase 6 owns that work.
+- A control that shows the asked value at once and corrects it later: a failed write then shows a value that the device does not hold, against the `device-functions` spec. A write takes about 0.1 s, so the wait is short.
+- A write of `screen_brightness` from the app with the permission to write system settings. It works (measured), but it needs a manifest permission, a grant through the Root Helper and a failure of its own. The write through the Root Helper is not measured: the first step of its task measures it.
+- A confirm before a change of the controller style: after the confirm, the buttons can swap in the same way.
+
+### Volume in `device`
+
+- The Hub sets the media volume with `AudioManager.setStreamVolume` for the music stream, with no flag, so the system shows no volume window.
+- The range is 0 to the highest index of the stream, 15 on the device. One press moves the slider by one index.
+- The Hub follows a change by another writer with the broadcast `android.media.VOLUME_CHANGED_ACTION` for the music stream (measured). The receiver runs only while a surface with Device Functions is in front.
+
+### Sliders
+
+- The brightness slider has 21 places. Place n writes the value 255 x n / 20, rounded. The screen stays on at 0 (measured). The device ignores `screen_brightness_mode` (measured), so the Hub does not write it.
+- The Custom speed slider and the slider of the LED brightness have 21 places, from 0 to 100 and from `0.00` to `1.00`.
+- A slider shows the place that is nearest to the value of the device.
+- A held direction repeats with the repeat limit of phase 1 (`RepeatLimit`).
 
 ### Live readings
 
-- `DeviceReadings` of phase 1 gains two values: the speed of the fan in turns per minute, and the power of the battery in watts.
+- `DeviceReadings` gains two values: the fan speed, and the power of the battery in watts. One function turns both on and off: `setFunctionReadings(on)`.
 - The fan speed comes from `/sys/class/gpio5_pwm2/speed`, read from the app process (measured).
-- The power is the current times the voltage of the battery, from `/sys/class/power_supply/battery/current_now` (in uA) and `voltage_now` (in uV), read from the app process (measured). The current is negative while the battery gives power. The surface shows "6.2 W" for a draw and "+6.2 W" for a charge.
-- Both are read every 3 s with the temperature, and only while a surface with Device Functions is in front. The home screen and the Library keep the readings row of phase 1.
-- A value that cannot be read is hidden.
+- The power is the current times the voltage of the battery, from `/sys/class/power_supply/battery/current_now` (in uA) and `voltage_now` (in uV), read from the app process (measured). The current is negative while the battery gives power.
+- The text of the power has one decimal, in the format of the locale: "6.2 W" for a draw and "+6.2 W" for a charge. The Hub rounds first, and it shows "+" only when the rounded number is over zero and the battery takes power.
+- The two values are read every 3 s with the temperature, and only while a surface with Device Functions is in front.
+- The readings of phase 1 (temperature, battery, fan mode, performance mode) run while the home screen, the Library or the Device Page is in front.
+- A value that the Hub cannot read is hidden.
 
-### Root Helper client: script file and the end on the device
+Rejected: the node `power_now`. Its value is constant on the device (measured).
 
-- `run` gains one parameter: `endOnDevice`.
-- The script folder is `/data/user/0/sh.cappyt.atrio/files/root/`, a constant of `root` that a test can replace. The process builds the client before an activity exists, so the client takes no context.
-- A command whose wrapped form is longer than 255 bytes, and each command with `endOnDevice`, runs through a script file. The client writes the command to `files/root/<n>.sh`, sends `sh <path>` in the wrapper of phase 1, and deletes the file when the call returns. The app owns the file, so it needs no root to delete it.
-- With `endOnDevice`, the client runs the script through the recipe of `docs/device/root-helper.md`, section "Time limit of a command": the script runs in its own process group, and a second process ends the whole group at the limit. `timeout` alone does not end a script and its children (measured). The recipe is a second file in the script folder.
-- The recipe prints the exit code and the output in the reply form of phase 1, and it marks an end by the limit. The client turns that mark into the failure "timeout". The helper is then free for the next command.
-- The output of such a command goes through a file that root owns. The app cannot read it, so the recipe prints it into the reply. The client deletes the script, the recipe and the output file when the call returns: the app owns the folder (measured).
-- The Kotlin time limit of such a call is the device limit plus 2 s. If it passes, the rule of phase 1 holds: the client is busy until the call returns.
-- At its creation the client deletes each file that a dead process left in `files/root/`.
-- The failure "too long" is gone: no command is too long. The output keeps its phase 1 form.
+### Root Helper clients
 
-Rejected: a second binder call that kills the first command. The helper does run two calls at once (measured), but the rule of one call at a time keeps the client simple, and the recipe needs no second call.
+The process has two clients of the Root Helper, both in `ProcessWide`. The helper runs two calls at the same time (measured, section "Parallel calls" of `docs/device/root-helper.md`).
+
+| Client | Callers | Folder for script files |
+|---|---|---|
+| `root` | The Device Functions, the home role steps, the start of a vendor screen | `/data/user/0/sh.cappyt.atrio/files/root/functions/` |
+| `commandRoot` | The Command Tiles | `/data/user/0/sh.cappyt.atrio/files/root/commands/` |
+
+- Each client sends one command at a time, as in phase 1. At most two calls are in flight. A Command Tile therefore never takes the slot of a Device Function.
+- The folder is the last parameter of the constructor of `RootShell`. Its default is the folder of the client `root`, so each caller of phase 1 compiles with no change. A test gives a temporary folder.
+- When the process builds a client, the client deletes each file in its folder: a process that died left them.
+
+The client has two functions:
+
+- `run(command, limit)` is the function of phase 1. When the wrapped form of the command has at most 255 bytes, the client sends it inline. The limit is a limit of the client only: when it passes, the caller gets a timeout, and the client is busy until the call returns.
+- When the wrapped form is longer, `run` calls `runScript` with its limit, rounded up to whole seconds. No command is refused for its length, so the failure "too long" of phase 1 and its message leave the code.
+- `runScript(command, limit)` runs the command from a script file, and the device ends the command and its children at the limit.
+
+`runScript`:
+
+- The client writes the command to `<n>.sh` in its folder. The app owns the file, and root reads it (measured).
+- The client sends `sh <limit script> <n>.sh <seconds>`, with no wrapper of phase 1. The limit script is the file `limit.sh` in the same folder. The client writes it when the file is missing.
+- The limit script follows the measured recipe of the section "Time limit of a command" of `docs/device/root-helper.md`. It starts the command in a process group of its own, with the output in the file `<n>.sh.out`. A watchdog process ends the whole group with `kill -9` at the limit. `timeout` alone does not end a script and its children (measured).
+- The watchdog creates the file `<n>.sh.end` before it ends the group. The limit script reads that file to know that the limit ended the command.
+- The limit script prints one line in the reply form of phase 1: `<code>|<output>`, with the lines of the output joined by the byte 0x1E. The code is the exit code of the command, or the letter `T` when the limit ended it.
+- The limit script prints only the last 4000 bytes of the output file. A large output therefore never reaches the binder. The client drops a first character that the cut broke.
+- The client turns the code `T` into the failure "timeout". The helper is then free for the next command.
+- The limit of the client for the call is the device limit plus 2 s. When it passes, the caller gets the failure "timeout" too, and the client is busy until the call returns.
+- When the call returns, the client deletes the script, the output file and the end file. The app owns the folder, so it can delete a file of root (measured).
+
+Rejected:
+
+- One client with one slot: a tile then holds the slot for up to 30 s, and each Device Function write fails in that time. Phases 3 and 4 write Device Functions with no owner at the control.
+- Rows that are off while a tile runs: each surface then needs the state "a tile runs".
+- `timeout <seconds> sh <file>`: the script and its children stay alive (measured).
 
 ### Command Tiles in `commands`
 
-- A Command Tile has an id, a name, a glyph and a command. The glyph is one of a closed set of line glyphs in `design`: terminal, shield, sync, power, network, speaker, screen, rocket.
-- The store is the SharedPreferences file `commands`: the ids in order, and the name, the glyph, the command, the last output and the last exit code of each id. A pure codec turns the stored map into the list of tiles and back, and a JVM test covers it.
-- The store refuses a tile with a blank name or a blank command. A name has at most 24 characters. A command has no length limit.
-- A run calls the Root Helper client with the command, a limit of 30 s and `endOnDevice`. The client runs it through a script file, so the command can hold several lines.
-- While a tile runs, its state is "running": a second confirm on it does nothing, and the tile shows a moving mark.
-- After the run the Hub shows one message: "<name>: done", "<name>: failed with code <n>" or "<name>: took too long". The store keeps the output of the run, cut to its last 4000 characters, and the exit code.
+- A Command Tile has an id, a name, a glyph name and a command.
+- `commands` imports no `design`. The model keeps the glyph as a name from a closed set: `terminal`, `shield`, `sync`, `power`, `network`, `speaker`, `screen`, `rocket`. `design` gives the glyph of a name, and the terminal glyph for a name that it does not know.
+- The store refuses a tile with a blank name or a blank command. A name has at most 24 characters. A command has no length limit and can have several lines.
+
+The store is the SharedPreferences file `commands`:
+
+| Key | Type | Meaning |
+|---|---|---|
+| `ids` | String | The ids in the order of the tiles, joined with `,`. An id is a positive number. A new tile gets the highest id plus 1 |
+| `name.<id>` | String | The name |
+| `glyph.<id>` | String | The glyph name |
+| `command.<id>` | String | The command |
+| `result.<id>` | String | The result of the last run: `done`, `failed:<exit code>`, `long` or `unstarted`. No key: the tile never ran |
+| `output.<id>` | String | The output of the last run, at most 4000 characters |
+
+- A pure codec turns the stored map into the list of tiles and back.
+- The runner and the store are one object for the process, in `ProcessWide`. The process builds it with the application context when the first `Hub` starts. A run therefore goes on, and its result reaches the store, when the activity is created again or the panel closes.
+- One run is in flight at a time. While a tile runs, a confirm on that tile does nothing, and a confirm on another tile shows "Another command runs". The runner exposes the id of the tile that runs.
+- A run calls `commandRoot.runScript` with the command and a limit of 30 s.
 - A run starts only from a confirm on the tile. Nothing runs a tile at start.
-- A run goes on when the owner closes the panel. Its message shows on the page that is in front.
+
+| Result of the client | Stored result | Message |
+|---|---|---|
+| Exit code 0 | `done` | "<name>: done" |
+| Another exit code | `failed:<n>` | "<name>: failed with code <n>" |
+| Failure "timeout" | `long` | "<name>: took too long" |
+| Failure "busy" or "not available" | `unstarted` | "<name>: did not start" |
+
+- The message "took too long" also shows when the helper gave no answer 2 s after the limit. The Hub cannot know if that command still runs.
+- The class `Hub` exposes that object to the pages. The Device Page saves and removes a tile through it, and reads the result and the output of a tile from it.
+- The runner sends each result as an event. The `Hub` that is in front shows the message on its page. With no `Hub`, the result is in the store only.
+
+Rejected: Jetpack DataStore for the tiles. Phase 1 rejected it for the `hub` store for the same reason: one small file with one writer.
 
 ### Device Panel in `panel`
 
-The panel is one composable, `DevicePanel(host)`. It is not a page of the stack: it is a layer over the home screen or the Library.
+The panel is one composable, `DevicePanel(host)`. It is a layer over the home screen or the Library, outside the page stack.
 
-- The `Hub` holds the state "panel open". The secondary action (Y) opens the panel from the home screen and from the Library, as the default of that action. The home screen and the Library handle the action no more.
-- While the panel is open, its handler gets every action, and the page behind gets none. The readings row of the page stays, and the legend of the page fades out.
+- The class `Hub` holds the state "Device Panel open". The default of the secondary action (Y) opens the panel while the home screen or the Library is in front. A default runs only when the page does not handle the action, as in phase 1.
+- While the panel is open, its handler gets each action, and the page behind gets none. The page keeps its state, so its focus is the same after the panel closes.
+- The panel uses up, down, left, right, confirm, back, the secondary action and the options action. Each other action does nothing and gives no sound.
 - Back and the secondary action close the panel. The options action (X) closes it and opens the Device Page. A `HOME` intent closes it and resets the stack. The panel also closes when the activity stops.
-- Open and close slide the panel over 150 ms and give the page-open and the back sound.
-- Layout, as in `docs/design/screens/3-device-panel.png` and the section "Device Panel" of `docs/design/README.md`: 348 dp wide, 12 dp from the top, the right and the bottom edge.
+- The base package draws the layer: the panel slides in and out over 150 ms. The class `Hub` exposes the state "Device Panel open", and the home screen and the Library hide their legend while it is true. The open gives the page-open sound, and the close gives the back sound.
+- In the panel, each action reports its outcome to the host: a move, a confirm for a change, or a refusal. The host gives the sound and the haptic of phase 1 for that outcome. A value row at the end of its values refuses the move, with no sound.
+- Layout, as in `docs/design/screens/3-device-panel.png`. The sizes are in the section "Device Panel" of `docs/design/README.md`.
 
 | Row | Content | Left and right | Confirm |
 |---|---|---|---|
 | Header | The title "Device", and the temperature, the fan speed and the power | None | None |
-| Performance | A value row | The mode before or after, in the order Standard, Performance, High Performance | None |
-| Fan | A value row | The mode before or after, in the order Off, Quiet, Smart, Sport, Custom | None |
-| Brightness | A slider row with its percent | One step | None |
-| Volume | A slider row with its percent | One step | None |
+| Performance | A value row | The mode before or after, in the order of the table | None |
+| Fan | A value row | The mode before or after, in the order of the table | None |
+| Brightness | A slider row with its percent | One place | None |
+| Volume | A slider row with its percent | One index | None |
 | Tiles | Rows of five tiles: stick LEDs, refresh rate, charge limit, then the Command Tiles | The tile before or after | Switches a function tile, runs a Command Tile |
-| Footer | The legend of the panel: Device Page, close | None | None |
+| Footer | The legend of the panel: the Device Page, close | None | None |
 
-- The focus starts on the performance row. Up and down move between the rows. In the tiles, down from the last row of tiles does nothing, and up from the first row of tiles goes to the volume row.
-- A value row at its first or last value does not change, and the move is silent.
-- The tile of the stick LEDs is active when the LEDs are on. The tile of the refresh rate shows the rate, "60 Hz" or "120 Hz", and is active at the high rate. The tile of the charge limit shows "80%" and is active when the limit is on.
-- When the content is higher than the panel, the part between the header and the footer scrolls, with the helpers of phase 1.
+- The focus starts on the performance row. Up and down move between the rows. Up from the first row of tiles goes to the volume row. Down from the last row of tiles does nothing.
+- The function tile of the stick LEDs is active when the LEDs are on. The function tile of the refresh rate shows the rate, "60 Hz" or "120 Hz", and is active at the high rate. The function tile of the charge limit shows "80 %" and is active when the limit is on.
+- A Command Tile that runs shows a ring that turns.
+- When the content is taller than the panel, the part between the header and the footer scrolls, with the scroll helpers of phase 1.
 - Touch: a tap on an arrow of a value row changes the value. A drag on a slider sets it. A tap on a tile switches or runs it. A tap on a footer entry runs its action. A tap outside the panel closes it, and the page gets nothing from that tap.
-- `PanelHost` gives the panel: the registration of its action handler, the legend entries for the current controller style, the report of an outcome from a touch, the message, the open of the Device Page and the close.
-- New shared components in `design`: the value row with its arrows, the slider, the tile, the segmented control, the small segmented control and the card. Their sizes are in `docs/design/README.md`. The gallery of the debug build shows each one.
+
+`PanelHost` gives the panel:
+
+- The `DeviceFunctions`, the volume and the readings.
+- The list of the Command Tiles, the id of the tile that runs, and the function that runs a tile.
+- The registration of the action handler of the panel.
+- The letter of the legend for an action, for the current controller style.
+- The report of an outcome, for the sound and the haptic.
+- The function that shows a message.
+- The functions that close the panel and that open the Device Page.
+
+New components in `design`: the value row with its arrows, the slider, the tile, the segmented control in two sizes, the colour row and the card. The tile has the states focus, no focus, active and running. The sizes of the colour row and of the ring of a tile that runs are in `docs/design/README.md`. The gallery of the debug build shows each one.
+
+Rejected: the panel as a page of the stack. A page replaces the page under it, and the window of phase 3 has no page stack.
 
 ### Device Page in `devicepage`
 
-The page uses the page layout with a side menu of phase 1, as in `docs/design/screens/4-device-page.png`. The title is "Device".
+The page uses `MenuPage`, as in `docs/design/screens/4-device-page.png`. The title is "Device". The page opens with the first section of the menu in focus. Where the render and the section table differ, the section table wins: the render shows the item "Profili app" of phase 4 and a card for the fan curve.
 
 | Section | Content |
 |---|---|
 | Performance | A segmented control: Standard, Performance, High Performance |
-| Fan | The head shows the fan speed and the temperature. A segmented control: Off, Quiet, Smart, Sport, Custom. A slider for the speed of the Custom mode. A small segmented control for the temperature source: CPU, GPU. A row that opens the vendor screen of the Smart curve |
-| Lights | A switch for the stick LEDs. A row of colour dots: white, yellow, orange, pink, red, blue, green. A slider for the brightness |
-| Battery | The head shows the level and the power. A switch for the charge limit, with one line: "Stops the charge at 80 %". A switch for the charge separation, with one line: "Runs from the charger and does not charge the battery" |
+| Fan | The header shows the fan speed and the temperature. A segmented control: Off, Quiet, Smart, Sport, Custom. A slider for the Custom speed. A small segmented control for the temperature source: CPU, GPU. A row that opens the vendor screen of the Smart curve |
+| Lights | A switch for the stick LEDs. The colour row with the seven colours. A slider for the brightness |
+| Battery | The header shows the level and the power. A switch for the charge limit, with the line "Stops the charge at 80 %". A switch for the charge separation, with the line "Runs from the charger and does not charge the battery" |
 | Controller | A segmented control for the style: Xbox, Retro. A segmented control for the trigger mode: Analog, Digital, Both. Rows that open the vendor screens: controller test, key mapping, other controller settings |
 | Screen | A segmented control for the refresh rate: 60 Hz, 120 Hz. The brightness slider |
 | Commands | One row for each Command Tile, with its glyph, its name and the result of its last run. A row "Add a command". With no tile, the text "Add a command to run it from the Device Panel" |
 
-- In the menu, the rules of phase 1 hold. In the content, up and down move between the controls. Left and right change a segmented control or a slider. On a control with no left and right function, left returns to the menu. Back returns to the menu from every control.
+- In the menu, the rules of the settings page of phase 1 hold. In the content, up and down move between the controls.
+- Left and right change a segmented control, a slider or the colour row. At the first value, left does nothing. On a switch or a row, left returns to the menu. Back returns to the menu from each control.
 - A change applies at once, as in the panel.
-- The speed slider of the fan takes no change while the fan mode is not Custom: it is dimmed, and a move on it is silent.
-- A colour that is not one of the seven shows no dot as selected.
-- The rows that open a vendor screen start these components. When the start fails, the page shows "This cannot be opened".
+- The Custom speed slider takes no change while the fan mode is not Custom: it is dim, and a move on it gives no sound.
+- A colour that is not one of the seven shows no selected colour.
+- Legend: in the menu, Select and Back. On a switch, Change and Back. On a row, Open and Back. On a segmented control, a slider or the colour row, Back. In the commands list, Edit or Add, and Back.
 
-| Row | Component |
+The rows that open a vendor screen:
+
+| Row | Start |
 |---|---|
 | Smart curve | `com.rp.settings/com.ro.settings.activity.fan.FanTempControlCurveConfigActivity`, action `action_fan_temp_control_curve_config` |
-| Controller test | `com.rp.gameassistant/com.ro.gameassistant.activity.GamepadTestActivity`, action `settings.atcion.start.gamepad.test` |
-| Key mapping | `com.rp.settings/com.ro.settings.activity.MainSettingsActivity` |
-| Other controller settings | `com.rp.settings/com.ro.settings.activity.InputControlActivity`. It is not exported: the Hub starts it with `am start -n` through the Root Helper |
+| Controller test | `com.rp.gameassistant/com.ro.gameassistant.activity.GamepadTestActivity`, action `settings.atcion.start.gamepad.test` (the spelling of the vendor) |
+| Key mapping | `com.rp.settings/com.ro.settings.activity.MainSettingsActivity`. The key mapping is a part of this screen, and no extra selects it |
+| Other controller settings | `com.rp.settings/com.ro.settings.activity.InputControlActivity`. It is not exported: the Hub runs `am start -n` for it through the client `root` (measured) |
 
-- The commands section has an editor for one tile, in the content area: a text row for the name, a row for the glyph, a text row for the command, "Save", and "Remove" for a tile that exists.
-- Confirm on a text row gives it the text focus and shows the keyboard of the system. Back leaves the text focus. The command row shows several lines.
-- "Save" with a blank name or command keeps the editor open and shows "Enter a name and a command".
-- "Remove" asks once: "Remove this command?" with the rows "Remove" and "Keep". Back answers "Keep".
-- Confirm on a tile row of the list opens the editor. The legend names it "Edit".
-- The row of a tile shows the last output of its run in the editor, under the command, in a box that scrolls.
+- When a start fails, the page shows "This cannot be opened". A start through the client fails when the exit code is not 0 or when a line of the output starts with `Error`.
+
+The editor of one Command Tile shows in the content area:
+
+- Its rows: the name, the glyph, the command, "Save", and "Remove" for a tile that exists. Under the command row, a box that scrolls shows the output of the last run.
+- The glyph row is a value row: left and right select the glyph before or after.
+- Confirm on the name row or the command row gives it the text focus and shows the keyboard of the system. The command row shows several lines.
+- While a row has the text focus, the activity gives each key event to the text field. Only the back action stays with the Hub: it ends the text focus. Enter therefore makes a new line in the command row, and the arrow keys move the cursor. The stick drivers make no move in that state.
+- "Save" with a blank name or command keeps the editor open and names what is missing: "Enter a name", "Enter a command", or "Enter a name and a command".
+- After a save, the list shows with the row of the saved tile in focus.
+- Back with no text focus returns to the list and drops the changes of the editor.
+- "Remove" opens a `ListPanel` with the question "Remove this command?" and the rows "Remove" and "Keep". Back answers "Keep".
+- Legend of the editor: on a text row, Edit and Back. With the text focus, Done for the back action. On "Save" and "Remove", Select and Back.
+
+Rejected: a keyboard of the Hub for the gamepad. The owner types a Command Tile once, and touch works on the keyboard of the system.
 
 ### Library page
 
-- Options (X) opens a list panel over the grid, as on the home screen: the name of the app, then the rows "Pin to Home", "Hide" and "App info". Confirm runs the row, and back closes the panel.
-- A long press on a plate opens the same panel.
-- The secondary action (Y) opens the Device Panel.
-- Legend: Open, Options, Device, Home, Back. With the panel open: Select, Close.
+Phase 1 uses X to pin and Y to hide on the Library page. The Device button is the same on each page (owner decision), so both move to an options panel.
+
+- Options (X) opens the options panel for the app in focus, a `ListPanel` as on the home screen: the name of the app, then the rows "Pin to Home", "Hide" and "App info". Confirm runs the row, and back closes the options panel with no change.
+- A long press on a plate opens the same options panel.
+- The Library page does not handle the secondary action (Y), so the default opens the Device Panel. While the options panel is open, the page takes Y and does nothing.
+- Legend: Open, Options, Device, Home, Back. With the options panel open: Select, Close.
 
 ### Home screen
 
-- The secondary action (Y) no longer starts the vendor Handheld Settings. It opens the Device Panel, from the default of the action.
-- While the options panel or the move mode of the home screen is active, the secondary action does nothing, as before.
+- The home screen does not handle the secondary action (Y), so the default opens the Device Panel. The start of the vendor Handheld Settings leaves the home screen.
+- While the options panel or the move mode of the home screen is active, the home screen takes Y and does nothing.
 
 ### Languages
 
-- Each new package has its English and Italian string files. The Italian names of the modes are those of the mock: Spenta, Piano, Smart, Sport, Manuale, and Standard, Performance, Massima.
-- The page and the panel keep the name "Device" in both languages, as the mock does.
+- Each new package has its English and Italian string files. The mode names come from the strings of phase 1.
+- The page and the panel keep the name "Device" in both languages, as the renders do.
 
 ### Checks
 
-The kinds of evidence of phase 1 hold. Rules for this change:
+The kinds of evidence of the section "Checks" of the phase 1 design hold. Rules for this change:
 
-- A device check that changes a Device Function sets the first value again in the same script, and the script prints the value before and after.
-- A device check reads the result of a write from the device, not from the screen: `settings get`, `getprop`, `dumpsys display`, or the node that the vendor driver writes.
-- A check of the charge separation runs with the device on the charger, and ends with the charge on.
+- A device check that changes a setting reads the start value first, and sets the start value again in the same script. A setting that was not set (`settings get` prints `null`) gets `settings delete` at the end.
+- A device check reads the result of a write from the device, not from the screen: `settings get`, `getprop`, `dumpsys display`, or the node that Handheld Settings writes.
+- A check of the charge separation runs with the device on the charger and the charge limit off, so the battery takes current before the check. It ends with the start values of both settings. When the device is not on the charger, the result is "not checked" with that reason.
+- A check that changes the performance mode sets the start values again in this order: `performance_mode`, the property, then `fan_mode`. The vendor fan tile writes `fan_mode` after a change of the performance mode.
 - A check of a Command Tile uses a command that writes a marker file under `/data/local/tmp/`, and removes that file at its end.
-- The owner checks in an owner session what a script cannot see: the colour of the stick LEDs and the sound of the fan.
-- The frame check of phase 1 runs again with the panel open over the landscape: 20 moves in the panel, and at most 5 % on the line "Janky frames".
+- A check that pins or hides an app sets the Pinned Apps and the Hidden Apps of the owner again with the debug option `atrio.set`.
+- The owner checks in the owner session what a script cannot see: the colour of the stick LEDs, the sound of the fan, the volume keys.
+- The frame check of phase 1 runs again with the Device Panel open over the built-in landscape Backdrop: 20 moves in the panel, and at most 5 % on the line "Janky frames".
 
 ## Risks / Trade-offs
 
-- [A write leaves a vendor key at a value that the vendor screens do not know] -> Each command comes from the table of this file, and each value from a closed set. JVM tests check each command text.
-- [The fan stays off or slow after a failed write] -> The Hub shows the value of the device and a message. Handheld Settings still runs the fan modes.
-- [The vendor fan tile is not in the Quick Settings panel, so the fan mode does not follow the performance mode] -> The Hub shows the fan mode that the device holds, and the owner sets it in the row below.
-- [A Command Tile breaks the device] -> ADR 0001 accepts it. A tile runs only on a confirm on that tile.
-- [A command that never ends holds the Root Helper] -> The device ends it after 30 s.
-- [The charge separation stays on] -> The vendor apps set it off at each boot and at shutdown. The battery section shows its state.
-- [The keyboard of the system is hard to use with the gamepad] -> A Command Tile is typed once. Touch works on the keyboard.
-- [The permission to write system settings is refused] -> The brightness slider shows the value of the device, and the message names the brightness.
-- [A vendor update renames a key or a screen] -> The row shows "This cannot be opened", or the write fails with its message. The device documents name the firmware.
+- [A write leaves a vendor setting at a value that the vendor screens do not know] -> Each command comes from the table of this file, and each value from a closed set. JVM tests check each command text.
+- [A write of several settings stops in the middle] -> The control shows what the read setting holds, and the message names the function. The next change of the owner writes each setting again.
+- [The fan stays off or slow after a failed write] -> The control shows the value of the device, and a message shows. Handheld Settings still runs the fan modes.
+- [A fan change within 0.1 s of a performance change is lost to the vendor fan tile] -> The fan row shows the mode that the device holds, and the owner sets it again.
+- [The vendor fan tile is not in the Quick Settings panel, so the fan mode does not follow the performance mode] -> The owner sets the fan mode in the fan row.
+- [A change of the controller style swaps buttons before the owner session fills the key map] -> Touch works in each style. The session runs before the owner accepts this change.
+- [A Command Tile breaks the device] -> ADR `docs/adr/0001-unrestricted-root-helper.md` accepts a helper with no limit on one device with one owner. A tile runs only on a confirm on that tile.
+- [A Command Tile and a Device Function write one setting at the same moment] -> The last writer wins. The control shows the value of the device, and the write of the function can report a failure.
+- [A Command Tile never ends] -> The device ends it after 30 s. The Device Functions use the other client and do not wait.
+- [A Device Function command never returns] -> The client `root` is busy until the call returns, as in phase 1. Each write fails with its message in that time.
+- [The charge separation stays on] -> The vendor apps set it off at each boot and at shutdown (`docs/device/handheld-settings.md`). The battery section shows its state.
+- [The keyboard of the system is hard to use with the gamepad] -> The owner types a Command Tile once. Touch works on the keyboard.
+- [A vendor update renames a setting or a screen] -> The row shows "This cannot be opened", or the write fails with its message. `docs/device/device-facts.md` names the firmware of each measurement.
 
 ## Migration Plan
 
-- Install the release build over the installed one with `adb install -r`. The store and the home role stay.
+- This change keeps `versionCode` 1. Install the release build over the installed one with `adb install -r`. The store and the home role stay.
 - The store of phase 1 does not change. The file `commands` is new and starts empty.
-- Rollback: install the release build of phase 1 again. The Device button then opens the vendor Handheld Settings, and the file `commands` stays unused.
+- Rollback: install the release build of phase 1 with `adb install -r`. The Device button then opens the vendor Handheld Settings. The vendor settings keep the values of the owner. The file `commands` and the folder `files/root/` stay with no user.
 
 ## Open Questions
 
-- More colours for the stick LEDs, or a free colour: decide after use.
-- A confirm before a Command Tile runs: decide after use.
+- More colours for the stick LEDs, or a free colour: decide after a week of use.
+- A confirm before a Command Tile runs: decide after a week of use.

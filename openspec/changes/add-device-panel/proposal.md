@@ -42,6 +42,5 @@ Out of scope:
 ## Impact
 
 - New code in the app: the packages for the Device Panel, the Device Page, the Command Tiles and the writes of the Device Functions. The `device` package gains the writes next to the reads of phase 1.
-- The Hub gives itself one Android permission through the Root Helper: the permission to write system settings, for the brightness.
 - On the device: the Hub changes vendor settings and one system property when the owner uses the panel. Each value stays reachable from the vendor screens.
 - A Command Tile runs the text that the owner wrote, as root, with no check. ADR 0001 accepts this.
