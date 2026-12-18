@@ -59,7 +59,7 @@ Commands:
 
 ## 2. Design components
 
-- [ ] 2.1 `UI` Needs: none. Writes: `M/design/**`, `D/design/**`, `T/design/**`, `R/values/strings_design.xml`, `R/values-it/strings_design.xml`. Add the components that the design section "Device Panel in `panel`" lists under "New components in `design`", with the states that it gives for the tile. Add the glyphs `Power`, `Network` and `Rocket` with the shapes of the glyph table of `docs/design/README.md`, and the function that gives the glyph of a Command Tile glyph name. Reuse each glyph that the design section "Reuse of phase 1" lists. Show each new component in the gallery, in each of its states. Check:
+- [x] 2.1 `UI` Needs: none. Writes: `M/design/**`, `D/design/**`, `T/design/**`, `R/values/strings_design.xml`, `R/values-it/strings_design.xml`. Add the components that the design section "Device Panel in `panel`" lists under "New components in `design`", with the states that it gives for the tile. Add the glyphs `Power`, `Network` and `Rocket` with the shapes of the glyph table of `docs/design/README.md`, and the function that gives the glyph of a Command Tile glyph name. Reuse each glyph that the design section "Reuse of phase 1" lists. Show each new component in the gallery, in each of its states. Check:
   - `./gw :app:testDebugUnitTest :app:assembleDebug` passes.
   - A JVM test passes for the glyph of each glyph name and of a name that is not in the set.
   - On the device, a screenshot of the gallery shows each new component in each state.
