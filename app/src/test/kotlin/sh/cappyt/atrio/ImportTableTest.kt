@@ -17,9 +17,12 @@ class ImportTableTest {
         "feedback" to setOf(),
         "backdrop" to setOf("design"),
         "setup" to setOf("root", "store"),
+        "commands" to setOf("root"),
+        "panel" to setOf("device", "commands", "design", "input", "feedback"),
     )
     private val shared = table.keys
-    private val pages = setOf("home", "library", "settings")
+    private val pages = setOf("home", "library", "settings", "devicepage")
+    private val pageExclusions = mapOf("devicepage" to setOf("panel"))
     private val pageBaseTypes = setOf("Hub", "Page", "PageStack")
     private val generated = setOf("R", "BuildConfig")
     private val prefix = "sh.cappyt.atrio."
@@ -35,7 +38,7 @@ class ImportTableTest {
                     first in generated -> true
                     first in shared || first in pages -> when {
                         first == owner -> true
-                        owner in pages -> first in shared
+                        owner in pages -> first in shared && first !in pageExclusions[owner].orEmpty()
                         owner in shared -> first in table.getValue(owner)
                         else -> true
                     }
@@ -69,6 +72,9 @@ class ImportTableTest {
             "src/main/kotlin/sh/cappyt/atrio/HomeActivity.kt" to "import ${prefix}home.HomeScreen\nimport ${prefix}root.RootShell",
             "src/main/kotlin/sh/cappyt/atrio/device/Readings.kt" to "import ${prefix}root.RootShell\nimport ${prefix}R",
             "src/main/kotlin/sh/cappyt/atrio/library/LibraryPage.kt" to "import ${prefix}Hub\nimport ${prefix}apps.AppList\nimport ${prefix}design.Plate",
+            "src/main/kotlin/sh/cappyt/atrio/panel/DevicePanel.kt" to "import ${prefix}device.DeviceFunctions\nimport ${prefix}commands.CommandTile\nimport ${prefix}input.Action",
+            "src/main/kotlin/sh/cappyt/atrio/commands/CommandTiles.kt" to "import ${prefix}root.RootResult",
+            "src/main/kotlin/sh/cappyt/atrio/devicepage/DevicePage.kt" to "import ${prefix}Hub\nimport ${prefix}commands.CommandTile\nimport ${prefix}device.DeviceFunctions",
         )
         assertEquals(emptyList(), violations(sources))
     }
@@ -80,7 +86,19 @@ class ImportTableTest {
             "src/main/kotlin/sh/cappyt/atrio/store/Store.kt" to "import ${prefix}Hub",
             "src/main/kotlin/sh/cappyt/atrio/icons/Silhouette.kt" to "import ${prefix}store.Store",
             "src/main/kotlin/sh/cappyt/atrio/home/HomeScreen.kt" to "import ${prefix}HomeActivity",
+            "src/main/kotlin/sh/cappyt/atrio/panel/DevicePanel.kt" to "import ${prefix}Hub",
+            "src/main/kotlin/sh/cappyt/atrio/panel/PanelHost.kt" to "import ${prefix}PageStack",
+            "src/main/kotlin/sh/cappyt/atrio/panel/PanelRows.kt" to "import ${prefix}apps.Apps",
+            "src/main/kotlin/sh/cappyt/atrio/commands/CommandTiles.kt" to "import ${prefix}design.Glyphs",
+            "src/main/kotlin/sh/cappyt/atrio/devicepage/DevicePage.kt" to "import ${prefix}panel.PanelHost",
+            "src/main/kotlin/sh/cappyt/atrio/devicepage/CommandEditor.kt" to "import ${prefix}library.LibraryPage",
         )
-        assertEquals(4, violations(sources).size)
+        assertEquals(sources.size, violations(sources).size)
+    }
+
+    @Test
+    fun aBaseTypeInPanelFails() {
+        val sources = mapOf("src/main/kotlin/sh/cappyt/atrio/panel/DevicePanel.kt" to "import ${prefix}Hub")
+        assertEquals(1, violations(sources).size)
     }
 }

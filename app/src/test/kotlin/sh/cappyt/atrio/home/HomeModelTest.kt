@@ -58,8 +58,16 @@ class HomeModelTest {
     }
 
     @Test
-    fun theSecondaryActionOpensTheDevice() {
-        assertEquals(Step(home, Outcome.Confirmed, Effect.OpenDevice), home.handle(Action.Secondary))
+    fun theDockLeavesTheSecondaryActionToTheHub() {
+        assertEquals(Step(home, Outcome.NotHandled), home.handle(Action.Secondary))
+        assertEquals(Step(library, Outcome.NotHandled), library.handle(Action.Secondary))
+    }
+
+    @Test
+    fun theSecondaryActionDoesNothingInThePanelAndInMoveMode() {
+        val open = home.copy(panel = 1)
+        assertEquals(Step(open, Outcome.Silent), open.handle(Action.Secondary))
+        assertEquals(Step(moving, Outcome.Silent), moving.handle(Action.Secondary))
     }
 
     @Test

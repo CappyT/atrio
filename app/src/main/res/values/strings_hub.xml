@@ -10,4 +10,10 @@
     <string name="hub_performance_standard">Standard</string>
     <string name="hub_performance_performance">Performance</string>
     <string name="hub_performance_high">Maximum</string>
+    <string name="hub_device_title">Device</string>
+    <string name="hub_command_done">%1$s: done</string>
+    <string name="hub_command_failed">%1$s: failed with code %2$d</string>
+    <string name="hub_command_long">%1$s: took too long</string>
+    <string name="hub_command_unstarted">%1$s: did not start</string>
+    <string name="hub_command_other_runs">Another command runs</string>
 </resources>

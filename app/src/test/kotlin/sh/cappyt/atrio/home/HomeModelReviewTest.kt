@@ -27,8 +27,8 @@ class HomeModelReviewTest {
         for (state in states) for (item in state.legend()) {
             val action = item.action ?: continue
             val outcome = state.handle(action).outcome
-            // Library keeps the default of the Hub, which opens the Library from the home screen.
-            if (action == Action.Library) assertEquals(Outcome.NotHandled, outcome) else assertNotEquals(Outcome.NotHandled, outcome, "$item in $state")
+            // Library and the Device button keep the default of the Hub: it opens the Library and the Device Panel.
+            if (action == Action.Library || action == Action.Secondary) assertEquals(Outcome.NotHandled, outcome) else assertNotEquals(Outcome.NotHandled, outcome, "$item in $state")
         }
     }
 

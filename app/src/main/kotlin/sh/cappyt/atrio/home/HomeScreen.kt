@@ -1,12 +1,9 @@
 package sh.cappyt.atrio.home
 
-import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.net.Uri
-import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
@@ -60,6 +57,7 @@ import java.util.Locale
 import sh.cappyt.atrio.Hub
 import sh.cappyt.atrio.Page
 import sh.cappyt.atrio.R
+import sh.cappyt.atrio.apps.startAppInfo
 import sh.cappyt.atrio.design.Glyphs
 import sh.cappyt.atrio.design.KeepInView
 import sh.cappyt.atrio.design.Label
@@ -77,8 +75,6 @@ import sh.cappyt.atrio.design.dockFocusMargin
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.Outcome
 
-private const val DEVICE_PACKAGE = "com.rp.settings"
-private const val DEVICE_ACTIVITY = "com.ro.settings.activity.MainSettingsActivity"
 private const val LIBRARY_KEY = "library"
 
 // The row clips its content: this space holds the ring of the plate in focus and the shadow of the plates.
@@ -142,10 +138,12 @@ fun HomeScreen(hub: Hub) {
                     title = name,
                 )
             }
-            Legend(
-                shown.legend().map { legendEntry(hub, it) },
-                Modifier.align(Alignment.BottomEnd).padding(end = Sizes.ScreenSide, bottom = Sizes.ScreenBottom),
-            )
+            if (!hub.panelOpen) {
+                Legend(
+                    shown.legend().map { legendEntry(hub, it) },
+                    Modifier.align(Alignment.BottomEnd).padding(end = Sizes.ScreenSide, bottom = Sizes.ScreenBottom),
+                )
+            }
         }
     }
 }
@@ -341,20 +339,8 @@ private fun perform(effect: Effect, hub: Hub, context: Context, messages: Messag
     }
     Effect.OpenLibrary -> true.also { hub.pages.push(Page.Library) }
     Effect.OpenSettings -> true.also { hub.pages.push(Page.Settings) }
-    Effect.OpenDevice -> context.start(Intent().setClassName(DEVICE_PACKAGE, DEVICE_ACTIVITY)).also { if (!it) hub.say(messages.cannotOpen) }
-    is Effect.AppInfo -> context.start(
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", effect.component.substringBefore('/'), null)),
-    ).also { if (!it) hub.say(messages.cannotOpen) }
+    is Effect.AppInfo -> startAppInfo(context, effect.component).also { if (!it) hub.say(messages.cannotOpen) }
     is Effect.Unpin -> true.also { hub.store.update { it.unpin(effect.component) } }
     is Effect.Hide -> true.also { hub.store.update { it.hide(effect.component) } }
     is Effect.Place -> true.also { hub.store.update { it.place(effect.component, effect.index) } }
-}
-
-private fun Context.start(intent: Intent): Boolean = try {
-    startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    true
-} catch (_: ActivityNotFoundException) {
-    false
-} catch (_: SecurityException) {
-    false
 }

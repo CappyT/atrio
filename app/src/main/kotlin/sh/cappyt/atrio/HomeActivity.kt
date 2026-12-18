@@ -1,6 +1,7 @@
 package sh.cappyt.atrio
 
 import android.content.Intent
+import android.hardware.input.InputManager
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.InputDevice
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,6 +44,7 @@ import sh.cappyt.atrio.design.LocalComponentColors
 import sh.cappyt.atrio.design.Message
 import sh.cappyt.atrio.design.PageFade
 import sh.cappyt.atrio.design.Sizes
+import sh.cappyt.atrio.devicepage.DevicePage
 import sh.cappyt.atrio.home.HomeScreen
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.KeyMap
@@ -62,6 +65,15 @@ class HomeActivity : ComponentActivity() {
     private lateinit var hub: Hub
     private lateinit var sticks: StickInput
     private val roleDialog = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+
+    // A change of the controller style replaces the input device under a new id: a held direction must not repeat.
+    private val inputDevices = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) {}
+
+        override fun onInputDeviceChanged(deviceId: Int) {}
+
+        override fun onInputDeviceRemoved(deviceId: Int) = sticks.stop()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,12 +101,19 @@ class HomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         hub.resume()
+        getSystemService(InputManager::class.java).registerInputDeviceListener(inputDevices, null)
     }
 
     override fun onPause() {
+        getSystemService(InputManager::class.java).unregisterInputDeviceListener(inputDevices)
         sticks.stop()
         hub.pause()
         super.onPause()
+    }
+
+    override fun onStop() {
+        hub.stopped()
+        super.onStop()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -114,7 +133,8 @@ class HomeActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         DebugOptions.logKey(event)
-        val action = KeyMap.actionFor(event.keyCode, hub.controllerStyle.value) ?: return super.dispatchKeyEvent(event)
+        val action = KeyMap.actionFor(event.keyCode, hub.controllerStyle.value)
+        if (action == null || keyGoesToText(hub.textFocus, action)) return super.dispatchKeyEvent(event)
         if (event.action == KeyEvent.ACTION_DOWN && keyPresses.shouldRun(action, event.repeatCount, event.eventTime)) {
             hub.act(action)
         }
@@ -124,6 +144,11 @@ class HomeActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         val joystick = event.source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
         if (!joystick || event.action != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(event)
+        if (hub.textFocus) {
+            // The platform turns the motion into D-pad keys, which move the cursor of the text field.
+            sticks.stop()
+            return super.dispatchGenericMotionEvent(event)
+        }
         // The D-pad can come as hat axes. The platform would turn an event that nothing consumed into D-pad keys,
         // and it repeats them for ever when it misses the release. So the hat moves through its own driver.
         sticks.update(
@@ -136,10 +161,14 @@ class HomeActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent) {
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) pages.reset()
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) hub.homeIntent()
         hub.clock = DebugOptions.clock(intent) ?: wallClock
         hub.applyDebugSetting(intent)
-        DebugOptions.startPage(intent)?.let(pages::show)
+        DebugOptions.startPage(intent)?.let {
+            hub.closePanel()
+            pages.show(it)
+        }
+        if (DebugOptions.panelOpen(intent)) hub.openPanel()
     }
 
     private fun showWallpaper(show: Boolean) {
@@ -166,6 +195,8 @@ private data class PageKey(val id: Int, val page: Page)
 private fun Content(hub: Hub) {
     val holder = rememberSaveableStateHolder()
     BackHandler { hub.act(Action.Back) }
+    // A row with the text focus ends with its page: no key may stay with a field that is gone.
+    LaunchedEffect(hub.pages.topId) { hub.holdTextFocus(false) }
     val known = remember { mutableSetOf<Int>() }
     val live = hub.pages.ids.toSet()
     SideEffect {
@@ -192,10 +223,12 @@ private fun Content(hub: Hub) {
                             Page.Home -> HomeScreen(hub)
                             Page.Library -> LibraryPage(hub)
                             Page.Settings -> SettingsPage(hub)
+                            Page.Device -> DevicePage(hub)
                         }
                     }
                 }
             }
+            PanelOverlay(hub)
             message?.let {
                 Message(
                     it,

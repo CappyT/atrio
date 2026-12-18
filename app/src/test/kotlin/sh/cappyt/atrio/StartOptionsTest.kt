@@ -20,8 +20,17 @@ class StartOptionsTest {
         assertEquals(Page.Home, optionPage("home"))
         assertEquals(Page.Library, optionPage("Library"))
         assertEquals(Page.Settings, optionPage("SETTINGS"))
-        assertNull(optionPage("device"))
+        assertEquals(Page.Device, optionPage("device"))
+        assertNull(optionPage("panel"))
         assertNull(optionPage(""))
+    }
+
+    @Test
+    fun thePanelOptionOpensOnTheTextOpenOnly() {
+        assertEquals(true, optionPanel("open"))
+        assertEquals(true, optionPanel("OPEN"))
+        assertEquals(false, optionPanel("closed"))
+        assertEquals(false, optionPanel(""))
     }
 
     @Test

@@ -13,6 +13,8 @@ object DebugOptions {
 
     fun startPage(intent: Intent): Page? = null
 
+    fun panelOpen(intent: Intent): Boolean = false
+
     fun setting(intent: Intent, state: HubState): HubState = state
 
     fun logKey(event: KeyEvent) {}

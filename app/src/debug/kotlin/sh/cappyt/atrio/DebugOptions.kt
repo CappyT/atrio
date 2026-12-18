@@ -27,6 +27,14 @@ object DebugOptions {
         return page
     }
 
+    /** True when the extra `atrio.panel` is `open`. */
+    fun panelOpen(intent: Intent): Boolean {
+        val text = intent.getStringExtra("atrio.panel") ?: return false
+        val open = optionPanel(text)
+        if (!open) Log.w(TAG, "atrio.panel: cannot use '$text'")
+        return open
+    }
+
     /** [state] after the setting `key=value` of the extra `atrio.set`. An unknown key or value leaves it as it is. */
     fun setting(intent: Intent, state: HubState): HubState {
         val entry = intent.getStringExtra("atrio.set") ?: return state

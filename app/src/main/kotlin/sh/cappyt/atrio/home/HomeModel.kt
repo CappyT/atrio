@@ -34,7 +34,6 @@ fun optionsFor(app: Boolean): List<PlateOption> = if (app) PlateOption.entries e
 sealed interface Effect {
     data class Start(val component: String) : Effect
     data object OpenLibrary : Effect
-    data object OpenDevice : Effect
     data object OpenSettings : Effect
     data class AppInfo(val component: String) : Effect
     data class Unpin(val component: String) : Effect
@@ -154,7 +153,6 @@ private fun HomeState.handleDock(action: Action): Step = when (action) {
     }
     Action.Confirm -> app?.let { Step(this, Outcome.Confirmed, Effect.Start(it)) } ?: Step(this, Outcome.Opened, Effect.OpenLibrary)
     Action.Options -> if (app == null) Step(this, Outcome.Opened, Effect.OpenSettings) else Step(copy(panel = 0), Outcome.Opened)
-    Action.Secondary -> Step(this, Outcome.Confirmed, Effect.OpenDevice)
     else -> Step(this, Outcome.NotHandled)
 }
 

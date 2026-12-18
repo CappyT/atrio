@@ -46,11 +46,16 @@ import sh.cappyt.atrio.design.Glyphs
 import sh.cappyt.atrio.design.LegendEntry
 import sh.cappyt.atrio.design.Reading
 import sh.cappyt.atrio.design.alphaMaskPainter
+import sh.cappyt.atrio.commands.CommandTile
+import sh.cappyt.atrio.commands.CommandTiles
+import sh.cappyt.atrio.commands.RunRequest
+import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.DeviceReadings
 import sh.cappyt.atrio.device.DeviceState
 import sh.cappyt.atrio.device.ModeValue
 import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSettings
+import sh.cappyt.atrio.device.Volume
 import sh.cappyt.atrio.feedback.Feedback
 import sh.cappyt.atrio.icons.DeviceIconSources
 import sh.cappyt.atrio.icons.IconResolver
@@ -60,6 +65,7 @@ import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.ControllerStyle
 import sh.cappyt.atrio.input.KeyMap
 import sh.cappyt.atrio.input.Outcome
+import sh.cappyt.atrio.panel.PanelHost
 import sh.cappyt.atrio.setup.homeSetup
 import sh.cappyt.atrio.store.HubStore
 
@@ -70,7 +76,7 @@ internal val LocalPageId = compositionLocalOf { -1 }
  * The shared objects of the app and the wiring between them. The activity builds it in `onCreate` and closes it in
  * `onDestroy`. A page reaches every shared object through it.
  */
-class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : AutoCloseable {
+class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : AutoCloseable, PanelHost {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val clockFlow = MutableStateFlow(clock)
@@ -104,7 +110,31 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     private val deviceReadings = DeviceReadings(appContext, vendor, scope)
 
     /** The device readings. They run only while the activity is resumed and a page that shows them is in front. */
-    val readings: StateFlow<DeviceState> = deviceReadings.state
+    override val readings: StateFlow<DeviceState> = deviceReadings.state
+
+    /** The Device Functions. They read and follow the settings only while a surface with Device Functions is in front. */
+    override val functions = DeviceFunctions(root::run, vendor, highestRefreshRate(appContext), scope)
+
+    override val volume = Volume(appContext)
+
+    /** The Command Tiles of the process: the store and the runner. A run goes on when the activity is gone. */
+    val commandTiles: CommandTiles = ProcessWide.commandTiles(appContext)
+
+    override val tiles: StateFlow<List<CommandTile>> = commandTiles.tiles
+
+    override val runningTile: StateFlow<Int?> = commandTiles.runningId
+
+    internal val panel = PanelLayer(pages)
+
+    /** The state "Device Panel open". The home screen and the Library hide their legend while it is true. */
+    val panelOpen: Boolean get() = panel.open
+
+    /**
+     * True while a row of the Device Page has the text focus. The activity then gives each key event to the text field
+     * and runs no stick driver. The page in front sets it, and the Hub clears it when the page in front changes.
+     */
+    var textFocus by mutableStateOf(false)
+        private set
 
     /** The value of `temp_abxy_layout_mode`. It follows the setting while the activity is resumed. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -126,13 +156,27 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     internal val message = MessageTimer(scope)
 
     private val feedback = Feedback(appContext, store.sounds, store.haptics)
-    private val router = ActionRouter(pages, ::report, DebugOptions::logAction)
+    private val router = ActionRouter(pages, ::report, DebugOptions::logAction, panel)
 
     init {
         scope.launch {
             combine(resumed, snapshotFlow { pages.top }, ::readingsActive)
                 .distinctUntilChanged()
                 .collect { if (it) deviceReadings.start() else deviceReadings.stop() }
+        }
+        scope.launch {
+            combine(resumed, snapshotFlow { pages.top }, snapshotFlow { panel.open }, ::functionsActive)
+                .distinctUntilChanged()
+                .collect {
+                    if (it) functions.start() else functions.stop()
+                    deviceReadings.setFunctionReadings(it)
+                }
+        }
+        scope.launch {
+            commandTiles.events.collect {
+                val text = runMessage(it)
+                say(appContext.getString(text.res, *text.args.toTypedArray()))
+            }
         }
         scope.launch { store.iconPack.collect { iconPack = it } }
         // An app update can bring a new icon, and a removed icon pack must leave the screen.
@@ -155,7 +199,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     }
 
     /** Plays the feedback of an outcome that came from a touch. */
-    fun report(outcome: Outcome) {
+    override fun report(outcome: Outcome) {
         when (feedbackFor(outcome)) {
             FeedbackCall.FocusMove -> feedback.focusMove()
             FeedbackCall.Confirm -> feedback.confirm()
@@ -166,7 +210,41 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     }
 
     /** Shows [text] at the bottom left for 4 s. It replaces the message on the screen. */
-    fun say(text: String) = message.say(text)
+    override fun say(text: String) = message.say(text)
+
+    override fun runTile(id: Int): RunRequest = commandTiles.run(id).also {
+        if (it == RunRequest.OtherRuns) say(appContext.getString(R.string.hub_command_other_runs))
+    }
+
+    override fun closePanel() = panel.close()
+
+    override fun openDevicePage() {
+        panel.close()
+        pages.push(Page.Device)
+    }
+
+    /** Opens the Device Panel for the debug option `atrio.panel`. It opens over the home screen or the Library only. */
+    internal fun openPanel(): Boolean = panel.show()
+
+    /** A `HOME` intent closes the panel and resets the stack. */
+    internal fun homeIntent() = panel.onHomeIntent()
+
+    /** The activity stopped. The panel closes. */
+    internal fun stopped() = panel.onStop()
+
+    /** The page in front calls it when a row gets or loses the text focus. */
+    fun holdTextFocus(on: Boolean) {
+        textFocus = on
+    }
+
+    @Composable
+    override fun PanelActionHandler(handler: (Action) -> Outcome) {
+        val latest = rememberUpdatedState(handler)
+        DisposableEffect(Unit) {
+            val unregister = router.registerPanel { latest.value(it) }
+            onDispose(unregister)
+        }
+    }
 
     /** The page in front registers its handler of actions. It answers each action before the default does. */
     @Composable
@@ -218,7 +296,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
 
     /** A legend entry that shows the letter printed on the button of [action] for the controller style now in use. */
     @Composable
-    fun legendEntry(action: Action, text: String): LegendEntry {
+    override fun legendEntry(action: Action, text: String): LegendEntry {
         val style by controllerStyle.collectAsState()
         return LegendEntry(KeyMap.labelFor(action, style).orEmpty(), text) { act(action) }
     }
@@ -227,6 +305,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     internal fun applyDebugSetting(intent: Intent) = store.update { DebugOptions.setting(intent, it) }
 
     override fun close() {
+        functions.stop()
         deviceReadings.stop()
         scope.cancel()
         feedback.close()
