@@ -159,7 +159,7 @@ Commands:
   - The sizes of the bumper cap in the screenshot equal the design within 2 px.
   - `./gw :app:testDebugUnitTest :app:assembleDebug` passes.
 
-- [ ] 6.3 `UI` Needs: 6.2. Writes: `M/device/DeviceFunction*.kt`, `M/device/LedColour.kt`, `T/device/**`, `M/design/SliderRow.kt`, `M/design/Tokens.kt`, `D/design/**`, `T/design/**`, `M/devicepage/**` except the files named `Command*.kt`, `T/devicepage/**` except the files named `Command*Test.kt`, `R/values/strings_devicepage.xml`, `R/values-it/strings_devicepage.xml`, `openspec/changes/add-device-panel/verification.md`. Add the colour of the owner for the stick LEDs, as the design section "Owner feedback after the first use" says. The slider of `design` gains an optional track of colours. Check:
+- [x] 6.3 `UI` Needs: 6.2. Writes: `M/device/DeviceFunction*.kt`, `M/device/LedColour.kt`, `T/device/**`, `M/design/SliderRow.kt`, `M/design/Tokens.kt`, `D/design/**`, `T/design/**`, `M/devicepage/**` except the files named `Command*.kt`, `T/devicepage/**` except the files named `Command*Test.kt`, `R/values/strings_devicepage.xml`, `R/values-it/strings_devicepage.xml`, `openspec/changes/add-device-panel/verification.md`. Add the colour of the owner for the stick LEDs, as the design section "Owner feedback after the first use" says. The slider of `design` gains an optional track of colours. Check:
   - JVM tests pass for the conversion in both directions: each colour of the vendor set, `e051bc`, white, black, and a grey.
   - JVM tests pass for the command text of a colour from a hue and a saturation, and a text that is not six hex digits never reaches the command.
   - JVM tests pass for the places that the two sliders show for `e051bc`, for a move of the hue from white, and for the stop at each end.
