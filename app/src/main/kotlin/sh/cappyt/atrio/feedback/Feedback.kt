@@ -4,9 +4,13 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Process
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +24,9 @@ import sh.cappyt.atrio.BuildConfig
 /**
  * Sounds and haptics. The sounds are rendered once. The audio tracks exist only between [acquire] and [release]:
  * a track of the low-latency kind takes one of the few fast mixer slots of the device, and a game in front needs them.
+ *
+ * The calls of the tracks and of the vibrator run on one thread, in the order of the presses, so the caller never
+ * waits for them. `stop` and `play` of a track take 20 to 35 ms each at times.
  */
 class Feedback(
     context: Context,
@@ -32,6 +39,8 @@ class Feedback(
     private val lock = Any()
     private var wanted = false
     private var building: Job? = null
+    private val player = HandlerThread("atrio-sound", Process.THREAD_PRIORITY_AUDIO).apply { start() }
+    private val sounder = Handler(player.looper)
 
     @Volatile private var tracks = emptyMap<Sound, AudioTrack>()
 
@@ -46,19 +55,19 @@ class Feedback(
         scope.launch { haptics.collect { hapticsOn = it } }
     }
 
-    fun focusMove() {
+    fun focusMove() = timed("focusMove") {
         play(Sound.FocusMove)
         vibrate("tick", VibrationEffect.EFFECT_TICK)
     }
 
-    fun confirm() {
+    fun confirm() = timed("confirm") {
         play(Sound.Confirm)
         vibrate("click", VibrationEffect.EFFECT_CLICK)
     }
 
-    fun back() = play(Sound.Back)
+    fun back() = timed("back") { play(Sound.Back) }
 
-    fun pageOpen() = play(Sound.PageOpen)
+    fun pageOpen() = timed("pageOpen") { play(Sound.PageOpen) }
 
     /** Builds the tracks off the calling thread. A sound that is asked for before they are ready does not play. */
     fun acquire() {
@@ -74,47 +83,71 @@ class Feedback(
         }
     }
 
-    /** Releases the tracks and their fast mixer slots. */
+    /** Releases the tracks and their fast mixer slots. The release runs after the sounds that are already asked for. */
     fun release() {
-        synchronized(lock) {
+        val old = synchronized(lock) {
             wanted = false
             building?.cancel()
             building = null
-            tracks.values.forEach(AudioTrack::release)
-            tracks = emptyMap()
+            tracks.also { tracks = emptyMap() }
         }
+        old.values.forEach { track -> sounder.post(track::release) }
     }
 
     override fun close() {
         scope.cancel()
         release()
+        player.quitSafely()
     }
 
     internal fun soundPlays(): Int = soundCount.get()
 
     internal fun hapticPlays(): Int = hapticCount.get()
 
-    internal fun playState(sound: Sound): Int? = synchronized(lock) { tracks[sound]?.playState }
+    internal fun playState(sound: Sound): Int? = tracks[sound]?.playState
+
+    /** Returns when each sound and each haptic that was asked for before the call has started. */
+    internal fun settle() {
+        val done = CountDownLatch(1)
+        sounder.post(done::countDown)
+        done.await()
+    }
 
     internal fun hasTracks(): Boolean = tracks.isNotEmpty()
 
     private fun play(sound: Sound) {
         if (!soundsOn) return
-        synchronized(lock) {
-            val track = tracks[sound] ?: return
-            track.stop()
-            if (track.reloadStaticData() != AudioTrack.SUCCESS) return
-            track.play()
+        sounder.post { start(sound) }
+    }
+
+    private fun start(sound: Sound) {
+        val track = tracks[sound] ?: return
+        val began = System.nanoTime()
+        track.stop()
+        val reload = track.reloadStaticData()
+        if (reload != AudioTrack.SUCCESS) {
+            if (BuildConfig.DEBUG) Log.d(TAG, "reload failed ${sound.name} code=$reload")
+            return
         }
+        track.play()
         soundCount.incrementAndGet()
-        if (BuildConfig.DEBUG) Log.d(TAG, "sound ${sound.name}")
+        if (BuildConfig.DEBUG) Log.d(TAG, "sound ${sound.name} ${(System.nanoTime() - began) / 1000}us")
+    }
+
+    private inline fun timed(name: String, call: () -> Unit) {
+        if (!BuildConfig.DEBUG) return call()
+        val began = System.nanoTime()
+        call()
+        Log.d(TAG, "call $name ${(System.nanoTime() - began) / 1000}us")
     }
 
     private fun vibrate(name: String, effect: Int) {
         if (!hapticsOn) return
-        vibrator.vibrate(VibrationEffect.createPredefined(effect))
-        hapticCount.incrementAndGet()
-        if (BuildConfig.DEBUG) Log.d(TAG, "haptic $name")
+        sounder.post {
+            vibrator.vibrate(VibrationEffect.createPredefined(effect))
+            hapticCount.incrementAndGet()
+            if (BuildConfig.DEBUG) Log.d(TAG, "haptic $name")
+        }
     }
 
     private fun track(samples: ShortArray): AudioTrack {

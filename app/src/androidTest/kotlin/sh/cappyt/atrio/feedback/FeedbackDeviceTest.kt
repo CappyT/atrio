@@ -53,10 +53,12 @@ class FeedbackDeviceTest {
         feedback.confirm()
         feedback.back()
         feedback.pageOpen()
+        feedback.settle()
         assertEquals(4, feedback.soundPlays())
         for (sound in Sound.entries) assertEquals(sound.name, AudioTrack.PLAYSTATE_PLAYING, feedback.playState(sound))
 
         feedback.focusMove()
+        feedback.settle()
         assertEquals(5, feedback.soundPlays())
         assertEquals(AudioTrack.PLAYSTATE_PLAYING, feedback.playState(Sound.FocusMove))
         assertEquals(0, feedback.hapticPlays())
@@ -72,6 +74,7 @@ class FeedbackDeviceTest {
         feedback.focusMove()
         Thread.sleep(100)
         feedback.confirm()
+        feedback.settle()
         assertEquals(2, feedback.hapticPlays())
         assertTrue(feedback.soundPlays() == 0)
     }
@@ -81,12 +84,14 @@ class FeedbackDeviceTest {
         sounds.value = true
         Thread.sleep(100)
         feedback.focusMove()
+        feedback.settle()
         assertEquals(0, feedback.soundPlays())
 
         acquired()
         feedback.release()
         assertFalse(feedback.hasTracks())
         feedback.confirm()
+        feedback.settle()
         assertEquals(0, feedback.soundPlays())
     }
 
@@ -97,7 +102,29 @@ class FeedbackDeviceTest {
         feedback.release()
         acquired()
         feedback.back()
+        feedback.settle()
         assertEquals(1, feedback.soundPlays())
         assertEquals(AudioTrack.PLAYSTATE_PLAYING, feedback.playState(Sound.Back))
+    }
+
+    @Test
+    fun fastPressesStartEachSoundAndNeverBlockTheCaller() {
+        sounds.value = true
+        haptics.value = true
+        acquired()
+        Thread.sleep(100)
+        val presses = 40
+        val slowest = (0 until presses).maxOf {
+            val start = System.nanoTime()
+            feedback.focusMove()
+            val took = System.nanoTime() - start
+            Thread.sleep(60)
+            took
+        }
+        feedback.settle()
+        Log.i("AtrioFeedbackTest", "slowest call ${slowest / 1000} us")
+        assertEquals(presses, feedback.soundPlays())
+        assertEquals(presses, feedback.hapticPlays())
+        assertTrue("the slowest call took ${slowest / 1000} us", slowest < 4_000_000)
     }
 }
