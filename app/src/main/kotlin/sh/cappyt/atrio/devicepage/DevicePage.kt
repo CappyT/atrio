@@ -61,6 +61,7 @@ import sh.cappyt.atrio.design.scrollThumb
 import sh.cappyt.atrio.device.DeviceFunctionTable
 import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.FunctionControl
+import sh.cappyt.atrio.device.StickColour
 import sh.cappyt.atrio.device.VendorModes
 import sh.cappyt.atrio.device.powerText
 import sh.cappyt.atrio.input.Action
@@ -91,6 +92,8 @@ private val Section.glyph: ImageVector
         Section.Commands -> Glyphs.Terminal
     }
 
+private fun hexColor(digits: String) = Color(0xFF000000 or digits.toLong(16))
+
 /** The place of the value that waits, or of the value of the device. Null for a value that is not in the values. */
 private fun <T : Any> FunctionControl<T>.place(): Int? = (pending ?: state.value)?.let(function::indexOf)
 
@@ -99,24 +102,48 @@ private fun toggle(control: FunctionControl<Boolean>) {
     control.set(if (on == null) control.function.values.first() else !on)
 }
 
-/** A slider of the page: the Device Function and the place that the slider shows during a move. */
-private class PageSlider<T : Any>(val control: FunctionControl<T>, val held: HeldPlace) {
+/** A slider of the page: its last place, the place that it shows during a move, and the write of a place. */
+private class PageSlider(
+    val last: Int,
+    val held: HeldPlace,
+    val place: () -> Int?,
+    private val write: (Int) -> Unit,
+) {
     fun set(place: Int) {
         held.move(place)
-        control.set(control.function.values[place])
+        write(place)
     }
 
     fun step(direction: Int) {
-        val index = control.place() ?: return
-        held.move((index + direction).coerceIn(0, control.function.values.lastIndex))
-        control.step(direction)
+        val index = place() ?: return
+        val to = (index + direction).coerceIn(0, last)
+        held.move(to)
+        if (to != index) write(to)
     }
 }
 
 @Composable
-private fun <T : Any> rememberSlider(control: FunctionControl<T>): PageSlider<T> {
+private fun <T : Any> rememberSlider(control: FunctionControl<T>): PageSlider {
     val value by control.state.collectAsState()
-    return PageSlider(control, rememberSliderHold(value?.let(control.function::indexOf)))
+    val values = control.function.values
+    return PageSlider(values.lastIndex, rememberSliderHold(value?.let(control.function::indexOf)), control::place) {
+        control.set(values[it])
+    }
+}
+
+/** A slider of the colour of the stick LEDs. A move writes the colour that [colourOf] gives from the colour that waits. */
+@Composable
+private fun rememberColourSlider(
+    control: FunctionControl<String>,
+    places: Int,
+    placeOf: (String) -> Int,
+    colourOf: (String, Int) -> String,
+): PageSlider {
+    val value by control.state.collectAsState()
+    val colour = { control.pending ?: control.state.value }
+    return PageSlider(places - 1, rememberSliderHold(value?.let(placeOf)), { colour()?.let(placeOf) }) { place ->
+        colour()?.let { control.set(colourOf(it, place)) }
+    }
 }
 
 private fun DeviceFunctions.of(control: Control): FunctionControl<*>? = when (control) {
@@ -125,7 +152,7 @@ private fun DeviceFunctions.of(control: Control): FunctionControl<*>? = when (co
     Control.FanSpeed -> fanSpeed
     Control.FanSource -> fanSource
     Control.LedsOn -> ledsOn
-    Control.LedColour -> ledColour
+    Control.LedColour, Control.LedHue, Control.LedSaturation -> ledColour
     Control.LedBrightness -> ledBrightness
     Control.ChargeLimit -> chargeLimit
     Control.ChargeSeparation -> chargeSeparation
@@ -161,6 +188,7 @@ fun DevicePage(hub: Hub) {
     val functions = hub.functions
     val readings by hub.readings.collectAsState()
     val fanMode by functions.fanMode.state.collectAsState()
+    val ledColour by functions.ledColour.state.collectAsState()
 
     var focus by rememberSaveable(stateSaver = FocusSaver) { mutableStateOf(MenuFocus()) }
     val section = Section.entries[focus.entry.coerceIn(Section.entries.indices)]
@@ -178,6 +206,12 @@ fun DevicePage(hub: Hub) {
 
     val sliders = mapOf(
         Control.FanSpeed to rememberSlider(functions.fanSpeed),
+        Control.LedHue to rememberColourSlider(
+            functions.ledColour, StickColour.HuePlaces, StickColour::huePlace, StickColour::withHue,
+        ),
+        Control.LedSaturation to rememberColourSlider(
+            functions.ledColour, StickColour.SaturationPlaces, StickColour::saturationPlace, StickColour::withSaturation,
+        ),
         Control.LedBrightness to rememberSlider(functions.ledBrightness),
         Control.ScreenBrightness to rememberSlider(functions.screenBrightness),
     )
@@ -202,6 +236,10 @@ fun DevicePage(hub: Hub) {
     }
 
     fun state(control: Control): ControlState {
+        sliders[control]?.let { slider ->
+            val place = slider.place()
+            return ControlState(place, slider.last, enabled = control != Control.FanSpeed || fanSpeedEnabled(functions.fanMode.state.value), readable = place != null)
+        }
         val function = functions.of(control) ?: return ControlState(null, -1)
         return ControlState(
             index = function.place(),
@@ -299,7 +337,12 @@ fun DevicePage(hub: Hub) {
                         when {
                             slider != null -> {
                                 val enabled = control != Control.FanSpeed || fanSpeedEnabled(fanMode)
-                                Slider(control, slider, focused, enabled) { place ->
+                                val track = when (control) {
+                                    Control.LedHue -> StickColour.hueTrack().map(::hexColor)
+                                    Control.LedSaturation -> ledColour?.let { StickColour.saturationTrack(it).map(::hexColor) }
+                                    else -> null
+                                }
+                                Slider(control, slider, focused, enabled, track) { place ->
                                     if (enabled) touch(control) { slider.set(place) } else touch(control)
                                 }
                             }
@@ -335,6 +378,8 @@ private val Control.label: Int
         Control.SmartCurve -> R.string.devicepage_smart_curve
         Control.LedsOn -> R.string.devicepage_leds
         Control.LedColour -> R.string.devicepage_led_colour
+        Control.LedHue -> R.string.devicepage_led_hue
+        Control.LedSaturation -> R.string.devicepage_led_saturation
         Control.LedBrightness -> R.string.devicepage_led_brightness
         Control.ChargeLimit -> R.string.devicepage_charge_limit
         Control.ChargeSeparation -> R.string.devicepage_charge_separation
@@ -365,15 +410,25 @@ internal fun ColumnScope.RowList(count: Int, focused: Int?, key: (Int) -> Any, i
 }
 
 @Composable
-private fun Slider(control: Control, slider: PageSlider<*>, focused: Boolean, enabled: Boolean, onPlace: (Int) -> Unit) {
-    val last = slider.control.function.values.lastIndex
+private fun Slider(
+    control: Control,
+    slider: PageSlider,
+    focused: Boolean,
+    enabled: Boolean,
+    track: List<Color>?,
+    onPlace: (Int) -> Unit,
+) {
+    val last = slider.last
     SliderRow(
         label = stringResource(control.label),
-        value = slider.held.shown?.let { stringResource(R.string.devicepage_percent, it * 100 / last) } ?: "-",
+        value = slider.held.shown?.let {
+            if (control == Control.LedHue) (it * StickColour.HueStep).toString() else stringResource(R.string.devicepage_percent, it * 100 / last)
+        } ?: "-",
         place = slider.held.shown,
         last = last,
         focused = focused,
         onPlace = onPlace,
+        track = track,
         // The layer of the opacity is larger than the row, so it does not clip the ring.
         modifier = Modifier.fillMaxWidth().bleed(RingBleed).alpha(if (enabled) 1f else Sizes.NoChangeAlpha).padding(RingBleed),
     )
@@ -412,7 +467,7 @@ private fun FunctionItem(functions: DeviceFunctions, control: Control, focused: 
             val selected = colours.indexOf(colour)
             ColorRow(
                 label = stringResource(control.label),
-                colors = colours.map { Color(0xFF000000 or it.toLong(16)) },
+                colors = colours.map(::hexColor),
                 selected = selected,
                 focused = focused,
                 onSelect = { if (it == selected) touch(control, null) else touch(control) { functions.ledColour.set(colours[it]) } },

@@ -15,6 +15,8 @@
     <string name="devicepage_smart_curve">Curva del modo Smart</string>
     <string name="devicepage_leds">LED degli stick</string>
     <string name="devicepage_led_colour">Colore</string>
+    <string name="devicepage_led_hue">Tonalità</string>
+    <string name="devicepage_led_saturation">Saturazione</string>
     <string name="devicepage_led_brightness">Luminosità</string>
     <string name="devicepage_charge_limit">Limite di carica</string>
     <string name="devicepage_charge_limit_line">Ferma la carica all\'80%</string>

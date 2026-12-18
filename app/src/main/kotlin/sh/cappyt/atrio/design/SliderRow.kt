@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.roundToInt
@@ -26,7 +28,7 @@ import kotlin.math.roundToInt
 /**
  * A row with a label, the text of its value and a slider. The slider has the places 0 to [last], and [place] is the
  * place that it shows: null shows no thumb. A tap or a drag on the row calls [onPlace] with the place under the finger,
- * once for each new place.
+ * once for each new place. [track] is a list of colours: the track then shows them from its start to its end, with no fill.
  */
 @Composable
 fun SliderRow(
@@ -37,6 +39,7 @@ fun SliderRow(
     focused: Boolean,
     onPlace: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    track: List<Color>? = null,
 ) {
     val accent = LocalComponentColors.current.accent
     val shown by rememberUpdatedState(place)
@@ -74,11 +77,12 @@ fun SliderRow(
         Box(
             Modifier.fillMaxWidth().height(Sizes.SliderTrack).drawBehind {
                 val round = CornerRadius(size.height / 2)
-                drawRoundRect(Palette.Ink, cornerRadius = round)
+                if (track != null) drawRoundRect(Brush.horizontalGradient(track), cornerRadius = round)
+                else drawRoundRect(Palette.Ink, cornerRadius = round)
                 if (fraction == null) return@drawBehind
                 val centre = Offset(size.width * fraction, size.height / 2)
                 val radius = Sizes.SliderThumb.toPx() / 2
-                drawRoundRect(accent, size = Size(centre.x, size.height), cornerRadius = round)
+                if (track == null) drawRoundRect(accent, size = Size(centre.x, size.height), cornerRadius = round)
                 drawCircle(
                     Palette.Shadow.copy(alpha = Sizes.SliderThumbShadowAlpha),
                     radius,

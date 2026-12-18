@@ -18,6 +18,8 @@
     <string name="devicepage_smart_curve">Smart mode curve</string>
     <string name="devicepage_leds">Stick LEDs</string>
     <string name="devicepage_led_colour">Colour</string>
+    <string name="devicepage_led_hue">Hue</string>
+    <string name="devicepage_led_saturation">Saturation</string>
     <string name="devicepage_led_brightness">Brightness</string>
     <string name="devicepage_charge_limit">Charge limit</string>
     <string name="devicepage_charge_limit_line">Stops the charge at 80%</string>

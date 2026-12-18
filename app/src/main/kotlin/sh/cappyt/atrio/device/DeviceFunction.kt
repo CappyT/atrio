@@ -20,12 +20,16 @@ class DeviceFunction<T : Any>(
     private val equal: (T, T) -> Boolean = { a, b -> a == b },
     private val outputOf: ((T) -> String)? = null,
     private val distance: ((T, T) -> Double)? = null,
+    private val accepts: ((T) -> Boolean)? = null,
 ) {
     val values: List<T> get() = valuesOf()
 
-    /** The command for a value of [values]. Another value is a bug: no other text reaches the shell. */
+    /**
+     * The command for a value of [values], or for a value that [accepts] takes. Another value is a bug: no other text
+     * reaches the shell.
+     */
     fun command(value: T): String {
-        require(values.any { equal(it, value) }) { "$name has no value $value" }
+        require(accepts?.invoke(value) ?: values.any { equal(it, value) }) { "$name has no value $value" }
         return commandOf(value)
     }
 
@@ -123,6 +127,7 @@ object DeviceFunctionTable {
         readKey = VendorKeys.LedColour,
         valuesOf = { LedColours },
         commandOf = { "$SET ${VendorKeys.LedColour} '#ff$it,#ff$it'" },
+        accepts = StickColour::isColour,
         readWith = { settings ->
             text(settings, VendorKeys.LedColour)?.substringBefore(',')?.trim()
                 ?.let { colourDigits.find(it)?.value?.lowercase(Locale.ROOT) }

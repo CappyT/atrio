@@ -29,6 +29,8 @@ enum class Control(val section: Section, val kind: Kind) {
     SmartCurve(Section.Fan, Kind.Row),
     LedsOn(Section.Lights, Kind.Switch),
     LedColour(Section.Lights, Kind.Colors),
+    LedHue(Section.Lights, Kind.Slider),
+    LedSaturation(Section.Lights, Kind.Slider),
     LedBrightness(Section.Lights, Kind.Slider),
     ChargeLimit(Section.Battery, Kind.Switch),
     ChargeSeparation(Section.Battery, Kind.Switch),

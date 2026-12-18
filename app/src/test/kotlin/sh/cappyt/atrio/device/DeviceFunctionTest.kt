@@ -76,7 +76,7 @@ class DeviceFunctionTest {
     fun aValueOutsideTheTableIsNeverSent() {
         assertFailsWith<IllegalArgumentException> { DeviceFunctionTable.FanMode.command(2) }
         assertFailsWith<IllegalArgumentException> { DeviceFunctionTable.FanSource.command("CPU; reboot") }
-        assertFailsWith<IllegalArgumentException> { DeviceFunctionTable.LedColour.command("123456") }
+        assertFailsWith<IllegalArgumentException> { DeviceFunctionTable.LedColour.command("12345g") }
         assertFailsWith<IllegalArgumentException> { DeviceFunctionTable.ScreenBrightness.command(0) }
         assertFailsWith<IllegalArgumentException> { DeviceFunctionTable.ScreenBrightness.command(256) }
     }

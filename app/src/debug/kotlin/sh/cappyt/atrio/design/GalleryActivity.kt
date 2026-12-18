@@ -368,6 +368,7 @@ private fun ControlsSample() {
             var mode by remember { mutableIntStateOf(1) }
             var glyph by remember { mutableIntStateOf(7) }
             var brightness by remember { mutableIntStateOf(12) }
+            var hue by remember { mutableIntStateOf(32) }
             val volume = 5
             ValueRow(
                 stringResource(R.string.design_gallery_menu_performance),
@@ -403,6 +404,15 @@ private fun ControlsSample() {
                 last = 15,
                 focused = focus == 3,
                 onPlace = { focus = 3; volumeHold.move(it) },
+            )
+            SliderRow(
+                stringResource(R.string.devicepage_led_hue),
+                (hue * 10).toString(),
+                hue,
+                last = 35,
+                focused = focus == 17,
+                onPlace = { focus = 17; hue = it },
+                track = HUE_TRACK,
             )
             // In each row: no focus, focus, active, active in focus. The tiles of the second row run.
             val tiles = listOf(
@@ -494,6 +504,8 @@ private fun fanModes() = listOf(
 )
 
 private val GLYPH_NAMES = listOf("terminal", "shield", "sync", "power", "network", "speaker", "screen", "rocket")
+
+private val HUE_TRACK = listOf(0xFFFF0000, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0000FF, 0xFFFF00FF, 0xFFFF0000).map { Color(it) }
 
 private val LED_COLORS = listOf(0xFFFFFFFF, 0xFFFFFF00, 0xFFFF6700, 0xFFFF008C, 0xFFFF0000, 0xFF0000FF, 0xFF00FF00).map { Color(it) }
 
