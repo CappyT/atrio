@@ -67,6 +67,10 @@ fun toggleTarget(place: Place): Int? {
 }
 
 /** The outcome of a confirm on a Command Tile. Only a run that starts gives feedback. */
+/** A new mode gives the confirm feedback. A slider place gives the move feedback, because a held direction repeats it. */
+fun changeOutcome(row: PanelRow): Outcome =
+    if (row == PanelRow.Brightness || row == PanelRow.Volume) Outcome.Moved else Outcome.Confirmed
+
 fun runOutcome(request: RunRequest): Outcome = if (request == RunRequest.Started) Outcome.Confirmed else Outcome.Silent
 
 /** The item of the scroll list that holds [focus]: the rows first, then each row of tiles. */
@@ -91,7 +95,7 @@ fun handle(action: Action, focus: PanelFocus, input: PanelInput, columns: Int): 
                 Action.MoveDown ->
                     moved(PanelRow.entries.getOrNull(from.row.ordinal + 1)?.let { PanelFocus.OnRow(it) } ?: PanelFocus.OnTile(0))
                 else -> input.rows[from.row]?.let { stepTarget(it, if (action == Action.MoveLeft) -1 else 1) }
-                    ?.let { PanelHandled(from, Outcome.Moved, PanelEffect.SetRow(from.row, it)) }
+                    ?.let { PanelHandled(from, changeOutcome(from.row), PanelEffect.SetRow(from.row, it)) }
                     ?: refused
             }
             is PanelFocus.OnTile -> {

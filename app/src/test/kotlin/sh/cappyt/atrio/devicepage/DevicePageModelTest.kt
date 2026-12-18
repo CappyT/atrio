@@ -67,8 +67,9 @@ class DevicePageModelTest {
     fun leftAndRightChangeASegmentedControlASliderAndTheColourRow() {
         for (control in listOf(Control.FanMode, Control.FanSpeed, Control.FanSource)) {
             val focus = on(Section.Fan, control)
-            assertEquals(Handled(focus, Outcome.Confirmed, Run.Step(control, -1)), handle(Action.MoveLeft, focus, middle))
-            assertEquals(Handled(focus, Outcome.Confirmed, Run.Step(control, 1)), handle(Action.MoveRight, focus, middle))
+            val outcome = if (control.kind == Kind.Slider) Outcome.Moved else Outcome.Confirmed
+            assertEquals(Handled(focus, outcome, Run.Step(control, -1)), handle(Action.MoveLeft, focus, middle))
+            assertEquals(Handled(focus, outcome, Run.Step(control, 1)), handle(Action.MoveRight, focus, middle))
         }
         val colour = on(Section.Lights, Control.LedColour)
         assertEquals(Handled(colour, Outcome.Confirmed, Run.Step(Control.LedColour, 1)), handle(Action.MoveRight, colour, middle))

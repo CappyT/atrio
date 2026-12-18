@@ -237,7 +237,7 @@ The panel is one composable, `DevicePanel(host)`. It is a layer over the home sc
 - The panel uses up, down, left, right, confirm, back, the secondary action and the options action. Each other action does nothing and gives no sound.
 - Back and the secondary action close the panel. The options action (X) closes it and opens the Device Page. A `HOME` intent closes it and resets the stack. The panel also closes when the activity stops.
 - The base package draws the layer: the panel slides in and out over 150 ms. The class `Hub` exposes the state "Device Panel open", and the home screen and the Library hide their legend and their readings row while it is true. The header of the panel shows the readings. The open gives the page-open sound, and the close gives the back sound.
-- In the panel, each action reports its outcome to the host: a move for a focus move, a confirm for a change of a value or of a tile, or a refusal. The Device Page reports the same outcomes. The host gives the sound and the haptic of phase 1 for that outcome. A value row at the end of its values refuses the move, with no sound.
+- In the panel, each action reports its outcome to the host: a move for a focus move and for a new slider place, a confirm for a new mode or a tile, or a refusal. The Device Page reports the same outcomes. The host gives the sound and the haptic of phase 1 for that outcome. A value row at the end of its values refuses the move, with no sound.
 - Layout, as in `docs/design/screens/3-device-panel.png`. The sizes are in the section "Device Panel" of `docs/design/README.md`.
 
 | Row | Content | Left and right | Confirm |

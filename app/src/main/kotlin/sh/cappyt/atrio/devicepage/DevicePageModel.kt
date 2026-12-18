@@ -99,7 +99,9 @@ fun handle(action: Action, focus: MenuFocus, state: (Control) -> ControlState): 
 
 private fun step(focus: MenuFocus, control: Control, direction: Int, state: ControlState): Handled {
     val changes = state.enabled && state.last >= 0 && (state.index == null || state.index + direction in 0..state.last)
-    return if (changes) Handled(focus, Outcome.Confirmed, Run.Step(control, direction)) else Handled(focus, Outcome.Silent)
+    // A slider place gives the move feedback, because a held direction repeats it.
+    val outcome = if (control.kind == Kind.Slider) Outcome.Moved else Outcome.Confirmed
+    return if (changes) Handled(focus, outcome, Run.Step(control, direction)) else Handled(focus, Outcome.Silent)
 }
 
 enum class LegendItem(val action: Action, val text: Int) {

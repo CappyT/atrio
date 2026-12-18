@@ -149,11 +149,11 @@ class PanelModelTest {
     fun rightOnARowSetsTheNextPlace() {
         val rows = mapOf(PanelRow.Fan to Place(2, 4))
         assertEquals(
-            PanelHandled(row(PanelRow.Fan), Outcome.Moved, PanelEffect.SetRow(PanelRow.Fan, 3)),
+            PanelHandled(row(PanelRow.Fan), Outcome.Confirmed, PanelEffect.SetRow(PanelRow.Fan, 3)),
             act(Action.MoveRight, row(PanelRow.Fan), input(rows = rows)),
         )
         assertEquals(
-            PanelHandled(row(PanelRow.Fan), Outcome.Moved, PanelEffect.SetRow(PanelRow.Fan, 1)),
+            PanelHandled(row(PanelRow.Fan), Outcome.Confirmed, PanelEffect.SetRow(PanelRow.Fan, 1)),
             act(Action.MoveLeft, row(PanelRow.Fan), input(rows = rows)),
         )
     }
@@ -169,7 +169,7 @@ class PanelModelTest {
     fun rightFromAValueOutsideTheTableSetsTheFirstPlace() {
         val rows = mapOf(PanelRow.Fan to Place(null, 4))
         assertEquals(
-            PanelHandled(row(PanelRow.Fan), Outcome.Moved, PanelEffect.SetRow(PanelRow.Fan, 0)),
+            PanelHandled(row(PanelRow.Fan), Outcome.Confirmed, PanelEffect.SetRow(PanelRow.Fan, 0)),
             act(Action.MoveRight, row(PanelRow.Fan), input(rows = rows)),
         )
     }
