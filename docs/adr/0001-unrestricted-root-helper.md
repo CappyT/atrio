@@ -10,4 +10,4 @@ The Hub sets Device Functions and tunes the system through the firmware's Root H
 ## Consequences
 
 - The Hub works only on the stock firmware. LineageOS has no Root Helper.
-- Every command runs as root. The Hub sends commands one at a time, bounds each call with a timeout, and keeps each command under about 250 bytes, because other projects measured that the helper drops the rest.
+- Every command runs as root. Each client of the Hub sends one command at a time and bounds each call with a timeout. The Hub has two clients: one for its own short commands, and one for the Command Tiles, so a command of the owner never delays the Hub. The helper drops what follows the first 255 bytes of a command (measured), so a longer command runs from a script file.
