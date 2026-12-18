@@ -118,7 +118,7 @@ A Command Tile runs a shell command that the owner writes in the Commands sectio
 
 On the Library, the options panel of an app lists "Pin to Home", "Hide" and "App info". A long press on a plate opens it too.
 
-The key codes of the physical buttons are not measured yet. The table follows the intended map of the design. [input.md](docs/device/input.md) lists each button for each controller style with its status.
+The letters of the table are the letters of the key codes. In the Retro style they are the letters printed on the device. In the Xbox style the face buttons act by their place, as on an Xbox controller. A click of a stick does nothing. [input.md](docs/device/input.md) lists the measured code of each button for each controller style.
 
 ## End of a device script
 

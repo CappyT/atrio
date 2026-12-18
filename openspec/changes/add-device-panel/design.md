@@ -116,9 +116,9 @@ Read and show:
 
 Controller style and key codes:
 
-- The key codes of each style come from the owner session of phase 1, task 5.4 of `add-home-hub`. That task fills the tables of `KeyMap` for each style.
-- Until those tables hold a style, a change to that style can swap the action of two buttons. Touch works in each style and is the way back.
-- The owner session of this change runs in one sitting with that task, before the owner accepts this change.
+- In the Xbox style the vendor driver sends, for each face button, the code of its place on an Xbox controller: the button with the printed A sends `BUTTON_B`, B sends `BUTTON_A`, X sends `BUTTON_Y` and Y sends `BUTTON_X` (measured in the owner session, `docs/device/input.md`). Each other button sends the same code in both styles.
+- The Hub follows the key codes in each style (owner decision): the button that sends `BUTTON_A` confirms, and the legend shows "A" for it. The Hub does not map the buttons back to their printed letters, because the owner of a device can change the caps of the buttons. So the key map is the same for each style.
+- The platform turns a click of a stick that an app does not handle into `DPAD_CENTER`, which confirms (measured). The activity takes `BUTTON_THUMBL` and `BUTTON_THUMBR` with no action, so a click of a stick does nothing (owner decision).
 
 Rejected:
 
@@ -126,7 +126,7 @@ Rejected:
 - A direct write of the sysfs nodes: Handheld Settings writes them again, and phase 6 owns that work.
 - A control that shows the asked value at once and corrects it later: a failed write then shows a value that the device does not hold, against the `device-functions` spec. A write takes about 0.1 s, so the wait is short.
 - A write of `screen_brightness` from the app with the permission to write system settings. It works (measured), but it needs a manifest permission, a grant through the Root Helper and a failure of its own. The write through the Root Helper works for 1 to 255 in 62 to 87 ms (measured, `docs/device/device-facts.md`).
-- A confirm before a change of the controller style: after the confirm, the buttons can swap in the same way.
+- A key map for each style that keeps the action of each printed letter: the Xbox style then does not act as an Xbox controller, and the printed letters are not a fact of the device.
 
 ### Volume in `device`
 
@@ -400,7 +400,7 @@ The kinds of evidence of the section "Checks" of the phase 1 design hold. Rules 
 - [The fan stays off or slow after a failed write] -> The control shows the value of the device, and a message shows. Handheld Settings still runs the fan modes.
 - [A fan change within 0.1 s of a performance change is lost to the vendor fan tile] -> The fan row shows the mode that the device holds, and the owner sets it again.
 - [The vendor fan tile is not in the Quick Settings panel, so the fan mode does not follow the performance mode] -> The owner sets the fan mode in the fan row.
-- [A change of the controller style swaps buttons before the owner session fills the key map] -> Touch works in each style. The session runs before the owner accepts this change.
+- [After a change to the Xbox style, the printed letters of this device do not match the legend] -> That is the meaning of the style: the buttons act by their place, as on an Xbox controller. The Retro style matches the printed letters.
 - [A Command Tile breaks the device] -> ADR `docs/adr/0001-unrestricted-root-helper.md` accepts a helper with no limit on one device with one owner. A tile runs only on a confirm on that tile.
 - [A Command Tile and a Device Function write one setting at the same moment] -> The last writer wins. The control shows the value of the device, and the write of the function can report a failure.
 - [A Command Tile never ends] -> The device ends it after 30 s. The Device Functions use the other client and do not wait.

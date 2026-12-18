@@ -36,7 +36,7 @@ The Hub SHALL use these buttons: A confirms, B goes back, X opens the options or
 - **THEN** the home screen is shown, and the focus is where it was before the Library opened
 
 ### Requirement: Button legend
-Each screen SHALL show a legend that names the action of each button that works on that screen. The legend SHALL change with the screen. Each entry SHALL show the letter that is printed on the physical button.
+Each screen SHALL show a legend that names the action of each button that works on that screen. The legend SHALL change with the screen. Each entry SHALL show the letter of the key code that its action uses. The Hub SHALL follow the key codes in each controller style: it SHALL NOT map the buttons back to their printed letters.
 
 #### Scenario: Legend on the Library
 - **WHEN** the Library is open
@@ -44,7 +44,7 @@ Each screen SHALL show a legend that names the action of each button that works 
 
 #### Scenario: Controller style changes
 - **WHEN** the owner changes the controller style of the device so that two buttons swap their codes
-- **THEN** the same physical buttons still confirm and go back, and the legend shows their printed letters
+- **THEN** the button that sends the code of A confirms, the button that sends the code of B goes back, and the legend shows the same letters as before
 
 ### Requirement: Touch
 Every action that a button does SHALL also be possible with a touch. A tap on an element SHALL activate it. The settings shortcut is the exception on the Library page: with touch, the settings open from the home screen.

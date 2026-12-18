@@ -66,7 +66,7 @@ The controller section SHALL let the owner select the controller style and the t
 
 #### Scenario: Controller style
 - **WHEN** the owner selects another controller style
-- **THEN** the device holds that style, and the legend of the Hub still shows the letter that is printed on each button
+- **THEN** the device holds that style, and the Hub follows the key codes of that style: the button that sends the code of A confirms
 
 ### Requirement: Screen section
 The screen section SHALL let the owner select the refresh rate, 60 or 120 Hz, and set the brightness.
