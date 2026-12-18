@@ -103,14 +103,13 @@ The activity builds the `Hub` in `onCreate` and closes it in `onDestroy`. A page
 | `store`, `apps`, `icons`, `ownerImages`, `root`, `setup` | The shared objects of their packages |
 | `pages`, `clock` | The page stack, and the function that gives the current time |
 | `readings` | A state flow of the device readings |
-| `controllerStyle` | A state flow of the controller style value |
 | `act(action)` | Runs an action as a key press does. A tap on a legend entry calls it |
 | `report(outcome)` | Plays the feedback of an outcome that came from a touch |
 | `say(text)` | Shows a message |
 | `ActionHandler(handler)` | Composable. The page in front registers its handler with it |
 | `appIcon(component)` | Composable. Gives the painter of the icon of an app, or null while it loads |
 | `readingsRow()` | Composable. Gives the entries of the readings row, with their text |
-| `legendEntry(action, text)` | Composable. Gives a legend entry with the label of the button for the current controller style |
+| `legendEntry(action, text)` | Composable. Gives a legend entry with the letter of the key code of the action |
 
 Actions:
 
@@ -122,8 +121,7 @@ Actions:
 - The platform sends no event for a stick that does not move. While the stick is past its threshold, the activity calls the stick handler on a timer.
 - The controller declares the D-pad both as keys and as hat axes (measured). The activity consumes each joystick motion event, and moves for a hat value with the rules of the stick. A D-pad key moves through the key map.
 - For an action that the design names no outcome for, the default is silent: home has no sound.
-- When the controller style cannot be read, the style is Retro, the value of the device.
-- A key with no action goes to the system.
+- A key with no action goes to the system, except the click of a stick (`BUTTON_THUMBL`, `BUTTON_THUMBR`): the activity takes it in each state and runs no action.
 
 Backdrop:
 
@@ -169,7 +167,6 @@ Rejected: the Navigation Compose library. The stack has three pages, and back on
 - The style key is the vendor setting `temp_abxy_layout_mode`: 0 Xbox, 1 Retro, 2 None. The device has 1, and its Quick Settings tile says "Retro". In the Xbox style, each face button sends the code of its place on an Xbox controller, so the printed A sends `BUTTON_B` (measured, `docs/device/input.md`).
 - The owner session measured the codes: the owner pressed the buttons in the Retro and the Xbox style with the debug build in front, and the log of the debug build showed the codes. `docs/device/input.md` holds them.
 - The map is the same for each style (owner decision): the Hub follows the key codes, and the legend shows the letter of the code. It does not map the buttons back to their printed letters.
-- `device` reads and observes the style key with the read path that the readings task measures, and the activity gives each new value to the key map.
 - The activity passes each stick motion to `input` and consumes it, so the platform makes no D-pad keys from the stick. `input` treats an axis value over 0.5 as a direction, repeats it after 400 ms, and then every 125 ms while the stick is held.
 - Each page keeps its focus as state, as an index or a key. The focus stops at the end of a row or a grid and does not wrap.
 - In a grid, a move down into a missing cell of the last row goes to the last item of that row.
@@ -351,7 +348,7 @@ Rejected: a new thread for each stuck call. It sends a second command to a helpe
 - Battery: a receiver for battery changes. The bolt shows only while the battery charges. A full battery on the charger, or a battery at the charge limit, shows no bolt.
 - Fan mode and performance mode: the Hub reads the key from `Settings.System` and observes it with a `ContentObserver`.
 - Temperature: the mean of the thermal zones whose type contains `cpu`, read from their files every 3 s. This is the rule of the vendor fan loop in `docs/device/handheld-settings.md`.
-- `device` also gives a reader and an observer for any vendor setting. The activity uses them for the controller style.
+- `device` also gives a reader and an observer for any vendor setting.
 - A value that the Hub cannot read is hidden at once, at the read that fails. The temperature is read every 3 s, so a value on the screen is a few seconds old. A value that comes from a receiver or an observer stays until its next event.
 - The names of the vendor values live in `device`, and phase 2 reuses them: fan mode 0 Off, 1 Quiet, 4 Smart, 5 Sport, 6 Custom; performance mode 0 Standard, 1 Performance, 2 High Performance. Each name is a stable key, and a page turns it into text. An unknown value shows as its number.
 

@@ -170,10 +170,14 @@ Commands:
   - `verification.md` has the rows of the scenarios "Colour of the owner" and "Colour that is not in the set".
 
 - [x] 6.4 `UI` Needs: 6.3. Writes: `M/device/LedColour.kt`, `T/device/**`, `M/devicepage/**` except the files named `Command*.kt`, `T/devicepage/**` except the files named `Command*Test.kt`, `openspec/changes/add-device-panel/verification.md`. Keep the last hue place in the lights section, as the design section "Owner feedback after the first use" says. Check:
-  - JVM tests pass for: a fall of the saturation to 0 and a rise give the hue place of before, the hue slider shows the last hue place for a grey, the saturation track of a grey uses the last hue place, a move of the hue from a grey still gives the full saturation, and a page that opens with a grey shows place 0.
+  - JVM tests pass for: a fall of the saturation to 0 and a rise give the hue place of before, the hue slider shows the last hue place for a grey, the saturation track of a grey uses the last hue place, a move of the hue from a grey still gives the full saturation, and a grey gives place 0 when no hue was kept.
   - On the device, with a colour of 240 degrees: left on the saturation slider to 0 gives `ffffff`, and one right gives a colour of 240 degrees. The script sets the start value again.
   - `./gw :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` passes.
   - `verification.md` has the row of the scenario "Saturation to zero and back".
+- [x] 6.5 `logic` Needs: 5.6. Writes: `M/input/KeyMap.kt`, `M/HomeActivity.kt`, `M/Hub.kt`, `T/input/KeyMapTest.kt`, `docs/device/input.md`. Record the key codes that the owner session measured, keep one key map for each style, and take a click of a stick with no action. Check:
+  - A JVM test passes for a click of each stick, and a JVM test passes for the action of each code.
+  - `docs/device/input.md` has the code of each button for the Retro and the Xbox style.
+  - On the device, a click of the left stick on the home screen starts no app.
 
 ## Workflow follow-up
 

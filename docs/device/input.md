@@ -26,7 +26,8 @@ The owner pressed the buttons on 2026-12-18 in the Retro and the Xbox style, wit
 | M2 | `BUTTON_Z` (101) | `BUTTON_Z` (101) | None |
 | Volume up, volume down | `VOLUME_UP` (24), `VOLUME_DOWN` (25), from a keyboard source | The same | None: the system changes the volume |
 | D-pad | No key code: a motion event moves the focus | The same | Move |
-| Left stick, right stick | No key code: a motion event moves the focus | The same | Move |
+| Left stick | No key code: a motion event moves the focus | The same | Move |
+| Right stick | No key code | The same | None: Atrio reads no axis of the right stick |
 
 Notes on the measurement:
 

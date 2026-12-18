@@ -187,7 +187,7 @@ Task 5.6, on 2026-12-18, in one sitting with task 5.4 of `add-home-hub`. The dev
 | Buttons in the Xbox style | The face buttons sent the code of their place. The Hub follows the codes (owner decision) |
 | Click of a stick | It confirmed, through the `DPAD_CENTER` of the platform. Owner decision: it does nothing. The code changed after the session: a JVM test covers both sticks, and an injected click of the left stick on the device ran no action |
 | Physical volume keys with the panel open | The slider follows each press |
-| Sticks | Each stick moves the focus |
+| Sticks | The left stick moves the focus. The right stick has no action in the Hub |
 | Colour of the stick LEDs, fan | Accepted in the first use of the same day |
 | Sounds, haptics, fast presses | Accepted |
 | Device Panel and Device Page | Accepted |

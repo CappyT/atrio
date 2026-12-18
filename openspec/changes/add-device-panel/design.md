@@ -266,7 +266,7 @@ The panel is one composable, `DevicePanel(host)`. It is a layer over the home sc
 - The `DeviceFunctions`, the volume and the readings.
 - The list of the Command Tiles, the id of the tile that runs, and the function that runs a tile.
 - The registration of the action handler of the panel.
-- The letter of the legend for an action, for the current controller style.
+- The letter of the legend for an action.
 - The report of an outcome, for the sound and the haptic.
 - The function that shows a message.
 - Nothing to close the panel or to open the Device Page. The panel does not handle back, the secondary action and the options action: its handler answers "not handled" for them. The host then closes the panel, and opens the Device Page for the options action. The host of phase 3 handles these three actions itself.
@@ -312,7 +312,7 @@ The editor of one Command Tile shows in the content area:
 - Its rows: the name, the glyph, the command, "Save", and "Remove" for a tile that exists. Under the command row, a box that scrolls shows the output of the last run.
 - The glyph row is a value row: left and right select the glyph before or after.
 - Confirm on the name row or the command row gives it the text focus and shows the keyboard of the system. The command row shows several lines. The name field takes no new line and keeps the first 24 characters, so a save never meets the refusal of a long name.
-- While a row has the text focus, the activity gives each key event to the text field. Only the back action stays with the Hub: it ends the text focus. Enter therefore makes a new line in the command row, and the arrow keys move the cursor. The stick drivers make no move in that state.
+- While a row has the text focus, the activity gives each key event to the text field. Only the back action stays with the Hub: it ends the text focus. The click of a stick is the exception: the activity takes it with no action, also in that state. Enter therefore makes a new line in the command row, and the arrow keys move the cursor. The stick drivers make no move in that state.
 - "Save" with a blank name or command keeps the editor open and names what is missing: "Enter a name", "Enter a command", or "Enter a name and a command".
 - After a save, the list shows with the row of the saved tile in focus.
 - Back with no text focus returns to the list and drops the changes of the editor.
@@ -338,7 +338,7 @@ Phase 1 uses X to pin and Y to hide on the Library page. The Device button is th
 
 ### Owner feedback after the first use
 
-The owner used the release candidate on 2026-12-18 and named three points. Tasks 6.1 to 6.3 of `tasks.md` cover them.
+The owner used the release candidate on 2026-12-18 and named three points. Tasks 6.1 to 6.5 of `tasks.md` cover them.
 
 Fast presses:
 
@@ -346,8 +346,8 @@ Fast presses:
 - The key press rule and the stick driver of phase 1 run each new press: only a held direction passes the repeat limit.
 - The cause is the sound (measured): the restart of a static fast `AudioTrack` (`stop`, then `play`) blocks its thread for 20 to 95 ms about once in four restarts at presses 50 to 60 ms apart. Phase 1 made these calls on the main thread, so the frames and the next key events waited. With the sounds off the fault is gone.
 - The class `Feedback` makes each track call and each vibrator call on one thread of its own, in the order of the presses. No call of the feedback takes more than 4 ms on the main thread.
-- The focus move sound has two tracks, used in alternation: the next press starts the other track and stops no track, so no restart blocks. Each other sound has one track, because it does not repeat fast. The device gives the Hub five fast tracks (measured), and these five sounds take them.
-- The fast mixer of the device goes idle about 0.3 s after the last sound, and its wake costs about 100 ms until the output goes to standby 2 s later (measured). That pace is the normal pace of the owner. So a silent loop on a sixth track keeps the output awake for 10 s after each sound and after the Hub comes to the front. The sixth track is a normal track, because no fast track is left: that is enough (measured). After that time the loop stops, and the output goes to standby.
+- The focus move sound has two tracks, used in alternation: `Feedback.play` takes the tracks of the sound in turn: it stops the other track, which played two presses before, and starts it, so the track that still plays is never restarted and no restart blocks. Each other sound has one track, because it does not repeat fast. The device gives the Hub five fast tracks (measured), and the four sounds use them: the focus move has two tracks and each other sound has one.
+- The fast mixer of the device goes idle about 0.3 s after the last sound, and its wake costs about 100 ms until the output goes to standby 2 s later (measured). That pace is the normal pace of the owner. So a silent loop keeps the output awake for 10 s after each sound and after the Hub comes to the front. The loop asks for a fast track and gets a normal track, because the five tracks of the sounds take the five fast tracks: that is enough (measured). After that time the loop stops, and the output goes to standby.
 - A sound starts within 20 ms of its press while the loop runs. The first press after more than 10 s with no sound can start its sound up to 150 ms late.
 - The loop does not run while the sounds are off or while the Hub is not in front.
 
@@ -356,13 +356,13 @@ Rejected: a loop that runs for as long as the Hub is in front. The output then n
 Colour of the owner for the stick LEDs (owner decision: a hue and a saturation):
 
 - The lights section has two sliders between the colour row and the brightness slider: the hue and the saturation.
-- The hue slider has 36 places, from 0 to 350 degrees in steps of 10. Its value text is the degrees: "320". Its track shows the hues, with no fill.
+- The hue slider has 36 places, from 0 to 350 degrees in steps of 10. Its value text is the degrees: "320". Its track shows the hues from 0 to 350 degrees, with no fill, so the thumb of the last place sits on the colour of 350 degrees.
 - The saturation slider has 21 places, from 0 to 100 % in steps of 5. Its track goes from white to the full colour of the hue of the device, with no fill.
 - The Hub reads the colour of the device as a hue, a saturation and a value. Each slider shows the place that is nearest to the colour of the device.
 - A change of a slider writes the colour of the hue place and the saturation place, at the value 1. The brightness slider sets how bright the LEDs are, so the Hub writes no darker colour.
 - A grey has no hue. The lights section keeps the last hue place: the place of the last colour of the device that had a saturation over 0, or the place of the last move of the hue slider. It keeps it while the page is open, also across a turn of the screen or a new activity. When the page opens with a grey, the place is 0.
 - When the saturation of the device is 0, the hue slider shows the last hue place, the saturation track goes from white to the full colour of that place, and a rise of the saturation writes a colour of that place. A fall of the saturation to 0 and a rise therefore give the same hue again.
-- When the saturation of the device is 0, a move of the hue slider also sets the saturation to 100 %.
+- When the saturation place is 0, a move of the hue slider also sets the saturation to 100 %.
 - Both sliders follow the rules of each slider of this change: the hold of 500 ms, the step from the value that waits, the stop at each end, the move feedback.
 - The conversion between a colour and its hue, saturation and value is pure code in `device`, with JVM tests.
 
