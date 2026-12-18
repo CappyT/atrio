@@ -23,7 +23,7 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 - Save a screenshot with `adb exec-out screencap -p > .scratch/checks/<task>-<name>.png`, and look at it.
 - Atrio is the home app of the owner: the release build of `main` holds the home role, and its store holds the Pinned Apps of the owner. Read the holder with `adb shell dumpsys role`. The rollback command is in `README.md`.
 - Both build types use one key, so `adb install -r` of the debug or the release APK keeps the store and the home role. Never run `pm clear sh.cappyt.atrio` or `adb uninstall sh.cappyt.atrio`.
-- End each device script with the release build installed (`adb install -r app/build/outputs/apk/release/app-release.apk`), Atrio as the holder of the home role, and each device setting at the value it had before the script.
+- End each device script with the accepted release build installed, Atrio as the holder of the home role, and each device setting at the value it had before the script. The accepted build is the file `.scratch/keep/atrio-release.apk` of the main checkout: `adb install -r <main checkout>/.scratch/keep/atrio-release.apk`. Only the orchestrator replaces that file, when the owner accepts a phase. A release build of a branch or of `main` in progress never stays on the device.
 - `connectedDebugAndroidTest` removes the app and its store at its end: only the orchestrator runs it. To run one instrumented test class, install the debug APK and the test APK with `adb install -r` and run `adb shell am instrument -w -e class <class> sh.cappyt.atrio.test/androidx.test.runner.AndroidJUnitRunner`.
 - No `adb reboot`.
 
