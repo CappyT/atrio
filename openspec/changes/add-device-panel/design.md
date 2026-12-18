@@ -362,6 +362,7 @@ The kinds of evidence of the section "Checks" of the phase 1 design hold. Rules 
 - [A Device Function command never returns] -> The client `root` is busy until the call returns, as in phase 1. Each write fails with its message in that time.
 - [The charge separation stays on] -> The vendor apps set it off at each boot and at shutdown (`docs/device/handheld-settings.md`). The battery section shows its state.
 - [The keyboard of the system is hard to use with the gamepad] -> The owner types a Command Tile once. Touch works on the keyboard.
+- [The keyboard of the system takes the whole screen in landscape, so the owner sees the text in the box of the keyboard and not in the row (measured)] -> The text field asks for no full screen, and the keyboard of the device ignores it. The typed text, Enter and the back action work.
 - [A vendor update renames a setting or a screen] -> The row shows "This cannot be opened", or the write fails with its message. `docs/device/device-facts.md` names the firmware of each measurement.
 
 ## Migration Plan

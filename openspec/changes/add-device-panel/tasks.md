@@ -116,7 +116,7 @@ Commands:
   - On the device, the check of the charge separation follows the design section "Checks". When the device is not on the charger, report "not checked".
   - On the device, the change of the controller style is not sent. The owner session (5.6) checks it, with touch as the way back.
   - On the device, each of the four vendor rows opens its screen, and the Home key returns to the Hub.
-- [ ] 4.3 `UI` Needs: 4.1, 4.2. Writes: `M/devicepage/Command*.kt`, `T/devicepage/Command*Test.kt`, `M/devicepage/DevicePage.kt`, `R/values/strings_devicepage.xml`, `R/values-it/strings_devicepage.xml`. Build the commands section and its editor. Check:
+- [x] 4.3 `UI` Needs: 4.1, 4.2. Writes: `M/devicepage/Command*.kt`, `T/devicepage/Command*Test.kt`, `M/devicepage/DevicePage.kt`, `R/values/strings_devicepage.xml`, `R/values-it/strings_devicepage.xml`. Build the commands section and its editor. Check:
   - JVM tests pass for the states of the editor: each message of a save with a missing part, back with changes, the focus after a save, the remove question.
   - On the device, add a tile with `input text` for its name and its command. The tile shows in the commands section and in the Device Panel, also after `am force-stop` and a start.
   - On the device, with the text focus in the command row, `input keyevent 66` adds a second line.
