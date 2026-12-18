@@ -4,6 +4,7 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
+import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
@@ -41,13 +42,15 @@ object RootLimits {
  * A Job in [context] is replaced.
  *
  * A command that does not fit in 255 bytes runs from a script file in [folder]. The client deletes each file in
- * [folder] when it is built: a process that died left them.
+ * [folder] when it is built: a process that died left them. A script file name starts with [token], which is
+ * different for each process: the watchdog of a dead process can end its own file name only, never a run of this one.
  */
 class RootShell(
     private val binder: BinderCall = systemBinder(),
     context: CoroutineContext = Dispatchers.Default,
     private val clock: TimeSource = TimeSource.Monotonic,
     private val folder: File = RootFolders.Functions,
+    private val token: String = newToken(),
 ) {
     /** What a call sends after the probe. */
     private sealed interface Work {
@@ -184,7 +187,7 @@ class RootShell(
 
     /** The client deletes the files when the call returns, also when the caller left. */
     private suspend fun sendScript(work: Work.Script): RootResult {
-        val script = File(folder, "${fileNumber.incrementAndGet()}.sh")
+        val script = File(folder, "$token-${fileNumber.incrementAndGet()}.sh")
         val limitScript = File(folder, LIMIT_SCRIPT_NAME)
         try {
             try {
@@ -235,5 +238,8 @@ class RootShell(
         const val PROBE_COMMAND = "id -u"
         const val FLAG = "1"
         val SCRIPT_MARGIN = 2.seconds
+
+        /** Seven characters at most: the command with the folder of the device stays far under 255 bytes. */
+        fun newToken(): String = Random.nextInt().toUInt().toString(36)
     }
 }

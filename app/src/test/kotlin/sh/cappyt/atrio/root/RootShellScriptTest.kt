@@ -25,7 +25,7 @@ class RootShellScriptTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private fun TestScope.shell(fake: FakeBinder) =
-        RootShell(fake::call, StandardTestDispatcher(testScheduler), testTimeSource, tmp.root)
+        RootShell(fake::call, StandardTestDispatcher(testScheduler), testTimeSource, tmp.root, "t")
 
     private fun lines(vararg lines: String, exitCode: Int = 0) = RootResult.Output(lines.toList(), exitCode)
 
@@ -44,13 +44,13 @@ class RootShellScriptTest {
         })
         assertEquals(lines("ok"), shell(fake).runScript("echo a\necho b", 30.seconds))
         val command = scriptCommands(fake).single()
-        assertEquals("cd ${tmp.root.path} && sh limit.sh 1.sh 30", command)
+        assertEquals("cd ${tmp.root.path} && sh limit.sh t-1.sh 30", command)
         assertEquals(listOf(LIMIT_SCRIPT, "echo a\necho b", "30"), seen)
         assertEquals(listOf(probeCommand, command), fake.commands)
     }
 
     private fun TestScope.shellIn(fake: FakeBinder, folder: File) =
-        RootShell(fake::call, StandardTestDispatcher(testScheduler), testTimeSource, folder)
+        RootShell(fake::call, StandardTestDispatcher(testScheduler), testTimeSource, folder, "t")
 
     @Test
     fun aFolderPathThatMakesTheCommandOver255BytesSendsNothingAndIsNotAvailable() = runTest {
@@ -69,7 +69,7 @@ class RootShellScriptTest {
         val fake = FakeBinder()
         assertEquals(lines(), shellIn(fake, folder).runScript("echo a", 5.seconds))
         val command = scriptCommands(fake).single()
-        assertEquals("cd ${folder.path} && sh limit.sh 1.sh 5", command)
+        assertEquals("cd ${folder.path} && sh limit.sh t-1.sh 5", command)
         assertTrue(command.encodeToByteArray().size <= 255)
     }
 
@@ -142,7 +142,7 @@ class RootShellScriptTest {
             val script = scriptFileOf(command).path
             File("$script.out").writeText("out")
             File("$script.end").writeText("")
-            assertEquals(listOf("1.sh", "1.sh.end", "1.sh.out", "limit.sh"), files())
+            assertEquals(listOf("limit.sh", "t-1.sh", "t-1.sh.end", "t-1.sh.out"), files())
             output("ok")
         })
         shell(fake).runScript("echo a", 5.seconds)
@@ -198,9 +198,19 @@ class RootShellScriptTest {
         assertEquals(RootResult.Failure(RootFailure.Timeout), call.await())
         assertEquals(7001, currentTime)
         assertEquals(RootResult.Failure(RootFailure.Busy), shell.run("echo a", 1.seconds))
-        assertTrue("1.sh" in files())
+        assertTrue("t-1.sh" in files())
         gate.complete(Unit)
         runCurrent()
         assertEquals(listOf("limit.sh"), files())
+    }
+
+    @Test
+    fun theDefaultScriptNameStartsWithATokenOfTheProcessAndKeepsTheCommandUnder255BytesWithAFolderOf52Characters() = runTest {
+        val fake = FakeBinder()
+        RootShell(fake::call, StandardTestDispatcher(testScheduler), testTimeSource, tmp.root).runScript("echo a", 30.seconds)
+        val name = scriptFileOf(scriptCommands(fake).single()).name
+        assertTrue(Regex("[0-9a-z]{1,7}-1\\.sh").matches(name), name)
+        val command = "cd ${"x".repeat(52)} && sh limit.sh ${"z".repeat(7)}${name.substringAfter('-').let { "-$it" }} 300"
+        assertTrue(command.encodeToByteArray().size < 255, command)
     }
 }

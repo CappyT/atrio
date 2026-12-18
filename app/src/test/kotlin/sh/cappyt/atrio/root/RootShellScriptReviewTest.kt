@@ -10,7 +10,6 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 
@@ -61,7 +60,6 @@ class RootShellScriptReviewTest {
      * next process builds a new client, which deletes the files of the folder. Then the watchdog of the old run creates
      * `1.sh.end`. The first run of the new process is `1.sh` again: it ends with code 0 and must not be a timeout.
      */
-    @Ignore("review: A2")
     @Test
     fun anEndFileOfTheWatchdogOfADeadProcessDoesNotMakeTheNextRunATimeout() = runBlocking {
         assumeTrue(localShellWorks())
