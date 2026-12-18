@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -45,7 +46,7 @@ internal fun PanelOverlay(hub: Hub) {
                 .graphicsLayer { translationX = (1f - slide) * size.width }
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
-            DevicePanel(hub)
+            key(hub.panel.openings) { DevicePanel(hub) }
         }
     }
 }

@@ -95,6 +95,23 @@ class ActionRoutingTest {
     }
 
     @Test
+    fun eachOpenOfThePanelCountsAsANewOpeningAndARefusedOpenDoesNot() {
+        val rig = Rig()
+        assertEquals(0, rig.panel.openings)
+        assertTrue(rig.panel.show())
+        assertEquals(1, rig.panel.openings)
+        assertEquals(false, rig.panel.show())
+        assertEquals(1, rig.panel.openings)
+        rig.panel.close()
+        assertTrue(rig.panel.show())
+        assertEquals(2, rig.panel.openings)
+        rig.panel.close()
+        rig.pages.push(Page.Device)
+        assertEquals(false, rig.panel.show())
+        assertEquals(2, rig.panel.openings)
+    }
+
+    @Test
     fun theSecondaryActionOpensThePanelOnAPageThatDoesNotHandleIt() {
         for (page in listOf(Page.Home, Page.Library)) {
             val rig = Rig()

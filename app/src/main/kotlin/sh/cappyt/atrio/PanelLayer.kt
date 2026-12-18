@@ -1,6 +1,7 @@
 package sh.cappyt.atrio
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -15,10 +16,18 @@ class PanelLayer(private val pages: PageStack) {
     var open by mutableStateOf(false)
         private set
 
+    /**
+     * The number of opens. The panel keys its state on it, so each open starts on the first row, also when the panel
+     * opens again while it still slides out.
+     */
+    var openings by mutableIntStateOf(0)
+        private set
+
     /** Opens the panel. False when it is open, or when the page in front is not one that the panel opens over. */
     fun show(): Boolean {
         if (open || !canOpenPanelOver(pages.top)) return false
         open = true
+        openings++
         return true
     }
 
