@@ -159,6 +159,16 @@ Commands:
   - The sizes of the bumper cap in the screenshot equal the design within 2 px.
   - `./gw :app:testDebugUnitTest :app:assembleDebug` passes.
 
+- [ ] 6.3 `UI` Needs: 6.2. Writes: `M/device/DeviceFunction*.kt`, `M/device/LedColour.kt`, `T/device/**`, `M/design/SliderRow.kt`, `M/design/Tokens.kt`, `D/design/**`, `T/design/**`, `M/devicepage/**` except the files named `Command*.kt`, `T/devicepage/**` except the files named `Command*Test.kt`, `R/values/strings_devicepage.xml`, `R/values-it/strings_devicepage.xml`, `openspec/changes/add-device-panel/verification.md`. Add the colour of the owner for the stick LEDs, as the design section "Owner feedback after the first use" says. The slider of `design` gains an optional track of colours. Check:
+  - JVM tests pass for the conversion in both directions: each colour of the vendor set, `e051bc`, white, black, and a grey.
+  - JVM tests pass for the command text of a colour from a hue and a saturation, and a text that is not six hex digits never reaches the command.
+  - JVM tests pass for the places that the two sliders show for `e051bc`, for a move of the hue from white, and for the stop at each end.
+  - On the device, right on the hue slider changes `joystick_led_light_picker_color`, and the new value has the hue of the next place. The script sets the start value again.
+  - On the device, left on the saturation slider changes `joystick_led_light_picker_color` to a paler colour of the same hue. The script sets the start value again.
+  - On the device, a screenshot shows the two sliders with their colour tracks, in Italian and in English.
+  - `./gw :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` passes.
+  - `verification.md` has the rows of the scenarios "Colour of the owner" and "Colour that is not in the set".
+
 ## Workflow follow-up
 
 - Run the `spec-review` skill in drift mode on this change.

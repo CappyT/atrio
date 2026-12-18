@@ -78,7 +78,7 @@ The module and the import test of phase 1 stay. The import table gains the share
 | Custom speed | `fan_speed` | 0 to 100 | The number. Not set means 0. A number over 100 is a raw duty: the value is (number - 25000) / 250, kept from 0 to 100 |
 | Temperature source of the fan | `fan_thermal_management_area` | `CPU`, `GPU` | The text. Not set means `CPU` |
 | Stick LEDs | `joystick_light_enabled` | `1,1` on, `0,0` off | On when the text holds a `1` |
-| Colour of the stick LEDs | `joystick_led_light_picker_color` | `#ffrrggbb,#ffrrggbb` in lower case, both sticks the same | The last six hex digits of the first colour, with no regard to case |
+| Colour of the stick LEDs | `joystick_led_light_picker_color` | `#ffrrggbb,#ffrrggbb` in lower case, both sticks the same. Any colour: a colour of the vendor set, or a colour from a hue and a saturation | The last six hex digits of the first colour, with no regard to case |
 | Brightness of the stick LEDs | `led_light_brightness_percent` | A decimal number from `0.00` to `1.00` | The number. Two numbers are equal when they differ by less than 0.01 |
 | Charge limit | `percent_80_charge_limit` | 1 on, 0 off | The number |
 | Charge separation | `is_charging_separation` | 1 on, 0 off | The number |
@@ -92,7 +92,7 @@ The seven colours of the stick LEDs are those of the vendor screens: white `ffff
 Write:
 
 - Android refuses a write of a vendor setting from a normal app, also with the permission to write system settings (measured). The Hub writes with `settings put system <key> <value>` through the Root Helper. One call takes about 50 ms (measured).
-- The command comes from the table and a value of a closed set. No text of the owner reaches these commands.
+- The command comes from the table and a value of a closed set. The colour of the stick LEDs is six hex digits that the code builds from three numbers. No text of the owner reaches these commands.
 - A function with more than one setting writes them in one command, joined with `&&`, in the order of the table.
 - The command of the performance mode is `settings put system performance_mode <n> && setprop persist.vendor.debug.mode <n> && getprop persist.vendor.debug.mode`. The firmware applies the mode from the property. The vendor performance tile sets the property only while it is in the Quick Settings panel, so the Hub sets it too (measured).
 - Each command fits in one inline call of the Root Helper: the longest has about 145 bytes, and an inline command can have 180.
@@ -283,7 +283,7 @@ The page uses `MenuPage`, as in `docs/design/screens/4-device-page.png`. The tit
 |---|---|
 | Performance | A segmented control: Standard, Performance, High Performance. The label of the third mode is the string of phase 1: "Maximum", in Italian "Massima" |
 | Fan | The header shows the fan speed and the temperature. A segmented control: Off, Quiet, Smart, Sport, Custom. A slider for the Custom speed. A small segmented control for the temperature source, in an option row with the label "Temperature from": CPU, GPU. A row that opens the vendor screen of the Smart curve |
-| Lights | A switch for the stick LEDs. The colour row with the seven colours. A slider for the brightness |
+| Lights | A switch for the stick LEDs. The colour row with the seven colours. A slider for the hue. A slider for the saturation. A slider for the brightness |
 | Battery | The header shows the level and the power. A switch for the charge limit, with the line "Stops the charge at 80%". A switch for the charge separation, with the line "Runs from the charger and does not charge the battery" |
 | Controller | A segmented control for the style, in a card with the label "Style": Xbox, Retro. A segmented control for the trigger mode, in a card with the label "Triggers": Analog, Digital, Both. Rows that open the vendor screens: controller test, key mapping, other controller settings |
 | Screen | A segmented control for the refresh rate: 60 Hz, 120 Hz. The brightness slider |
@@ -293,7 +293,7 @@ The page uses `MenuPage`, as in `docs/design/screens/4-device-page.png`. The tit
 - Left and right change a segmented control, a slider or the colour row. At the first value, left does nothing. On a switch or a row, left returns to the menu. Back returns to the menu from each control.
 - A change applies at once, as in the panel.
 - The Custom speed slider takes no change while the fan mode is not Custom: it is dim, and a move on it gives no sound.
-- A colour that is not one of the seven shows no selected colour.
+- A colour that is not one of the seven shows no selected colour. The hue slider and the saturation slider show each colour, also a colour of the seven.
 - Legend: in the menu, Select and Back. On a switch, Change and Back. On a row, Open and Back. On a segmented control, a slider or the colour row, Back. In the commands list, Edit or Add, and Back.
 
 The rows that open a vendor screen:
@@ -346,6 +346,19 @@ Fast presses:
 - The key press rule and the stick driver of phase 1 run each new press: only a held direction passes the repeat limit. The cause is therefore not known from the code. Task 6.1 measures it on the device before it changes code.
 - The rule after the fix: each press moves the focus at once. A focus animation that runs starts again from the place where it is, toward the new element. A sound that plays starts again. No call of the feedback blocks the main thread.
 
+Colour of the owner for the stick LEDs (owner decision: a hue and a saturation):
+
+- The lights section has two sliders between the colour row and the brightness slider: the hue and the saturation.
+- The hue slider has 36 places, from 0 to 350 degrees in steps of 10. Its value text is the degrees: "320". Its track shows the hues, with no fill.
+- The saturation slider has 21 places, from 0 to 100 % in steps of 5. Its track goes from white to the full colour of the hue of the device, with no fill.
+- The Hub reads the colour of the device as a hue, a saturation and a value. Each slider shows the place that is nearest to the colour of the device.
+- A change of a slider writes the colour of the hue place and the saturation place, at the value 1. The brightness slider sets how bright the LEDs are, so the Hub writes no darker colour.
+- A grey has no hue: when the saturation of the device is 0, the hue slider shows place 0, and a move of the hue slider also sets the saturation to 100 %.
+- Both sliders follow the rules of each slider of this change: the hold of 500 ms, the step from the value that waits, the stop at each end, the move feedback.
+- The conversion between a colour and its hue, saturation and value is pure code in `device`, with JVM tests.
+
+Rejected: the hue alone (it cannot give a pale colour, as the colour of the owner `e051bc`), three sliders for red, green and blue (hard to reach a colour), and a text field for the hex digits (the keyboard of the system covers the screen).
+
 Legend key caps:
 
 - A face button (A, B, X, Y) keeps the round cap of phase 1.
@@ -396,5 +409,4 @@ The kinds of evidence of the section "Checks" of the phase 1 design hold. Rules 
 
 ## Open Questions
 
-- More colours for the stick LEDs, or a free colour: decide after a week of use.
 - A confirm before a Command Tile runs: decide after a week of use.

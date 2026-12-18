@@ -134,6 +134,7 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | Value row | Padding 14 dp left and 8 dp right |
 | Value | 36 dp high, radius 10 dp, 10 dp padding at each side, weight 700, arrows of 16 dp at opacity 0.7, 8 dp gaps |
 | Slider row | Padding 9 dp top, 14 dp sides, track 11 dp under the label line |
+| Slider with a colour track | The track shows a row of colours from its start to its end, at full opacity, with no fill. The thumb keeps its size and its colour |
 | Slider | Track 8 dp high in Ink, fill in Accent, Paper thumb of 22 dp |
 | Tiles | 5 equal columns, 8 dp between them, radius 14 dp, glyph 22 dp, 4 dp to the label, label of 14 sp, weight 650, line of 16 dp |
 | Tile label | 2 dp from each side of the tile, so a name of seven letters fits. A longer name ends with an ellipsis |

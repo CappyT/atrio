@@ -36,11 +36,19 @@ The fan section SHALL show the speed of the fan and the temperature. It SHALL le
 - **THEN** the speed slider shows its value and takes no change
 
 ### Requirement: Lights section
-The lights section SHALL let the owner turn the stick LEDs on and off, select their colour from a set of colours, and set their brightness. Both sticks SHALL get the same values.
+The lights section SHALL let the owner turn the stick LEDs on and off, select their colour from a set of colours, and set their brightness. It SHALL also let the owner set a colour of their own, with a hue and a saturation. Both sticks SHALL get the same values.
 
 #### Scenario: Select a colour
 - **WHEN** the stick LEDs are on and the owner selects another colour
 - **THEN** both sticks show the new colour
+
+#### Scenario: Colour of the owner
+- **WHEN** the stick LEDs are on and the owner changes the hue
+- **THEN** both sticks show a colour with the new hue, and the device holds that colour
+
+#### Scenario: Colour that is not in the set
+- **WHEN** the device holds a colour that is not in the set of colours
+- **THEN** the hue and the saturation of the lights section show that colour, and no colour of the set is selected
 
 ### Requirement: Battery section
 The battery section SHALL show the level of the battery and the power that it gives or takes. It SHALL let the owner turn on and off the charge limit and the charge separation, and SHALL say in one line what each does.
