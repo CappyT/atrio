@@ -7,11 +7,13 @@ import android.media.AudioTrack
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,7 +28,9 @@ import sh.cappyt.atrio.BuildConfig
  * a track of the low-latency kind takes one of the few fast mixer slots of the device, and a game in front needs them.
  *
  * The calls of the tracks and of the vibrator run on one thread, in the order of the presses, so the caller never
- * waits for them. `stop` and `play` of a track take 20 to 35 ms each at times.
+ * waits for them. `stop` and `play` of a fast track that plays take 20 to 35 ms each at times, so the focus move sound
+ * has two tracks. A start of a track while the fast mixer sleeps takes about 100 ms, so a silent loop on a sixth fast
+ * track keeps the mixer awake for [IDLE_LOOP_MILLIS] after each sound and after [acquire].
  */
 class Feedback(
     context: Context,
@@ -42,16 +46,29 @@ class Feedback(
     private val player = HandlerThread("atrio-sound", Process.THREAD_PRIORITY_AUDIO).apply { start() }
     private val sounder = Handler(player.looper)
 
-    @Volatile private var tracks = emptyMap<Sound, AudioTrack>()
+    @Volatile private var tracks = emptyMap<Sound, List<AudioTrack>>()
 
     @Volatile private var soundsOn = false
 
     @Volatile private var hapticsOn = false
     private val soundCount = AtomicInteger()
     private val hapticCount = AtomicInteger()
+    private val turns = HashMap<Sound, Int>()
+    private val window = IdleLoop(IDLE_LOOP_MILLIS, SystemClock::uptimeMillis, ::startLoop, ::stopLoop)
+    private val expire = Runnable { window.expire() }
+
+    @Volatile private var idleLoop: AudioTrack? = null
+
+    private val slowestStart = AtomicLong()
+    private val lateStarts = AtomicInteger()
 
     init {
-        scope.launch { sounds.collect { soundsOn = it } }
+        scope.launch {
+            sounds.collect {
+                soundsOn = it
+                if (!it) sounder.post(::endLoop)
+            }
+        }
         scope.launch { haptics.collect { hapticsOn = it } }
     }
 
@@ -75,9 +92,21 @@ class Feedback(
             if (wanted) return
             wanted = true
             building = scope.launch(Dispatchers.Default) {
-                val built = samples.mapValues { track(it.value) }
-                synchronized(lock) {
-                    if (wanted && tracks.isEmpty()) tracks = built else built.values.forEach(AudioTrack::release)
+                val built = samples.mapValues { (sound, wave) -> List(trackCount(sound)) { track(wave) } }
+                val loop = silentLoop()
+                val installed = synchronized(lock) {
+                    (wanted && tracks.isEmpty()).also {
+                        if (it) {
+                            tracks = built
+                            idleLoop = loop
+                        }
+                    }
+                }
+                if (installed) {
+                    sounder.post { if (soundsOn) touchLoop() }
+                } else {
+                    built.values.flatten().forEach(AudioTrack::release)
+                    loop.release()
                 }
             }
         }
@@ -85,13 +114,17 @@ class Feedback(
 
     /** Releases the tracks and their fast mixer slots. The release runs after the sounds that are already asked for. */
     fun release() {
-        val old = synchronized(lock) {
+        val (old, loop) = synchronized(lock) {
             wanted = false
             building?.cancel()
             building = null
-            tracks.also { tracks = emptyMap() }
+            tracks.also { tracks = emptyMap() } to idleLoop.also { idleLoop = null }
         }
-        old.values.forEach { track -> sounder.post(track::release) }
+        sounder.post {
+            endLoop()
+            loop?.release()
+        }
+        old.values.flatten().forEach { track -> sounder.post(track::release) }
     }
 
     override fun close() {
@@ -104,7 +137,18 @@ class Feedback(
 
     internal fun hapticPlays(): Int = hapticCount.get()
 
-    internal fun playState(sound: Sound): Int? = tracks[sound]?.playState
+    /** The longest time from the call that asks for a sound to the return of `play`, in microseconds. */
+    internal fun slowestStartMicros(): Long = slowestStart.get() / 1000
+
+    /** The number of sounds that started more than [LATE_START_MILLIS] ms after their call. */
+    internal fun lateStarts(): Int = lateStarts.get()
+
+    internal fun resetStartStats() {
+        slowestStart.set(0)
+        lateStarts.set(0)
+    }
+
+    internal fun playState(sound: Sound): Int? = tracks[sound]?.maxOfOrNull { it.playState }
 
     /** Returns when each sound and each haptic that was asked for before the call has started. */
     internal fun settle() {
@@ -115,13 +159,20 @@ class Feedback(
 
     internal fun hasTracks(): Boolean = tracks.isNotEmpty()
 
+    internal fun idleLoopPlaying(): Boolean = idleLoop?.playState == AudioTrack.PLAYSTATE_PLAYING
+
     private fun play(sound: Sound) {
         if (!soundsOn) return
-        sounder.post { start(sound) }
+        val asked = System.nanoTime()
+        sounder.post { start(sound, asked) }
     }
 
-    private fun start(sound: Sound) {
-        val track = tracks[sound] ?: return
+    private fun start(sound: Sound, asked: Long) {
+        val list = tracks[sound] ?: return
+        touchLoop()
+        val turn = turns.getOrDefault(sound, 0)
+        turns[sound] = turn + 1
+        val track = list[turn % list.size]
         val began = System.nanoTime()
         track.stop()
         val reload = track.reloadStaticData()
@@ -131,7 +182,10 @@ class Feedback(
         }
         track.play()
         soundCount.incrementAndGet()
-        if (BuildConfig.DEBUG) Log.d(TAG, "sound ${sound.name} ${(System.nanoTime() - began) / 1000}us")
+        val delay = System.nanoTime() - asked
+        slowestStart.accumulateAndGet(delay, ::maxOf)
+        if (delay > LATE_START_MILLIS * 1_000_000) lateStarts.incrementAndGet()
+        if (BuildConfig.DEBUG) Log.d(TAG, "sound ${sound.name} ${(System.nanoTime() - began) / 1000}us delay=${delay / 1000}us")
     }
 
     private inline fun timed(name: String, call: () -> Unit) {
@@ -141,6 +195,34 @@ class Feedback(
         Log.d(TAG, "call $name ${(System.nanoTime() - began) / 1000}us")
     }
 
+    private fun touchLoop() {
+        if (idleLoop == null) return
+        window.touch()
+        sounder.removeCallbacks(expire)
+        sounder.postDelayed(expire, IDLE_LOOP_MILLIS)
+    }
+
+    private fun endLoop() {
+        sounder.removeCallbacks(expire)
+        window.cancel()
+    }
+
+    private fun startLoop() {
+        val loop = idleLoop ?: return
+        loop.reloadStaticData()
+        loop.setLoopPoints(0, LOOP_FRAMES, -1)
+        loop.play()
+        if (BuildConfig.DEBUG) Log.d(TAG, "loop start")
+    }
+
+    private fun stopLoop() {
+        idleLoop?.stop()
+        if (BuildConfig.DEBUG) Log.d(TAG, "loop stop")
+    }
+
+    /** A sound that repeats fast has two tracks, used in turn: the next press does not stop the track that plays. */
+    private fun trackCount(sound: Sound) = if (sound == Sound.FocusMove) 2 else 1
+
     private fun vibrate(name: String, effect: Int) {
         if (!hapticsOn) return
         sounder.post {
@@ -149,6 +231,8 @@ class Feedback(
             if (BuildConfig.DEBUG) Log.d(TAG, "haptic $name")
         }
     }
+
+    private fun silentLoop(): AudioTrack = track(ShortArray(LOOP_FRAMES))
 
     private fun track(samples: ShortArray): AudioTrack {
         val track = AudioTrack.Builder()
@@ -173,7 +257,12 @@ class Feedback(
         return track
     }
 
-    private companion object {
-        const val TAG = "AtrioFeedback"
+    internal companion object {
+        const val LATE_START_MILLIS = 20
+
+        /** How long the silent loop plays after a sound or after [acquire]. */
+        const val IDLE_LOOP_MILLIS = 10_000L
+        private const val LOOP_FRAMES = Synthesis.SAMPLE_RATE / 10
+        private const val TAG = "AtrioFeedback"
     }
 }
