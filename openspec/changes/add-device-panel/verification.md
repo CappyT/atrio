@@ -1,0 +1,131 @@
+# Verification: add-device-panel
+
+Last run: 2026-12-18 on the Retroid Pocket 6. Release candidate `.scratch/keep/atrio-phase2-candidate.apk` (sha256 starts `ae5c6cdd`) and debug build `.scratch/keep/atrio-phase2-debug.apk` (`b6a320be`), both built from `main` at commit c139eae. The JVM suite passed on that commit with 740 tests.
+
+One line for each scenario of the eight spec deltas, 54 in all. The kind of evidence follows the design section "Checks". The home-screen delta removes a requirement and has no scenario. Its effect shows in the rows "Open from the home screen" and "Device button on the Library": Y opens the Device Panel and no vendor screen.
+
+## Runs
+
+Each device check ran from a script under `.scratch/checks/5.4/` through `tools/with-device`. Each script has a trap that sets every start value again, removes the test tiles and markers, installs the accepted release build, starts the Hub, checks the HOME intent and puts the screen to sleep. The log of a script has the same name with the extension `.log`. Screenshots and `uiautomator` dumps have the script name as prefix.
+
+- **s1a**: release candidate, keys only. Open, close, Home key, legend, way to the Device Page, back on the home screen.
+- **s1b**: release candidate, panel writes with keys. Fan row, end of the values, performance mode with the restore order, brightness, volume, tiles, writers outside the Hub.
+- **s1c**: release candidate. Fan that follows the performance mode, and the touch paths of the panel.
+- **s1e**: release candidate. Volume up key with the panel open.
+- **s2a**: release candidate, Device Page. Performance, fan, lights and screen sections.
+- **s2b**: release candidate, Device Page. Cold start with no write, readings, battery section with the charge separation.
+- **s2c**: release candidate. Content observers of the Hub with the panel open and with another app in front.
+- **s3a** and **s3b**: release candidate, Command Tiles. Add, run, long command, failure, 30 s limit, fan mode during a run, remove.
+- **s4**: debug build. Library page with `atrio.page`, `atrio.set` and `run-as`.
+- **x1 to x5, s1d**: exploration and probe scripts. They write nothing that a row uses, except the screenshot of the volume probe.
+- **s5**: debug build and test APK. Five instrumented classes, each with `-e deviceWrite 1`. The test package is removed at the end.
+
+Start values: `.scratch/checks/5.4/start/` holds `settings list` for system, secure and global, the two properties, the music volume and the store files. The end state is in `.scratch/checks/5.4/end/`. The settings that a check changed, and their start values: `performance_mode` 1, `persist.vendor.debug.mode` 1, `fan_mode` 4, `screen_brightness` 148, `joystick_led_light_picker_color` `#ffe051bc,#ffe051bc`, `led_light_brightness_percent` 0.5, music volume 9, and `fan_speed`, `fan_thermal_management_area` and `is_charging_separation`, which were not set. The Pinned Apps are ES-DE then Punktfunk and no app is hidden.
+
+Rules of the evidence:
+
+- A key press that changes a setting is read back with `settings get system <key>`, `getprop`, the node, or `dumpsys`. The screen is read from `uiautomator` text and from screenshots.
+- The fan mode that the Hub writes is the vendor setting that the vendor Quick Settings tile also writes. A write by another writer is made with `settings put system` over adb.
+- The colour of the stick LEDs, the sound of the fan and the physical volume keys are for the owner session (task 5.6). The checks here read the settings and the nodes.
+- The controller style was not changed.
+
+## Scenarios
+
+
+### app-library
+
+| Requirement | Scenario | Evidence | Check | Result |
+|---|---|---|---|---|
+| Pin and hide | Pin | Device and JVM test | Debug build: X on a Library app, then the pin row. `LibraryStateTest.pinnedAppIsTheLastPinnedApp` and `eachRowClosesThePanelAndGivesItsEffect` | pass: s4. X on ARMSX2 opened the options panel with the rows for pin, hide and app info. The pin row made the store `pinned` read ES-DE, Punktfunk, ARMSX2 (`run-as` on `hub.xml`). The line went from "19 app, 0 nascoste" to "18 app, 0 nascoste". The JVM tests passed in the suite of 740. |
+| Pin and hide | Hide | Device and JVM test | Debug build: X on a Library app, down, then the hide row. `LibraryStateTest.hideRowMovesTheFocusToTheNextAppAndCountsIt` | pass: s4. The hide row on Azahar made `hidden` hold Azahar in `hub.xml`. The line went to "17 app, 1 nascosta". The app left the grid. |
+| Pin and hide | Close the options | Device and JVM test | Debug build: X, then B, and the store before and after. `LibraryStateTest.backClosesThePanelWithNoChange` | pass: s4. After X and B the options panel was gone, the focus ring was on the same plate (ARMSX2), and `pinned` and `hidden` in `hub.xml` equalled the values before. The same held after a long press on a plate and B. |
+
+### command-tiles
+
+| Requirement | Scenario | Evidence | Check | Result |
+|---|---|---|---|---|
+| A tile has a name, a glyph and a command | Add a tile | Device | Release candidate: add a tile with `input text`, open the Device Panel, `am force-stop`, start again | pass for the restart that the check can make: s3a. The tile "Mark" was typed in the editor (name and command). It showed in the commands list and as the fourth tile of the Device Panel. After `am force-stop` and a new start it showed in the panel again. A reboot did not run: `adb reboot` is forbidden here. The tiles are a SharedPreferences file in the private storage, as `hub.xml`, which the reboot run of phase 1 kept. |
+| A tile has a name, a glyph and a command | Empty command | Device and JVM test | Release candidate: name only, then Save. `CommandsModelTest.aSaveWithAMissingPartKeepsTheEditorAndNamesThePart` | pass: s3a. Save with the name "Empty" and no command kept the editor open and showed "Inserisci un comando" (screenshot `s3a-02-empty-command.png`). After B the list had no tile "Empty" and said how to add one. |
+| Edit and remove | Remove | Device | Release candidate: Remove, then Remove in the question | pass: s3b. The editor of "Sleep20" has a Remove row. The question "Rimuovere questo comando?" had the rows "Rimuovi" and "Tieni". "Rimuovi" removed the tile: the commands list and the Device Panel no longer had "Sleep20" and still had "Sleep300". |
+| Edit and remove | Remove, then cancel | Device | Release candidate: Remove, then B in the question | pass: s3b. B in the question kept the tile: the editor was still open, and after B the list still had "Sleep20". The question started on "Tieni". |
+| Run a tile | Run | Device and instrumented test | Release candidate: confirm on a tile that writes a marker. `CommandTilesDeviceTest.aTileThatWritesAMarkerIsDone` | pass: s3a. Confirm on "Mark" (`echo marked > /data/local/tmp/atrio-5-4-run;echo hello-out`) made `test -e` find the marker within 3 s. The list shows "Fatto". The editor shows the output "hello-out". The instrumented test passed (s5). The tile showed a ring while it ran (`s3b-01-running.png`). Markers were removed. |
+| Run a tile | Long command | Device and instrumented test | Release candidate: a tile with a command of 2000 characters, typed in the editor, whose last statement writes a marker. `RootShellScriptDeviceTest.aCommandOf2000BytesWritesItsMarker` | pass: s3a. The command was `: `, then 1958 letters `x`, then `;echo m > /data/local/tmp/atrio-5-4-long`: 2000 characters in all. The marker existed after the run and the message was "Long: fatto". The instrumented test passed (s5). |
+| Result of a run | Command fails | Device and JVM test | Release candidate: a tile with `exit 3`. `CommandTilesTest.anotherExitCodeIsFailed`, `CommandMessagesTest.eachResultHasItsMessage` | pass: s3a. The message was "Fail: fallito con codice 3" (screenshot `s3a-13-fail.png`). The list shows "Fallito con codice 3" for that tile. |
+| Result of a run | Root Helper is not available | JVM test | `CommandTilesTest.notAvailableIsUnstarted` and `busyIsUnstarted`, with `CommandMessagesTest.eachResultHasItsMessage` | pass: a failed helper call cannot be made on the device without breaking the helper. `notAvailableIsUnstarted` gives the stored result `unstarted`, and `eachResultHasItsMessage` gives the message "did not start" for it. |
+| Time limit of a run | Command that does not end | Device and instrumented test | Release candidate: a tile with `sleep 300`, then a fan change. `RootShellScriptDeviceTest.aSleepEndsAtTheLimitAndLeavesNoProcess` | pass: s3b. The message "Sleep300: ha impiegato troppo tempo" showed 31 to 33 s after the confirm (the poll steps are about 2 s). `ps -A` showed one `sleep 300` before and none after. Right on the fan row then set `fan_mode` 5 within 2 s, and left set it back to 4. The instrumented test passed (s5). |
+| A run does not block the Device Functions | Fan mode during a run | Device | Release candidate: a tile with `sleep 20`, then right on the fan row | pass: s3b. 13 s into the run, right on the fan row made `fan_mode` read 5 after 0.87 s. The run then ended with the message "Sleep20: fatto" after 23 s. `fan_mode` was set to 4 again. |
+| Only the owner runs a command | Hub starts | Device and JVM test | Release candidate: markers removed, `am force-stop`, start, wait 6 s. `CommandTilesTest.nothingRunsAtStart` | pass: s3a. With the tiles "Mark" and "Long" in the store, the two markers did not exist 6 s after a cold start. |
+
+### device-functions
+
+| Requirement | Scenario | Evidence | Check | Result |
+|---|---|---|---|---|
+| Functions of this phase | Fan mode | Device | Release candidate: right on the fan row. `settings get`, and the vendor Quick Settings tile | pass: s1b. Right on Smart made `fan_mode` read 5 and the row showed "Sport". The shade of the system (`cmd statusbar expand-settings`) showed the vendor tile "Fan" with "Sport" (`s1b-02-qs-sport.png`). `fan_mode` is 4 again. |
+| Functions of this phase | Charge limit | Device | Release candidate: the switch on the Battery section, and the tile of the panel. `settings get` and the node that Handheld Settings writes | pass: s2b and s1b. The switch made `percent_80_charge_limit` read 0 and `/sys/class/qcom-battery/limit_capacity_charge` read 0. The battery status went from 3 (discharging) to 2 (charging) with a current of +125 mA. The vendor Handheld Settings screen was not opened: the node that it writes is the evidence. The limit is 1 again. |
+| Brightness and volume | Volume key | Device | Release candidate: `input keyevent 24` with the panel open, and `cmd media_session volume` | pass for an injected key: s1e and s1b. The second press of the key moved the music volume from 9 to 10 and the slider showed 67%. The first press after a pause changed nothing (the note in `device-facts.md` says the same). `cmd media_session volume --stream 3 --set 4` made the slider show 27% within 2 s. The physical keys are for the owner session (5.6). |
+| Brightness and volume | Brightness | Device | Release candidate: 13 presses left on the brightness slider, and a drag to the left end. `settings get`, `dumpsys power`, `dumpsys display` | pass: s1b and s1c. Both ways made `screen_brightness` read 1. The slider showed 0%. `dumpsys power` read Awake, `dumpsys display` read `mScreenState=ON` with a backlight of 0.0003, and the wakefulness was Awake 3 s later. A write of 148 from adb made the slider show 60% again within 2 s. |
+| The value on the screen is the value of the device | Change from the Quick Settings | Device | Release candidate: `settings put system fan_mode 5` with the panel open | pass: s1b. The fan row showed "Sport" in the dump taken 2 s after the write. The writer was adb, which writes the same key as the vendor tile. The panel is a surface with Device Functions, so its observer on `fan_mode` was active (see "Another app is in front"). |
+| A failed change is visible | Root Helper is not available | JVM test | `DeviceFunctionsTest.aFailedHelperCallKeepsTheOldValueAndNamesTheFunction`, `aTimeoutIsAFailure`, `FailedWritesTest.eachDeviceFunctionHasAFailedWriteMessage` | pass: the device cannot show it without a broken helper. The first test gives a failed helper call: the state keeps the old fan mode 4 and the failure list names `fan_mode`. `FailedWritesTest` shows that each function, the performance mode included, has a failure message in English and in Italian. |
+| Performance mode with the fan that follows | Fan follows | Device | Release candidate: fan Quiet, then right on the performance row. `settings get`, `getprop` | pass: s1c and s1b. With the fan mode Quiet (1), right on Performance gave `performance_mode` 2 and the property 2. After 3 s the firmware had set `fan_mode` 4 and the fan row showed "Smart". The same happened from fan Off. The values were set again in the order `performance_mode`, the property, `fan_mode`. |
+| Only the owner changes a function | Hub starts | Device and JVM test | Release candidate: `settings list` system, secure and global and the property before and after a cold start. `DeviceFunctionsTest.theHubWritesNothingAtStart` | pass: s2b. After `am force-stop`, a start and 6 s, the four listings were identical: 0 changed lines. |
+| Live readings | Readings are available | Device | Release candidate: the header of the panel against the nodes, 3 samples | pass: s2b. The header showed "33, 3900 giri, +0,1 W", "34, 3600 giri, 0,0 W" and "34, 3900 giri, +0,1 W". The fan node read 3900 at each sample. The temperature of the CPU zones read 34 to 35. The power from `current_now` and `voltage_now` read 0.0 to 0.1 W. The second fan value differs from the node by one fan step, which changes between two reads. |
+| Live readings | Another app is in front | Device and instrumented test | Release candidate: `dumpsys content` observers of the Hub pid. `DeviceReadingsDeviceTest.noReadHappensAfterStop` | pass: s2c. With the panel open the Hub held 19 observer lines, among them `fan_mode`, `performance_mode`, `screen_brightness`, `joystick_light_enabled`, `peak_refresh_rate`, `is_charging_separation` and `trigger_input_mode`. With Settings in front it held 2 (`animator_duration_scale` and `focus_change`). The instrumented test passed (s5). The other 4 tests of that class skip without their arguments. |
+
+### device-page
+
+| Requirement | Scenario | Evidence | Check | Result |
+|---|---|---|---|---|
+| Page with sections | Open the page | Device | Release candidate: Y then X | pass: s1a. X in the panel closed the panel and opened the Device Page with the menu Prestazioni, Ventola, Luci, Batteria, Controller, Schermo, Comandi. The first entry had the focus (`s1a-09-page.png`). |
+| Page with sections | Back from the page | Device | Release candidate: B with the menu in focus | pass: s1a. B closed the page and the home screen showed with ES-DE in focus. |
+| Performance section | Select a mode | Device | Release candidate: right on the segmented control. `settings get`, `getprop` | pass: s2a. Right on Performance made `performance_mode` 2 and `persist.vendor.debug.mode` 2, and the control showed "Massima". The values were set again in the order of the design. |
+| Fan section | Custom speed | Device | Release candidate: Custom, then 8 presses right on the speed slider. `settings get`, the fan speed node | pass: s2a. `fan_mode` 6, then `fan_speed` 40 and the slider showed 40%. The node `/sys/class/gpio5_pwm2/speed` read 7200 in Custom at 0% and 10200 7 s after the change to 40%. The sound of the fan is for the owner session (5.6). |
+| Fan section | Speed with another mode | Device | Release candidate: two presses right on the slider with the fan mode Smart | pass: s2a. `fan_speed` stayed not set. The slider showed 0% and was dim (`s2a-06-fan-speed-smart.png`). |
+| Lights section | Select a colour | Device | Release candidate: LEDs on, then right on the colour row. `settings get` | pass for the setting: s2a. The start colour `#ffe051bc` is not one of the seven, and no colour had the ring. Right gave `#ffffffff,#ffffffff` (white), and right again gave `#ffffff00,#ffffff00` (yellow). Both sticks hold the same value. What a person sees on the sticks is for the owner session (5.6). |
+| Battery section | Charge separation | Device | Release candidate: `dumpsys battery` first, then the limit off, then the separation on. `settings get`, nodes, `dumpsys battery` | pass: s2b. At the start USB powered was true, status 3 and level 80, with the limit on. The limit off gave status 2 and +125 mA. The separation on gave `is_charging_separation` 1, `usb_charge_now` 0, status 3, USB powered true and +20 mA. The separation off gave `usb_charge_now` 1, status 2 and +178 mA. The limit was on again and the key `is_charging_separation` is deleted again. |
+| Controller section | Controller style | Not checked | Not sent. `DevicePageModelTest` and `KeyMapTest.legendLabelsArePrintedLettersInEachStyle` cover the model and the legend letters | not checked: the owner session (5.6) checks it. A change of the style can swap two buttons until the key map holds each style (task 5.4 of `add-home-hub`). |
+| Screen section | Refresh rate | Device | Release candidate: left on the refresh segmented control, and the tile of the panel. `settings get`, `dumpsys display` | pass: s2a and s1b. `peak_refresh_rate` and `min_refresh_rate` read 60.0. `dumpsys display` read `mActiveSfDisplayMode` with `refreshRate=60.000004` (mode 0). Right set `120.00001` again, the start value. |
+| Commands section | No Command Tile | Device | Release candidate: the Commands section with no tile | pass: s3a. The section showed "Aggiungi un comando per eseguirlo dal Device Panel" and the row "Aggiungi un comando". |
+
+### device-panel
+
+| Requirement | Scenario | Evidence | Check | Result |
+|---|---|---|---|---|
+| Open and close | Open from the home screen | Device | Release candidate: right, then Y on the home screen | pass: s1a. Y opened the panel at the right side. The row Prestazioni had the focus ring. The home screen stayed visible behind it with the name Punktfunk. The legend of the home screen was hidden. |
+| Open and close | Close | Device and JVM test | Release candidate: B with the panel open. `ActionRoutingTest.backClosesThePanel` | pass: s1a. After a move down and B, the panel was gone and the home screen had the legend again with Punktfunk in focus. Y a second time also closed it. |
+| Open and close | Home button | Device and JVM test | Release candidate: the Home key with the panel open. `ActionRoutingTest.aHomeIntentClosesThePanelAndResetsTheStack` | pass: s1a. After the Home key the Hub was in front, the panel was gone and the home screen showed ES-DE, the first Pinned App. |
+| Content | No Command Tile | Device | Release candidate: the panel with no tile. `PanelModelTest.noCommandTileGivesOneRowOfThreeTiles` | pass: s1a. The panel showed the tiles LED, 120 Hz and 80% in one row with no empty place (`s1a-03-panel-open.png`). |
+| Change a value in the panel | Next fan mode | Device | Release candidate: right on the fan row with Smart. `settings get` | pass: s1b. `fan_mode` read 5 and the row showed "Sport". |
+| Change a value in the panel | End of the values | Device and JVM test | Release candidate: right on the last fan mode and on the last performance mode. `PanelModelTest.rightOnTheLastValueIsRefusedWithNoSound` | pass: s1b. Right on Custom left `fan_mode` at 6. Right on High Performance left `performance_mode` 2, the property 2 and `fan_mode` 4 as they were after 3 s. The values were set again in the design order. |
+| Change a value in the panel | Switch a tile | Device | Release candidate: confirm on the LED tile. `settings get`, screenshot | pass: s1b. Confirm made `joystick_light_enabled` read `1,1` and the tile changed from the off colour (44,42,82) to the on colour (172,183,226). The second confirm gave `0,0`. |
+| Way to the Device Page | All settings | Device | Release candidate: X with the panel open, and a tap on the footer entry | pass: s1a and s1c. X and the tap each closed the panel and opened the Device Page. |
+| Legend and feedback | Legend of the panel | Device | Release candidate: the text of the footer | pass: s1a. The footer showed "X Tutte le impostazioni" and "B Chiudi". |
+| Touch in the panel | Drag a slider | Device | Release candidate: `input swipe` on the volume slider, from the thumb to the middle of the track | pass with a note: s1c. The drag ended at the middle of the track and the music volume was 8 of 15 (53%). The middle is between the places 7 and 8, and 8 is one of the two nearest. The drag to the left end of the brightness slider gave `screen_brightness` 1. |
+| Touch in the panel | Tap outside | Device | Release candidate: `input tap` on the plate of ES-DE beside the open panel | pass: s1c. The panel closed. The Hub stayed in front, so no app started from the plate. Taps on the arrows of the fan row, on the LED tile and on the footer entry also worked. |
+
+### gamepad-navigation
+
+| Requirement | Scenario | Evidence | Check | Result |
+|---|---|---|---|---|
+| Button map | Back on the home screen | Device | Release candidate: B on the home screen | pass: s1a. After B the Hub was the top activity and the home screen was the same. |
+| Button map | Back from the Library | Device | Debug build: right, R1, B | pass: s4. With Punktfunk in focus on the home screen, R1 opened the Library and B returned to the home screen with Punktfunk in focus. |
+| Button map | Device button on the Library | Device and JVM test | Debug build: Y on the Library, and the store. `LibraryStateReviewTest.theDeviceButtonGoesToTheHubAndChangesNoApp` | pass: s4. Y opened the Device Panel over the Library. `pinned` and `hidden` in `hub.xml` were equal before and after, and the feedback log held one line `sound PageOpen`. The legend and the readings row of the Library were hidden (`s4-01-library-panel.png`). |
+| Button legend | Legend on the Library | Device and JVM test | Debug build: the legend texts. `LibraryStateTest.legendNamesTheActionsThatWork` | pass: s4. The legend showed A Apri, X Opzioni, Y Device, L1 Home and B Indietro. With the options panel open it showed Seleziona and Chiudi. |
+| Button legend | Controller style changes | Not checked | Not sent. `KeyMapTest.legendLabelsArePrintedLettersInEachStyle` covers the letters | not checked: the owner session (5.6) checks it. The key code tables of the styles are the open point of `add-home-hub` task 5.4. |
+
+### root-helper
+
+| Requirement | Scenario | Evidence | Check | Result |
+|---|---|---|---|---|
+| Command length | Long command | Instrumented test and device | `RootShellScriptDeviceTest.aCommandOf2000BytesWritesItsMarker`, and the tile "Long" | pass: s5. The command had 2000 to 2200 bytes, the call returned exit code 0 and `test -e` found the marker. The same path ran in the tile "Long" of s3a (see the row "Long command" of command-tiles). |
+| Command length | Script file is removed | Instrumented test and device | `RootShellScriptDeviceTest` (the teardown of each test), and `run-as ls files/root/commands` | pass: s5 and s3b. After each of the 5 tests the folder held only `limit.sh`. After the tile runs of s3b, `run-as ls -A files/root/commands` printed `limit.sh` and nothing else. The folder `files/root/functions` did not exist yet. |
+| End of a command on the device | Command that does not end | Instrumented test and device | `RootShellScriptDeviceTest.aSleepEndsAtTheLimitAndLeavesNoProcess`, and the tile with `sleep 300` | pass: s5 and s3b. The test got the failure "timeout" within 7 s for a limit of 5 s, `ps` showed no `sleep 300` and the next command `echo next` returned its output. The tile run ended after the 30 s limit with no process left. |
+| Output of a command from a script file | Large output | Instrumented test | `RootShellScriptDeviceTest.aLargeOutputComesBackAsAtMost4000Bytes` and `aCutThatBreaksACharacterGivesNoBrokenCharacter` | pass: s5. 100000 bytes of output came back as 3900 to 4000 bytes with exit code 0. A cut inside a multibyte character gave no broken character. |
+
+## Frames and memory
+
+Task 5.5 fills this section.
+
+## Owner session
+
+Task 5.6 fills the results of the rows "Controller style", "Controller style changes", "Select a colour", "Custom speed" and "Volume key" with what the owner sees and hears. It also covers the physical volume keys.
+
