@@ -152,7 +152,7 @@ Commands:
   - On the device, the frame check of the design section "Checks" passes during 20 presses 60 ms apart on the Library grid: at most 5 % on the line "Janky frames".
   - `./gw :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` passes.
   - `verification.md` has the rows of the two scenarios of the requirement "Each press acts".
-- [ ] 6.2 `UI` Needs: 5.5. Writes: `M/design/Legend.kt`, `M/design/Tokens.kt`, `D/design/**`, `T/design/**`, `M/input/KeyMap.kt`, `T/input/KeyMapTest.kt`, `M/Hub.kt`, `M/panel/PanelHost.kt`, `docs/design/README.md`. Give the legend entry of a shoulder button the bumper cap of the design section "Owner feedback after the first use". Add the sizes to the legend table of `docs/design/README.md`. Check:
+- [x] 6.2 `UI` Needs: 5.5. Writes: `M/design/Legend.kt`, `M/design/Tokens.kt`, `D/design/**`, `T/design/**`, `M/input/KeyMap.kt`, `T/input/KeyMapTest.kt`, `M/Hub.kt`, `M/panel/PanelHost.kt`, `docs/design/README.md`. Give the legend entry of a shoulder button the bumper cap of the design section "Owner feedback after the first use". Add the sizes to the legend table of `docs/design/README.md`. Check:
   - A JVM test passes for the kind of each button of the legend: L1 and R1 are shoulder buttons, A, B, X and Y are face buttons.
   - On the device, a screenshot of the home screen shows R1 in a bumper cap with its outer top corner at the right, and A, X and Y in round caps.
   - On the device, a screenshot of the Library shows L1 in a bumper cap with its outer top corner at the left.
