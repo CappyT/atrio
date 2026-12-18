@@ -85,7 +85,7 @@ The module and the import test of phase 1 stay. The import table gains the share
 | Refresh rate | `min_refresh_rate` and `peak_refresh_rate`, both with one value | `60.0`, or the highest rate of the display as the system gives it | The number of `peak_refresh_rate`, rounded: 60, or the high rate |
 | Controller style | `temp_abxy_layout_mode`, `flip_button_layout`, `no_create_gamepad_button_layout` | Xbox: 0, 1, 0. Retro: 1, 0, 0 | The number of `temp_abxy_layout_mode` |
 | Trigger mode | `trigger_input_mode` | 0 Analog, 1 Digital, 2 Both | The number. Not set means 2 |
-| Screen brightness | `screen_brightness` | 0 to 255 | The number |
+| Screen brightness | `screen_brightness` | 1 to 255. The display ignores a write of 0 (measured) | The number |
 
 The seven colours of the stick LEDs are those of the vendor screens: white `ffffff`, yellow `ffff00`, orange `ff6700`, pink `ff008c`, red `ff0000`, blue `0000ff`, green `00ff00`.
 
@@ -135,7 +135,7 @@ Rejected:
 
 ### Sliders
 
-- The brightness slider has 21 places. Place n writes the value 255 x n / 20, rounded. The screen stays on at 0 (measured). The device ignores `screen_brightness_mode` (measured), so the Hub does not write it.
+- The brightness slider has 21 places. Place n writes the value 1 + 254 x n / 20, rounded. The screen stays on at 1, the lowest brightness (measured). The Hub never writes 0: the display then keeps its brightness. The device ignores `screen_brightness_mode` (measured), so the Hub does not write it.
 - The Custom speed slider and the slider of the LED brightness have 21 places, from 0 to 100 and from `0.00` to `1.00`.
 - A slider shows the place that is nearest to the value of the device.
 - A held direction repeats with the repeat limit of phase 1 (`RepeatLimit`).
