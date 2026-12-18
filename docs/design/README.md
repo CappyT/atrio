@@ -113,7 +113,9 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | Content head | 34 dp high, title and reading on one baseline, reading at opacity 0.88 |
 | Segmented control | 48 dp high, radius 14 dp, 4 dp padding, 2 dp between options, option radius 11 dp, Ink raised |
 | Segmented option | 16 sp, weight 650, opacity 0.82. The selected option is Paper with Ink text |
-| Card | Ink at 0.85, radius 18 dp, padding 12 dp top, 16 dp sides, 8 dp bottom, label of 14 sp at opacity 0.82 |
+| Card | Ink at 0.85, radius 18 dp, padding 12 dp top, 16 dp sides, 8 dp bottom, label of 14 sp at opacity 0.82, 2 dp from the label to the content |
+| Control that takes no change | Opacity 0.5 for the whole control |
+| Value row with a glyph | The glyph of 20 dp before the value text, 8 dp between them |
 | Option rows | Two equal columns, 12 dp between them |
 | Option row | 52 dp high, Ink at 0.85, radius 14 dp, padding 14 dp left and 10 dp right |
 | Icon of an option row | 24 dp, in Paper, 10 dp to the label |
@@ -134,6 +136,7 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | Slider row | Padding 9 dp top, 14 dp sides, track 11 dp under the label line |
 | Slider | Track 8 dp high in Ink, fill in Accent, Paper thumb of 22 dp |
 | Tiles | 5 equal columns, 8 dp between them, radius 14 dp, glyph 22 dp, 4 dp to the label, label of 14 sp, weight 650, line of 16 dp |
+| Tile label | 4 dp from each side of the tile. A longer name ends with an ellipsis |
 | Active tile | Accent with Ink content |
 | Tile that runs | In place of the glyph, a ring of 22 dp: a stroke of 2 dp, three quarters of a circle, in the colour of the content, one turn in 900 ms |
 | Footer | At the bottom of the panel, 14 sp, opacity 0.9 |
