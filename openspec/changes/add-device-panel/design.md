@@ -347,7 +347,11 @@ Fast presses:
 - The cause is the sound (measured): the restart of a static fast `AudioTrack` (`stop`, then `play`) blocks its thread for 20 to 95 ms about once in four restarts at presses 50 to 60 ms apart. Phase 1 made these calls on the main thread, so the frames and the next key events waited. With the sounds off the fault is gone.
 - The class `Feedback` makes each track call and each vibrator call on one thread of its own, in the order of the presses. No call of the feedback takes more than 4 ms on the main thread.
 - The focus move sound has two tracks, used in alternation: the next press starts the other track and stops no track, so no restart blocks. Each other sound has one track, because it does not repeat fast. Five tracks fit the fast mixer slots of the device.
-- A move sound starts within 20 ms of its press.
+- The fast mixer of the device goes idle about 0.3 s after the last sound, and its wake costs about 100 ms until the output goes to standby 2 s later (measured). That pace is the normal pace of the owner. So a silent loop on a sixth fast track keeps the mixer awake for 10 s after each sound and after the Hub comes to the front. After that time the loop stops, and the output goes to standby.
+- A sound starts within 20 ms of its press while the loop runs. The first press after more than 10 s with no sound can start its sound up to 150 ms late.
+- The loop does not run while the sounds are off or while the Hub is not in front.
+
+Rejected: a loop that runs for as long as the Hub is in front. The output then never goes to standby on the home screen, which costs battery. Rejected: no loop. Most sounds then start about 100 ms late.
 
 Colour of the owner for the stick LEDs (owner decision: a hue and a saturation):
 
