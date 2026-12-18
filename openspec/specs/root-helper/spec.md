@@ -40,11 +40,15 @@ Each command SHALL have a time limit. When the limit passes, Atrio SHALL report 
 - **THEN** the caller gets a timeout failure within the limit, and the interface still reacts to the gamepad
 
 ### Requirement: Command length
-Atrio SHALL NOT send a command that the Root Helper cuts. It SHALL refuse a command that is longer than the helper runs completely, and SHALL report that to the caller.
+Atrio SHALL run a command of any length completely. A command that is longer than the Root Helper runs inline SHALL run through a script file in the private storage of Atrio. Atrio SHALL NOT send a command that the Root Helper cuts. After the run, Atrio SHALL remove the script file.
 
 #### Scenario: Command over the limit
-- **WHEN** a part of Atrio asks for a command that is longer than the Root Helper runs completely
-- **THEN** the caller gets a failure that says the command is too long, and the Root Helper receives nothing
+- **WHEN** a part of Atrio asks for a command of 2000 characters that writes a marker with its last statement
+- **THEN** the marker is written, and the caller receives the exit code of the command
+
+#### Scenario: Script file is removed
+- **WHEN** a command that ran through a script file has returned
+- **THEN** the private storage of Atrio holds no file of that command
 
 ### Requirement: Output
 Atrio SHALL return the output of a command to its caller, with each line in order and with the exit code of the command. Empty lines at the end of the output are not kept.
@@ -67,3 +71,17 @@ When a privileged action fails, the Hub SHALL tell the owner which action failed
 #### Scenario: Default home setup fails
 - **WHEN** the command that sets the default home fails
 - **THEN** the Hub shows a message and the system dialog for the home app
+
+### Requirement: End of a command on the device
+A caller SHALL be able to ask that the device ends the command at the time limit. For such a command, the Root Helper SHALL be free for the next command when the limit has passed.
+
+#### Scenario: Command that does not end
+- **WHEN** a part of Atrio runs a command that waits for 5 minutes, with a time limit of 30 seconds and the end on the device
+- **THEN** the caller gets a timeout failure after 30 seconds, and the next command gets its result
+
+### Requirement: Output of a command from a script file
+Atrio SHALL take at most the last 4000 bytes of the output of a command that runs from a script file.
+
+#### Scenario: Large output
+- **WHEN** a part of Atrio runs a command from a script file that prints 100000 bytes
+- **THEN** the caller receives the exit code and at most the last 4000 bytes of the output

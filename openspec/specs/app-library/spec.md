@@ -36,15 +36,19 @@ The Library page SHALL start the app in focus when the owner confirms.
 - **THEN** the app comes to the foreground
 
 ### Requirement: Pin and hide
-The Library page SHALL let the owner pin the app in focus and hide the app in focus, each with one button.
+The Library page SHALL let the owner pin the app in focus and hide the app in focus from an options panel. The options button SHALL open the panel for the app in focus, with these rows: pin to the home screen, hide, app info. Back SHALL close the panel with no change.
 
 #### Scenario: Pin
-- **WHEN** the owner pins a Library app
+- **WHEN** the owner opens the options of a Library app and selects the pin row
 - **THEN** the app leaves the grid and is the last Pinned App on the home screen
 
 #### Scenario: Hide
-- **WHEN** the owner hides a Library app
+- **WHEN** the owner opens the options of a Library app and selects the hide row
 - **THEN** the app leaves the grid and the count of hidden apps grows by one
+
+#### Scenario: Close the options
+- **WHEN** the options panel is open and the owner presses back
+- **THEN** the panel closes, the same app is in focus, and no app changes its level
 
 ### Requirement: Levels survive a restart
 The Hub SHALL keep the level of each app and the order of the Pinned Apps across a restart of the Hub and of the device.

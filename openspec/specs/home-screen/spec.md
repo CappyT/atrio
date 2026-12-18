@@ -108,10 +108,3 @@ The home screen SHALL offer a menu for the app in focus with these actions: move
 #### Scenario: Move a Pinned App
 - **WHEN** the owner chooses to move a Pinned App and presses right once, then confirms
 - **THEN** the app is one place to the right, and the order is the same after a restart of the Hub
-
-### Requirement: Device button before phase 2
-Until Atrio has its own Device Panel, the Device button SHALL open the Handheld Settings of the vendor.
-
-#### Scenario: Device button
-- **WHEN** the owner presses the Device button on the home screen
-- **THEN** the vendor Handheld Settings screen opens

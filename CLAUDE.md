@@ -4,7 +4,7 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 
 ## Spec
 
-- The changes in progress are `openspec/changes/add-home-hub/` (phase 1, one owner task left) and `openspec/changes/add-device-panel/` (phase 2). Each brief names its change. `tasks.md` gives each task its Writes list and its Check. `design.md` holds every decision.
+- Phases 1 and 2 are archived: `openspec/changes/archive/2026-12-18-add-home-hub/` and `openspec/changes/archive/2026-12-18-add-device-panel/`. `openspec/specs/` holds the current requirements. A new phase starts with `openspec new change <name>`, and each brief names its change. `tasks.md` gives each task its Writes list and its Check. `design.md` holds every decision.
 - Write only the paths of your task. An undecided point, or a needed change in another path, is a question for the orchestrator: stop and report it.
 
 ## Build
@@ -28,7 +28,7 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 - Save a screenshot with `adb exec-out screencap -p > .scratch/checks/<task>-<name>.png`, and look at it.
 - Atrio is the home app of the owner: the release build of `main` holds the home role, and its store holds the Pinned Apps of the owner. Read the holder with `adb shell dumpsys role`. The rollback command is in `README.md`.
 - Both build types use one key, so `adb install -r` of the debug or the release APK keeps the store and the home role. Never run `pm clear sh.cappyt.atrio` or `adb uninstall sh.cappyt.atrio`.
-- End each device script with the build of the owner installed, Atrio as the holder of the home role, and each device setting at the value it had before the script. The build of the owner is now the release candidate of phase 2, `.scratch/keep/atrio-phase2-candidate.apk` of the main checkout: the owner tries it before the owner session (owner decision of 2026-12-18). `adb install -r <main checkout>/.scratch/keep/atrio-phase2-candidate.apk`.
+- End each device script with the build of the owner installed, Atrio as the holder of the home role, and each device setting at the value it had before the script. The build of the owner is the accepted release build of phase 2, `.scratch/keep/atrio-phase2-candidate.apk` of the main checkout: `adb install -r <main checkout>/.scratch/keep/atrio-phase2-candidate.apk`.
 - The accepted build of phase 1 is `.scratch/keep/atrio-release.apk`: it is the rollback. Only the orchestrator replaces a file of `.scratch/keep/`. A build of a branch never stays on the device.
 - `connectedDebugAndroidTest` removes the app and its store at its end: only the orchestrator runs it. To run one instrumented test class, install the debug APK and the test APK with `adb install -r` and run `adb shell am instrument -w -e class <class> sh.cappyt.atrio.test/androidx.test.runner.AndroidJUnitRunner`.
 - No `adb reboot`.
