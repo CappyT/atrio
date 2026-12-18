@@ -52,10 +52,10 @@ fun fanSpeedEnabled(fanMode: Int?): Boolean = fanMode == CUSTOM_FAN_MODE
  * What a control with values holds. [index] is the place of its value in its values, and null for a value that is
  * not one of them. [last] is the last place. A control that is not [enabled] takes no change.
  */
-data class ControlState(val index: Int?, val last: Int, val enabled: Boolean = true)
+data class ControlState(val index: Int?, val last: Int, val enabled: Boolean = true, val readable: Boolean = true)
 
 sealed interface Run {
-    /** One step to the value before or after. From a value that is not in the values, it selects the first one. A slider with no value takes no step. */
+    /** One step to the value before or after. From a value that is not in the values, it selects the first one. A value that the Hub cannot read takes no step. */
     data class Step(val control: Control, val direction: Int) : Run
     data class Toggle(val control: Control) : Run
     data class Open(val control: Control) : Run
@@ -101,8 +101,8 @@ fun handle(action: Action, focus: MenuFocus, state: (Control) -> ControlState): 
 fun changeOutcome(control: Control): Outcome = if (control.kind == Kind.Slider) Outcome.Moved else Outcome.Confirmed
 
 private fun step(focus: MenuFocus, control: Control, direction: Int, state: ControlState): Handled {
-    // A slider whose value the Hub cannot read takes no step: it has no place to move from.
-    val changes = state.enabled && state.last >= 0 &&
+    // A value that the Hub cannot read takes no step. A slider with a value outside its places has no place to move from.
+    val changes = state.enabled && state.last >= 0 && state.readable &&
         if (state.index == null) control.kind != Kind.Slider else state.index + direction in 0..state.last
     return if (changes) Handled(focus, changeOutcome(control), Run.Step(control, direction)) else Handled(focus, Outcome.Silent)
 }

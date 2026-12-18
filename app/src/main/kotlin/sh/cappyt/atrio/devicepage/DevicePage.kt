@@ -205,6 +205,7 @@ fun DevicePage(hub: Hub) {
         val function = functions.of(control) ?: return ControlState(null, -1)
         return ControlState(
             index = function.place(),
+            readable = (function.pending ?: function.state.value) != null,
             last = function.function.values.lastIndex,
             enabled = control != Control.FanSpeed || fanSpeedEnabled(functions.fanMode.state.value),
         )

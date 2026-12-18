@@ -255,6 +255,20 @@ class DeviceFunctionsTest {
     }
 
     @Test
+    fun aStepOnAValueThatTheHubCannotReadWritesNothing() = runTest {
+        val rig = rig()
+        rig.functions.start()
+        runCurrent()
+        assertNull(rig.functions.performanceMode.state.value)
+        rig.functions.performanceMode.step(1)
+        runCurrent()
+        rig.functions.performanceMode.step(-1)
+        runCurrent()
+        assertEquals(emptyList(), rig.root.commands)
+        assertNull(rig.functions.performanceMode.pending)
+    }
+
+    @Test
     fun aWriteThatWaitsRunsAfterTheSurfaceCloses() = runTest {
         val rig = rig()
         rig.vendor.put("fan_mode", "1")

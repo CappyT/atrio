@@ -21,9 +21,9 @@ sealed interface PanelFocus {
 
 /**
  * The place of a control among its values: [index] from 0 to [last]. [index] is null for a value that is not
- * one of the values of the control.
+ * one of the values of the control. [readable] is false when the Hub cannot read the value: a step then does nothing.
  */
-data class Place(val index: Int?, val last: Int)
+data class Place(val index: Int?, val last: Int, val readable: Boolean = true)
 
 /** What the panel knows when an action comes. [commands] holds the ids of the Command Tiles in their order. */
 class PanelInput(
@@ -52,10 +52,10 @@ fun tileRows(count: Int, columns: Int): List<IntRange> =
 
 /**
  * The place after one step in [direction], -1 or 1, or null when the step changes nothing. A control stops at
- * both ends. From a value that is not one of its values, a step selects the first value.
+ * both ends. From a value that is not one of its values, a step selects the first value. A value that the Hub cannot read takes no step.
  */
 fun stepTarget(place: Place, direction: Int): Int? {
-    if (place.last < 0) return null
+    if (place.last < 0 || !place.readable) return null
     val index = place.index ?: return 0
     return (index + direction).coerceIn(0, place.last).takeIf { it != index }
 }
@@ -129,6 +129,6 @@ fun handle(action: Action, focus: PanelFocus, input: PanelInput, columns: Int): 
 
 /** The place of the value that waits in the function, when one waits, and of the value of the device when none waits. */
 fun <T : Any> FunctionControl<T>.place(): Place =
-    Place((pending ?: state.value)?.let(function::indexOf), function.values.lastIndex)
+    Place((pending ?: state.value)?.let(function::indexOf), function.values.lastIndex, (pending ?: state.value) != null)
 
 fun <T : Any> FunctionControl<T>.setPlace(place: Int) = set(function.values[place])

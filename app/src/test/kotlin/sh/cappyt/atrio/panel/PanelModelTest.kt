@@ -174,6 +174,14 @@ class PanelModelTest {
         )
     }
 
+    @Test
+    fun aStepOnAValueThatTheHubCannotReadGivesNoSound() {
+        val rows = mapOf(PanelRow.Fan to Place(null, 4, readable = false))
+        for (action in listOf(Action.MoveLeft, Action.MoveRight)) {
+            assertEquals(PanelHandled(row(PanelRow.Fan), Outcome.Silent), act(action, row(PanelRow.Fan), input(rows = rows)))
+        }
+    }
+
     // Confirm
 
     @Test

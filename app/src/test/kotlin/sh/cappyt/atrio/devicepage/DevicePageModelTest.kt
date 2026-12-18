@@ -207,6 +207,14 @@ class DevicePageModelTest {
     }
 
     @Test
+    fun aValueThatTheHubCannotReadTakesNoStepAndGivesNoSound() {
+        val focus = on(Section.Fan, Control.FanMode)
+        val unreadable: (Control) -> ControlState = { ControlState(null, 4, readable = false) }
+        assertEquals(Handled(focus, Outcome.Silent), handle(Action.MoveLeft, focus, unreadable))
+        assertEquals(Handled(focus, Outcome.Silent), handle(Action.MoveRight, focus, unreadable))
+    }
+
+    @Test
     fun aSliderWithNoValueTakesNoStepAndGivesNoSound() {
         val focus = on(Section.Fan, Control.FanSpeed)
         val unreadable: (Control) -> ControlState = { ControlState(null, 20) }

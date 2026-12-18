@@ -82,11 +82,13 @@ class FunctionControl<T : Any> internal constructor(
     /**
      * Moves one place from the value that waits, or from [state] when none waits. [direction] is -1 or 1. A
      * table or a slider stops at its ends. From a value that is not in the table, a step selects the first value.
+     * When the Hub cannot read a value and none waits, a step does nothing.
      */
     fun step(direction: Int) {
         val values = function.values
         if (values.isEmpty()) return
-        val index = (pending ?: current.value)?.let(function::indexOf)
+        val from = pending ?: current.value ?: return
+        val index = function.indexOf(from)
         val target = if (index == null) 0 else (index + direction).coerceIn(0, values.lastIndex)
         if (index != target) set(values[target])
     }
