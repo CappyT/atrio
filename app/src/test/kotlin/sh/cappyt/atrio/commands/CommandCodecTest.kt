@@ -12,7 +12,8 @@ class CommandCodecTest {
 
     @Test
     fun theKeysFollowTheTable() {
-        val stored = CommandCodec.encode(tiles)
+        val stored = CommandCodec.encode(tiles, 12)
+        assertEquals(12, stored["next"])
         assertEquals("3,7,9", stored["ids"])
         assertEquals("Reboot", stored["name.3"])
         assertEquals("power", stored["glyph.3"])
@@ -26,15 +27,15 @@ class CommandCodecTest {
 
     @Test
     fun theCodecReadsWhatItWrites() {
-        assertEquals(tiles, CommandCodec.decode(CommandCodec.encode(tiles)))
-        assertEquals(emptyList(), CommandCodec.decode(CommandCodec.encode(emptyList())))
+        assertEquals(tiles, CommandCodec.decode(CommandCodec.encode(tiles, 10)))
+        assertEquals(emptyList(), CommandCodec.decode(CommandCodec.encode(emptyList(), 1)))
     }
 
     @Test
     fun everyResultReadsBack() {
         for (result in listOf(RunResult.Done, RunResult.Failed(-1), RunResult.Failed(255), RunResult.Long, RunResult.Unstarted)) {
             val tile = CommandTile(1, "a", "terminal", "x", result, "o")
-            assertEquals(listOf(tile), CommandCodec.decode(CommandCodec.encode(listOf(tile))))
+            assertEquals(listOf(tile), CommandCodec.decode(CommandCodec.encode(listOf(tile), 2)))
         }
     }
 
@@ -64,5 +65,26 @@ class CommandCodecTest {
         assertEquals(1, CommandCodec.nextId(emptyList()))
         assertEquals(10, CommandCodec.nextId(tiles))
         assertEquals(4, CommandCodec.nextId(listOf(CommandTile(3, "a", "terminal", "x"))))
+    }
+
+    @Test
+    fun theKeyNextOnlyGrows() {
+        val stored = CommandCodec.encode(tiles, 12)
+        assertEquals(12, CommandCodec.decodeNext(stored, tiles))
+        assertEquals(12, CommandCodec.decodeNext(stored, emptyList()))
+    }
+
+    @Test
+    fun aFileWithNoKeyNextStartsAtTheHighestIdPlusOne() {
+        val legacy = CommandCodec.encode(tiles, 12).filterKeys { it != "next" }
+        assertEquals(10, CommandCodec.decodeNext(legacy, CommandCodec.decode(legacy)))
+        assertEquals(1, CommandCodec.decodeNext(emptyMap<String, Any?>(), emptyList()))
+    }
+
+    @Test
+    fun aKeyNextBelowTheHighestIdIsRaisedAboveIt() {
+        val stored = CommandCodec.encode(tiles, 2)
+        assertEquals(10, CommandCodec.decodeNext(stored, tiles))
+        assertEquals(10, CommandCodec.decodeNext(stored + ("next" to "x"), tiles))
     }
 }

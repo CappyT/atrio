@@ -48,7 +48,7 @@ class CommandTilesTest {
     }
 
     @Test
-    fun theIdOfANewTileIsTheHighestPlusOneAfterARemoval() = runTest {
+    fun theIdOfANewTileIsNeverAnIdThatWasUsedAfterARemoval() = runTest {
         val tiles = tiles()
         tiles.addTile()
         val second = tiles.addTile()
@@ -58,7 +58,7 @@ class CommandTilesTest {
         assertEquals(4, tiles.addTile())
         tiles.remove(4)
         tiles.remove(3)
-        assertEquals(2, tiles.addTile())
+        assertEquals(5, tiles.addTile())
     }
 
     @Test
@@ -128,7 +128,7 @@ class CommandTilesTest {
 
     @Test
     fun nothingRunsAtStart() = runTest {
-        file.values += CommandCodec.encode(listOf(CommandTile(1, "a", "terminal", "true")))
+        file.values += CommandCodec.encode(listOf(CommandTile(1, "a", "terminal", "true")), 2)
         val tiles = tiles()
         advanceUntilIdle()
         assertEquals(emptyList(), calls.sent)
@@ -235,7 +235,7 @@ class CommandTilesTest {
         calls.gate.complete(RootResult.Output(emptyList(), 0))
         advanceUntilIdle()
         assertEquals(emptyList(), tiles.tiles.value)
-        assertEquals<Map<String, Any?>>(CommandCodec.encode(emptyList()), file.values)
+        assertEquals<Map<String, Any?>>(CommandCodec.encode(emptyList(), 2), file.values)
         assertEquals(null, tiles.runningId.value)
     }
 
@@ -247,5 +247,21 @@ class CommandTilesTest {
         calls.gate.complete(RootResult.Output(emptyList(), 0))
         advanceUntilIdle()
         assertEquals("done", file.values["result.$id"])
+    }
+
+    @Test
+    fun aRemovedIdIsNeverGivenAgainEvenAfterTheProcessRestarts() = runTest {
+        val first = tiles()
+        first.addTile()
+        val last = first.addTile()
+        first.remove(last)
+        assertEquals(last + 1, tiles().addTile())
+    }
+
+    @Test
+    fun aTileThatExistedBeforeTheKeyNextGivesTheHighestIdPlusOneAsTheStart() = runTest {
+        file.values += CommandCodec.encode(listOf(CommandTile(2, "a", "terminal", "true"), CommandTile(5, "b", "terminal", "true")), 1)
+            .filterKeys { it != "next" }
+        assertEquals(6, tiles().addTile())
     }
 }

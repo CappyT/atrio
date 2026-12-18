@@ -2,6 +2,7 @@ package sh.cappyt.atrio.commands
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration
 import kotlinx.coroutines.CompletableDeferred
@@ -11,7 +12,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import org.junit.Ignore
 import sh.cappyt.atrio.root.RootResult
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -23,11 +23,9 @@ class CommandTilesReviewTest {
         CommandTiles(FakePrefs().prefs, CoroutineScope(UnconfinedTestDispatcher(testScheduler)), call)
 
     /**
-     * The owner runs a tile, removes it on the Device Page while it runs, and adds a new tile. The new tile gets the
-     * same id, because a new tile gets the highest id plus 1. It must not show the ring of the run, and the result and
-     * the output of the old run must not become its last run.
+     * The owner runs a tile, removes it on the Device Page while it runs, and adds a new tile. The new tile gets
+     * another id, so it shows no ring, and the result and the output of the old run do not become its last run.
      */
-    @Ignore("review: A1")
     @Test
     fun aRunOfARemovedTileGivesNothingToANewTileWithTheSameId() = runTest {
         val tiles = tiles()
@@ -35,7 +33,7 @@ class CommandTilesReviewTest {
         assertEquals(RunRequest.Started, tiles.run(old))
         tiles.remove(old)
         val fresh = (tiles.add("New", "terminal", "echo new") as SaveResult.Saved).id
-        assertEquals(old, fresh, "the id is used again")
+        assertNotEquals(old, fresh, "the store never gives an id again")
 
         assertNull(tiles.runningId.value?.takeIf { it == fresh }, "the new tile never ran, so it shows no ring")
         // The old command still holds the one run: a confirm on the new tile must say "Another command runs".

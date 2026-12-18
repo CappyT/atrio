@@ -26,7 +26,9 @@ class CommandTiles(
     private val runScript: suspend (command: String, limit: Duration) -> RootResult,
 ) {
     private val lock = Any()
-    private val current = MutableStateFlow(CommandCodec.decode(prefs.all))
+    private val stored = prefs.all
+    private val current = MutableStateFlow(CommandCodec.decode(stored))
+    private var next = CommandCodec.decodeNext(stored, current.value)
     private val running = MutableStateFlow<Int?>(null)
     private val results = MutableSharedFlow<RunEvent>(extraBufferCapacity = 8)
 
@@ -38,7 +40,7 @@ class CommandTiles(
 
     fun add(name: String, glyph: String, command: String): SaveResult = synchronized(lock) {
         problemOf(name, glyph, command)?.let { return SaveResult.Refused(it) }
-        val id = CommandCodec.nextId(current.value)
+        val id = next++
         save(current.value + CommandTile(id, name.trim(), glyph, command))
         SaveResult.Saved(id)
     }
@@ -83,7 +85,9 @@ class CommandTiles(
 
     private fun save(tiles: List<CommandTile>) {
         val editor = prefs.edit().clear()
-        for ((key, value) in CommandCodec.encode(tiles)) editor.putString(key, value)
+        for ((key, value) in CommandCodec.encode(tiles, next)) {
+            if (value is Int) editor.putInt(key, value) else editor.putString(key, value as String)
+        }
         editor.apply()
         current.value = tiles
     }

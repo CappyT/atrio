@@ -3,7 +3,7 @@ package sh.cappyt.atrio.commands
 import android.content.SharedPreferences
 import java.lang.reflect.Proxy
 
-/** A file in memory. The store uses `all`, `edit`, `clear`, `putString` and `apply` only. */
+/** A file in memory. The store uses `all`, `edit`, `clear`, `putString`, `putInt` and `apply` only. */
 class FakePrefs(initial: Map<String, Any?> = emptyMap()) {
     val values = initial.toMutableMap()
 
@@ -27,7 +27,7 @@ class FakePrefs(initial: Map<String, Any?> = emptyMap()) {
         ) { _, method, args ->
             when (method.name) {
                 "clear" -> pending += { it.clear() }
-                "putString" -> pending += { it[args[0] as String] = args[1] }
+                "putString", "putInt" -> pending += { it[args[0] as String] = args[1] }
                 "apply" -> pending.forEach { it(values) }
                 else -> error("unexpected call ${method.name}")
             }

@@ -3,6 +3,7 @@ package sh.cappyt.atrio.commands
 /** Turns the stored map of the file `commands` into tiles and back. */
 internal object CommandCodec {
     private const val IDS = "ids"
+    private const val NEXT = "next"
     private const val NAME = "name."
     private const val GLYPH = "glyph."
     private const val COMMAND = "command."
@@ -29,8 +30,16 @@ internal object CommandCodec {
         }
     }
 
-    fun encode(tiles: List<CommandTile>): Map<String, String> = buildMap {
+    /**
+     * The id of the next new tile. The key `next` only grows, so the store never gives an id again. A file with no
+     * key `next` (written before the key existed) starts at the highest id plus 1.
+     */
+    fun decodeNext(stored: Map<String, *>, tiles: List<CommandTile>): Int =
+        maxOf((stored[NEXT] as? Int) ?: 1, nextId(tiles))
+
+    fun encode(tiles: List<CommandTile>, next: Int): Map<String, Any> = buildMap {
         put(IDS, tiles.joinToString(",") { it.id.toString() })
+        put(NEXT, next)
         for (tile in tiles) {
             put("$NAME${tile.id}", tile.name)
             put("$GLYPH${tile.id}", tile.glyph)
