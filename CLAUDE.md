@@ -19,6 +19,10 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 - adb sees the device only with the Bash sandbox off (`dangerouslyDisableSandbox`).
 - Hold the device lock for a whole device sequence: put install, start and screenshot in one script and run `tools/with-device bash <script>`.
 - The screen is OLED: keep it off when a step does not need it. Wake it only for a sequence that needs the screen (a key event, a touch, a screenshot, a UI test): `adb shell input keyevent KEYCODE_WAKEUP`, then `adb shell wm dismiss-keyguard`. A read of a setting, an install and a test with no UI need no wake.
+- Send a key or a touch only while the Hub is in front. Before each key or touch, read the top activity (`adb shell dumpsys activity activities | grep -m1 topResumedActivity`): when it is not `sh.cappyt.atrio/.HomeActivity`, or not the screen that the step expects, stop the script. A key that lands on another app changes the device of the owner.
+- After `adb install -r`, start the Hub and wait until it is the top activity. Then read `adb logcat -d -s AndroidRuntime:E`: when the Hub crashed, stop the script and send no key.
+- Atrio is the home app, so a crash of the Hub makes Android clear the home preference, and the Home key then shows a chooser. Check at the end of each script that `adb shell cmd package resolve-activity -c android.intent.category.HOME -a android.intent.action.MAIN` names `sh.cappyt.atrio`. If it does not, run `adb shell cmd role add-role-holder android.app.role.HOME sh.cappyt.atrio`, check again, and report it.
+- Leave no vendor screen in the background: a script that opens one closes it with the back key, and checks that the Hub is in front again.
 - End each device script with the screen off: `adb shell input keyevent KEYCODE_SLEEP` as its last command, also when the script fails (use a `trap`). Do not hold the screen on during a build or a long wait.
 - Install with `adb install -r <apk>`.
 - Save a screenshot with `adb exec-out screencap -p > .scratch/checks/<task>-<name>.png`, and look at it.
