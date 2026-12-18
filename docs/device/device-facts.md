@@ -100,7 +100,7 @@ Measured on 2026-12-17 from the app process of Atrio (the UID of the app) and th
 | Refresh rate | `min_refresh_rate`, `peak_refresh_rate` | Root Helper, both keys with one string | The active display mode changes within 1 s |
 | Controller style | `temp_abxy_layout_mode`, `flip_button_layout`, `no_create_gamepad_button_layout` | Root Helper | The input device is replaced within 650 ms |
 | Trigger mode | `trigger_input_mode` | Root Helper | The key reads back |
-| Brightness | `screen_brightness` | App: `Settings.System.putInt`, after `WRITE_SETTINGS` is allowed | The screen follows within 1.5 s |
+| Brightness | `screen_brightness` | Root Helper: `settings put system screen_brightness N`, for N from 1 to 255. App: `Settings.System.putInt`, after `WRITE_SETTINGS` is allowed | The screen follows within 1.5 s. The value 0 changes the setting and not the screen: see [Brightness through the helper](#brightness-through-the-helper-measurement-11) |
 | Volume | `AudioManager.setStreamVolume` | App, no permission | The volume changes at once |
 
 ### Settings keys from the app (measurement 1)
@@ -117,7 +117,7 @@ Measured on 2026-12-17 from the app process of Atrio (the UID of the app) and th
 
 - With `WRITE_SETTINGS` allowed, `Settings.System.putInt(resolver, "screen_brightness", n)` returns `true` in 1 to 7 ms for each tested value (255, 100, 50, 20, 10, 5, 2, 1, 0). `dumpsys display` follows within 1.5 s.
 - The screen stays on (`mWakefulness=Awake`, display state `ON`) for each tested value. The reason stays `manual`.
-- Value 0 and value 1 give the same result: `Display Brightness=3.1E-4` and backlight node 2 of 4095. There is no lower step, so the lowest value that keeps the screen on is 0.
+- Value 1 gives `Display Brightness` about 5E-4 to 1E-3 and backlight node 2 to 4 of 4095. There is no lower step. The value 0 does not change the screen: see measurement 11.
 
 | `screen_brightness` | `Display Brightness` | `/sys/class/backlight/panel0-backlight/brightness` (max 4095) |
 |---|---|---|
@@ -129,10 +129,20 @@ Measured on 2026-12-17 from the app process of Atrio (the UID of the app) and th
 | 10 | 0.0354 | 146 |
 | 5 | 0.0162 | 67 |
 | 2 | 0.0039 | 17 |
-| 1 and 0 | 0.00031 | 2 |
+| 1 | 0.00031 | 2 |
 
 - `screen_brightness_mode` 1 changes nothing on this device: the reason stays `manual`, and a following write of 30 gives `Display Brightness=0.114`. The first mode is 0. The device does not use the value of the mode.
 - The screen timeout is 60 s. In a first run with no key event before the writes, the screen went to `[ dim ]` 1.5 s after the first write and to `Asleep` after 10 s. The test now sends `input keyevent KEYCODE_SHIFT_LEFT` before each write.
+
+### Brightness through the helper (measurement 11)
+
+Measured on 2026-12-18 with `app/src/androidTest/kotlin/sh/cappyt/atrio/device/BrightnessPathMeasureTest.kt` (tag `AtrioBrightness`, argument `deviceWrite`), and with `adb shell settings put system screen_brightness N` for the value 0. The screen was awake. The first value was 148, and it is set again at the end. `settings list system` is the same before and after.
+
+- `settings put system screen_brightness N` through the helper returns an empty reply in 62 to 87 ms. The app reads N back at once. No `WRITE_SETTINGS` permission is needed.
+- N 40: `dumpsys display` shows `Display Brightness=0.1535` and the backlight node 629 after 409 ms. N 200: 0.7835 and 3208 after 737 ms.
+- N 0 changes the setting and does not change the screen. After N 200, then N 0, `Display Brightness` stays 0.7835 and the node stays 3208 for 8 s. The same holds after N 1 then N 0: the screen keeps the brightness of the value before.
+- N 1 is the lowest value that moves the screen: `Display Brightness` 4.7E-4 (node 2) after 3 s from N 200. N 2 gives 0.0032 (node 14).
+- The screen stays on (`mWakefulness=Awake`) at N 1.
 
 ### Performance mode (measurement 3)
 
@@ -204,6 +214,5 @@ Measured on 2026-12-17 from the app process of Atrio (the UID of the app) and th
 - The colour and the brightness on the stick LEDs, and the effect of the node `breath`: the nodes cannot be read, and this task does not write a node directly.
 - The firmware effect of each `persist.vendor.debug.mode` value (phase 7).
 - Whether the performance tile observer runs when the tile is out of the tile list. The tile was in the list in the test.
-- A write of `screen_brightness` through the helper. The app path works, so the helper path was not needed.
 - The charge separation on a battery below its limit that charges.
 - The order of the three style writes, and the physical volume keys.
