@@ -73,7 +73,6 @@ class HomeSetupTest {
             RootFailure.NotAvailable to R.string.setup_failed_not_available,
             RootFailure.Busy to R.string.setup_failed_busy,
             RootFailure.Timeout to R.string.setup_failed_timeout,
-            RootFailure.TooLong to R.string.setup_failed_too_long,
         )
         assertEquals(RootFailure.entries.toSet(), expected.keys)
         for ((kind, message) in expected) {

@@ -101,3 +101,37 @@ echo rc=$rc $(head -c 100 "$1.out")
 
 - `am start -n com.rp.settings/com.ro.settings.activity.InputControlActivity` through the helper returns `Starting: Intent { cmp=... }` in 42 ms. After 2 s the top resumed activity is `InputControlActivity` and the screenshot shows the "Input control" screen: disable joysticks, gamepad test, joystick calibration, dead zone radius, analog trigger travel.
 - `input keyevent 3` through the helper brings back `sh.cappyt.atrio/.HomeActivity` within 1.5 s.
+
+## Limit script
+
+The client writes the file `limit.sh` in its folder when the file is missing. `RootShell.runScript` runs a command as `sh <folder>/limit.sh <folder>/<n>.sh <seconds>`, with no wrapper of phase 1. The text of the script is the constant `LIMIT_SCRIPT` in `app/src/main/kotlin/sh/cappyt/atrio/root/LimitScript.kt`:
+
+```
+setsid sh "$1" > "$1.out" 2>&1 &
+q=$!
+setsid sh -c 'sleep "$1"; : > "$3"; kill -9 -- -"$2"' x "$2" "$q" "$1.end" > /dev/null 2>&1 &
+w=$!
+wait $q
+c=$?
+kill -9 -- -$w 2>/dev/null
+[ -e "$1.end" ] && c=T
+o=$(tail -c 4000 "$1.out")
+s=$(printf '\036')
+printf '%s\n' "$c|${o//$'\n'/$s}"
+```
+
+- The script is the recipe of "Time limit of a command" plus the end file and the reply. The watchdog creates `<n>.sh.end` before it ends the group. The script then prints `T` in place of the exit code.
+- The reply is one line `<code>|<output>`, with the lines joined by the byte 0x1E. The output is the last 4000 bytes of `<n>.sh.out`.
+- The cut of `tail -c` can break the first character of the output. The client drops the continuation bytes at the start of the output.
+- After the call, the client deletes `<n>.sh`, `<n>.sh.out` and `<n>.sh.end`. A new client deletes each file in its folder, `limit.sh` included.
+
+Results (2026-12-18, RP6, `app/src/androidTest/kotlin/sh/cappyt/atrio/root/RootShellScriptDeviceTest.kt` with `-e deviceWrite 1`, tag `AtrioRootScript`):
+
+| Case | Result |
+|---|---|
+| Command of 2000 bytes or more that writes the marker `/data/local/tmp/atrio-1-1` with its last statement | Exit code 0, the marker exists |
+| `runScript` of `sleep 300` with a limit of 5 s | Failure "timeout" after 5.19 s. `ps -A -o ARGS` shows no `sleep 300`. The next command `echo next` returns its result |
+| `runScript` of a command that prints 100000 bytes | 4000 bytes of output, exit code 0 |
+| `runScript` of 99999 bytes of `€` (the cut breaks a character) | 3999 bytes, each character is `€` |
+| `runScript` of `echo a`, `echo b`, `exit 3` | Lines `a` and `b`, exit code 3 |
+| Folder of the client after each test | Only `limit.sh` |

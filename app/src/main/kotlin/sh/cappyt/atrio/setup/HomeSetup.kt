@@ -26,7 +26,6 @@ fun messageFor(failure: SetupFailure): Int = when (failure) {
         RootFailure.NotAvailable -> R.string.setup_failed_not_available
         RootFailure.Busy -> R.string.setup_failed_busy
         RootFailure.Timeout -> R.string.setup_failed_timeout
-        RootFailure.TooLong -> R.string.setup_failed_too_long
     }
     is SetupFailure.NotGranted -> R.string.setup_failed_not_granted
 }

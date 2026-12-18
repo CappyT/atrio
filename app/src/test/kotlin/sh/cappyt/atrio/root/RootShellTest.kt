@@ -1,5 +1,6 @@
 package sh.cappyt.atrio.root
 
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -21,10 +22,15 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RootShellTest {
-    private fun TestScope.shell(fake: FakeBinder) = RootShell(fake::call, StandardTestDispatcher(testScheduler), testTimeSource)
+    @get:Rule val folder = TemporaryFolder()
+
+    private fun TestScope.shell(fake: FakeBinder) =
+        RootShell(fake::call, StandardTestDispatcher(testScheduler), testTimeSource, folder.root)
 
     private fun failure(kind: RootFailure) = RootResult.Failure(kind)
 
@@ -230,10 +236,13 @@ class RootShellTest {
     // Command length
 
     @Test
-    fun aWrappedCommandOneByteOverTheLimitReachesNoBinder() = runTest {
-        val fake = FakeBinder()
-        assertEquals(failure(RootFailure.TooLong), shell(fake).run("a".repeat(181), 2.seconds))
-        assertEquals(emptyList(), fake.commands)
+    fun aWrappedCommandOneByteOverTheLimitGoesThroughAScriptFile() = runTest {
+        var script = ""
+        val fake = FakeBinder(handler = { script = File(it.split(" ")[2]).readText(); output("ok") })
+        assertEquals(lines("ok"), shell(fake).run("a".repeat(181), 2.seconds))
+        assertEquals(256, wrap("a".repeat(181)).encodeToByteArray().size)
+        assertEquals(listOf(probeCommand), fake.commands.filter { !it.startsWith("sh ") })
+        assertEquals("a".repeat(181), script)
     }
 
     @Test

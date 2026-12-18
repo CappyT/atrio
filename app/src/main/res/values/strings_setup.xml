@@ -3,6 +3,5 @@
     <string name="setup_failed_not_available">The Root Helper does not answer. Confirm Atrio as the home app in the next dialog.</string>
     <string name="setup_failed_busy">The Root Helper is busy. Confirm Atrio as the home app in the next dialog.</string>
     <string name="setup_failed_timeout">The Root Helper took too long. Confirm Atrio as the home app in the next dialog.</string>
-    <string name="setup_failed_too_long">The home command is too long for the Root Helper. Confirm Atrio as the home app in the next dialog.</string>
     <string name="setup_failed_not_granted">The command ran, but Atrio is not the home app. Confirm it in the next dialog.</string>
 </resources>

@@ -37,7 +37,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /** The name in a wrapped `echo <name>` command. */
 private fun echoed(wrapped: String): String = wrapped.substringAfter("{\necho ").substringBefore("\n}")
@@ -68,8 +70,10 @@ private class Helper(private val scheduler: TestCoroutineScheduler) {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RootShellReviewTest {
+    @get:Rule val folder = TemporaryFolder()
+
     private fun TestScope.shell(helper: Helper) =
-        RootShell(helper.binder, StandardTestDispatcher(testScheduler), testTimeSource)
+        RootShell(helper.binder, StandardTestDispatcher(testScheduler), testTimeSource, folder.root)
 
     private fun failure(kind: RootFailure) = RootResult.Failure(kind)
 
@@ -328,7 +332,7 @@ class RootShellReviewTest {
         assertEquals(1000, currentTime)
         assertEquals(listOf("first"), helper.commands())
 
-        assertEquals(failure(RootFailure.TooLong), shell.run("a".repeat(181), 1.seconds))
+        assertEquals(failure(RootFailure.Busy), shell.run("a".repeat(181), 1.seconds))
         hang.complete(output("late"))
         runCurrent()
         assertEquals(lines("next"), shell.run("echo next", 1.seconds))
@@ -434,44 +438,52 @@ class RootShellReviewTest {
         val alphabet = listOf("a", " ", "è", "€", "😀", "\u0000", "'", "\"", "\\", "\n", "|", "#", "}", "$", "\u001e")
         val random = Random(7)
         val helper = Helper(testScheduler)
-        helper.handler = { output("ok") }
+        val scripts = mutableListOf<String>()
+        helper.handler = {
+            if (it.startsWith("sh ")) scripts += java.io.File(it.split(" ")[2]).readText()
+            output("ok")
+        }
         val shell = shell(helper)
-        var sent = 0
-        var refused = 0
+        var inline = 0
+        var script = 0
         repeat(3000) {
             val command = buildString { repeat(random.nextInt(0, 160)) { append(alphabet.random(random)) } }
             if (command.isBlank()) return@repeat
-            val before = helper.received.size
             val result = shell.run(command, 2.seconds)
+            assertEquals(lines("ok"), result)
             val bytes = wrap(command).toByteArray(Charsets.UTF_8).size
             if (bytes > MAX_COMMAND_BYTES) {
-                refused++
-                assertEquals(failure(RootFailure.TooLong), result)
-                assertEquals(before, helper.received.size)
+                script++
+                assertTrue(helper.received.last().startsWith("sh "))
+                assertEquals(command, scripts.last())
             } else {
-                sent++
-                assertEquals(lines("ok"), result)
+                inline++
                 assertEquals(wrap(command), helper.received.last())
             }
         }
-        assertTrue(sent > 100 && refused > 100, "sent=$sent refused=$refused")
+        assertTrue(inline > 100 && script > 100, "inline=$inline script=$script")
+        assertEquals(script, scripts.size)
         val encoder = Charsets.UTF_8.newEncoder()
         assertTrue(helper.received.all { encoder.encode(java.nio.CharBuffer.wrap(it)).remaining() <= MAX_COMMAND_BYTES })
     }
 
     @Test
-    fun aTooLongCommandFailsAtOnceEvenWhileACallIsInFlight() = runTest {
+    fun aLongCommandWaitsForTheCallInFlightLikeAnyOther() = runTest {
         val gate = CompletableDeferred<Unit>()
         val helper = Helper(testScheduler)
         helper.handler = { gate.await(); output("x") }
         val shell = shell(helper)
         val first = async { shell.run("echo first", 5.seconds) }
         runCurrent()
-        assertEquals(failure(RootFailure.TooLong), shell.run("echo " + "😀".repeat(46), 5.seconds))
-        assertEquals(0, currentTime)
+        val long = async { shell.run("echo " + "😀".repeat(46), 5.seconds) }
+        runCurrent()
+        assertFalse(long.isCompleted)
+        assertEquals(listOf("first"), helper.commands())
         gate.complete(Unit)
         first.await()
-        assertEquals(listOf("first"), helper.commands())
+        assertEquals(lines("x"), long.await())
+        assertEquals(0, currentTime)
+        assertEquals(1, helper.maxActive)
     }
 
     // Real threads
