@@ -15,7 +15,7 @@ The owner approved this design on 2026-12-17. It is the reference for every scre
 
 The glyphs in the mock are placeholders. The app shows the real icon of each app.
 
-Five glyphs are not in the mock. They have its line style: a box of 24 units, a stroke of 1.9 units, round caps and joins.
+Eight glyphs are not in the mock. They have its line style: a box of 24 units, a stroke of 1.9 units, round caps and joins.
 
 | Glyph | Shape | Use |
 |---|---|---|
@@ -24,6 +24,9 @@ Five glyphs are not in the mock. They have its line style: a box of 24 units, a 
 | `Info` | A circle with an "i" | Menu of the settings: About. Options panel: app info |
 | `Move` | Two arrows, one to the left and one to the right | Options panel: move |
 | `Cog` | A gear with eight teeth | Options panel: settings of Atrio |
+| `Power` | A circle that is open at the top, with a vertical line through the opening | Glyph of a Command Tile |
+| `Network` | A globe: a circle with a horizontal line and a vertical ellipse | Glyph of a Command Tile |
+| `Rocket` | A rocket that points up and to the right, with one round window and two fins | Glyph of a Command Tile |
 
 ## Direction: Diorama
 
@@ -116,6 +119,8 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | Icon of an option row | 24 dp, in Paper, 10 dp to the label |
 | Switch | 46 x 28 dp, Accent track, Ink knob of 20 dp, 4 dp from the track edge |
 | Small segmented control | 36 dp high, radius 10 dp, 3 dp padding, option radius 8 dp, 12 dp padding at each side, 15 sp, weight 650 |
+| Colour row | An option row with its label at the left and the colour dots at the right: each dot 24 dp, 10 dp between dots |
+| Selected colour | A ring of 2 dp in Paper around the dot, 3 dp from it |
 
 ### Device Panel
 
@@ -130,6 +135,7 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | Slider | Track 8 dp high in Ink, fill in Accent, Paper thumb of 22 dp |
 | Tiles | 5 equal columns, 8 dp between them, radius 14 dp, glyph 22 dp, 4 dp to the label, label of 14 sp, weight 650, line of 16 dp |
 | Active tile | Accent with Ink content |
+| Tile that runs | In place of the glyph, a ring of 22 dp: a stroke of 2 dp, three quarters of a circle, in the colour of the content, one turn in 900 ms |
 | Footer | At the bottom of the panel, 14 sp, opacity 0.9 |
 
 ### Overlay
