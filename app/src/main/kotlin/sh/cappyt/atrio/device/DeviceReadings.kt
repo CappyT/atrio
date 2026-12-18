@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -26,12 +27,16 @@ data class DeviceState(
     val fanMode: ModeValue? = null,
     val performanceMode: ModeValue? = null,
     val cpuTemperature: Double? = null,
+    val fanSpeed: Int? = null,
+    /** Watts, negative while the battery gives power. Format it with [powerText]. */
+    val power: Double? = null,
 )
 
 /**
- * The four readings. Battery, fan mode and performance mode come from events, and the temperature from a
- * timer. All four are direct reads from the app process, so no Root Helper command runs. Between [stop]
- * and the next [start] no read happens and [state] keeps its last value.
+ * The four readings of phase 1 and, after [setFunctionReadings], the fan speed and the power. Battery, fan
+ * mode and performance mode come from events, and the other values from a timer. All are direct reads from
+ * the app process, so no Root Helper command runs. Between [stop] and the next [start] no read happens and
+ * [state] keeps its last value.
  */
 class DeviceReadings(
     private val context: Context,
@@ -39,8 +44,11 @@ class DeviceReadings(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     private val readTemperature: () -> Double? = { readCpuTemperature() },
     private val interval: Duration = 3.seconds,
+    private val readFan: () -> Int? = { readFanSpeed() },
+    private val readPower: () -> Double? = { readBatteryPower() },
 ) {
     private val current = MutableStateFlow(DeviceState())
+    private val functionReadings = MutableStateFlow(false)
     private var running: Job? = null
 
     val state: StateFlow<DeviceState> = current
@@ -68,7 +76,26 @@ class DeviceReadings(
                     delay(interval)
                 }
             }
+            launch {
+                functionReadings.collectLatest { on ->
+                    if (!on) {
+                        current.update { it.copy(fanSpeed = null, power = null) }
+                        return@collectLatest
+                    }
+                    while (true) {
+                        val fan = readFan()
+                        val power = readPower()
+                        current.update { it.copy(fanSpeed = fan, power = power) }
+                        delay(interval)
+                    }
+                }
+            }
         }
+    }
+
+    /** Turns the fan speed and the power on or off. Off hides both values. */
+    fun setFunctionReadings(on: Boolean) {
+        functionReadings.value = on
     }
 
     @Synchronized

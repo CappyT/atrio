@@ -30,3 +30,30 @@ fun readCpuTemperature(thermal: File = File("/sys/class/thermal")): Double? {
     }
     return meanTemperature(texts)
 }
+
+/** The fan speed in rpm. Null when the text is not a number or is negative. */
+fun parseFanSpeed(text: String?): Int? = text?.trim()?.toIntOrNull()?.takeIf { it >= 0 }
+
+/**
+ * The power of the battery in watts from `current_now` (uA) and `voltage_now` (uV). The sign is the sign of
+ * the current: negative while the battery gives power. Null when a text is not a number or the voltage is not over zero.
+ */
+fun batteryPower(currentText: String?, voltageText: String?): Double? {
+    val current = currentText?.trim()?.toLongOrNull() ?: return null
+    val voltage = voltageText?.trim()?.toLongOrNull()?.takeIf { it > 0 } ?: return null
+    return current.toDouble() * voltage / 1e12
+}
+
+fun readFanSpeed(file: File = File("/sys/class/gpio5_pwm2/speed")): Int? =
+    try {
+        parseFanSpeed(file.readText())
+    } catch (e: java.io.IOException) {
+        null
+    }
+
+fun readBatteryPower(dir: File = File("/sys/class/power_supply/battery")): Double? =
+    try {
+        batteryPower(File(dir, "current_now").readText(), File(dir, "voltage_now").readText())
+    } catch (e: java.io.IOException) {
+        null
+    }
