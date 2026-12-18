@@ -505,7 +505,8 @@ private fun fanModes() = listOf(
 
 private val GLYPH_NAMES = listOf("terminal", "shield", "sync", "power", "network", "speaker", "screen", "rocket")
 
-private val HUE_TRACK = listOf(0xFFFF0000, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0000FF, 0xFFFF00FF, 0xFFFF0000).map { Color(it) }
+// The hues from 0 to 350 degrees in seven even stops, as the hue track of the Device Page.
+private val HUE_TRACK = listOf(0xFFFF0000, 0xFFFFF800, 0xFF0EFF00, 0xFF00FFEA, 0xFF001CFF, 0xFFDC00FF, 0xFFFF002B).map { Color(it) }
 
 private val LED_COLORS = listOf(0xFFFFFFFF, 0xFFFFFF00, 0xFFFF6700, 0xFFFF008C, 0xFFFF0000, 0xFF0000FF, 0xFF00FF00).map { Color(it) }
 
