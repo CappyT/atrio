@@ -95,7 +95,7 @@ Write:
 - The command comes from the table and a value of a closed set. No text of the owner reaches these commands.
 - A function with more than one setting writes them in one command, joined with `&&`, in the order of the table.
 - The command of the performance mode is `settings put system performance_mode <n> && setprop persist.vendor.debug.mode <n> && getprop persist.vendor.debug.mode`. The firmware applies the mode from the property. The vendor performance tile sets the property only while it is in the Quick Settings panel, so the Hub sets it too (measured).
-- Each command fits in one inline call of the Root Helper: the longest has about 125 bytes, and an inline command can have 180.
+- Each command fits in one inline call of the Root Helper: the longest has about 145 bytes, and an inline command can have 180.
 - The highest rate of the display comes from the display modes of the system. On the device it is `120.00001`, and the controls show it as "120 Hz".
 - A write is a suspend function with a time limit of 5 s. It runs the command, reads the settings again, and returns the result.
 - The write fails when the helper fails, when the exit code is not 0, or when the read does not equal the asked value under the rule of the column "Read". For the performance mode, the output of the command must also equal the asked number.
@@ -109,7 +109,8 @@ Read and show:
 - A control shows the state flow. A failed write therefore leaves the old value in the control, and the Hub shows a message that names the function: "The fan mode did not change". The class `Hub` shows it for each failed write, so the message also shows after the surface closes.
 - One exception: while the owner moves a slider with a finger or with a held direction, the slider shows the place of that move. 500 ms after the last move it shows the state flow again. This holds for each slider of this change.
 - A step starts from the value that waits in the function, when one waits, and from the state flow when none waits. Two quick presses therefore move two steps.
-- A value that is not in the table shows as its text, and the control selects nothing. From such a value, left and right select the first value of the order.
+- A value that is not in the table shows as its text, and the control selects nothing. From such a value, left and right select the first value of the order. An on or off function has no text to show: a charge limit or a charge separation that is not 0 or 1 counts as a value that the Hub cannot read, and a text of the stick LEDs with no `1` counts as off.
+- A step on a value that the Hub cannot read writes nothing, with no sound.
 - After a write of the performance mode, the vendor fan tile can write the fan mode within 0.1 s (measured). The Hub does not copy that rule. The observer of `fan_mode` shows what the device holds.
 - A change of the controller style replaces the input device of the controller under a new device id (measured). The key map of phase 1 uses the key code only and keeps no device id, so it needs no change. When an input device goes away, the activity resets its stick drivers, so a held direction does not repeat.
 
@@ -124,7 +125,7 @@ Rejected:
 - One write through the vendor binder `SettingsController` of Handheld Settings: it covers only the fan.
 - A direct write of the sysfs nodes: Handheld Settings writes them again, and phase 6 owns that work.
 - A control that shows the asked value at once and corrects it later: a failed write then shows a value that the device does not hold, against the `device-functions` spec. A write takes about 0.1 s, so the wait is short.
-- A write of `screen_brightness` from the app with the permission to write system settings. It works (measured), but it needs a manifest permission, a grant through the Root Helper and a failure of its own. The write through the Root Helper is not measured: the first step of its task measures it.
+- A write of `screen_brightness` from the app with the permission to write system settings. It works (measured), but it needs a manifest permission, a grant through the Root Helper and a failure of its own. The write through the Root Helper works for 1 to 255 in 62 to 87 ms (measured, `docs/device/device-facts.md`).
 - A confirm before a change of the controller style: after the confirm, the buttons can swap in the same way.
 
 ### Volume in `device`
@@ -165,14 +166,14 @@ The process has two clients of the Root Helper, both in `ProcessWide`. The helpe
 | `commandRoot` | The Command Tiles | `/data/user/0/sh.cappyt.atrio/files/root/commands/` |
 
 - Each client sends one command at a time, as in phase 1. At most two calls are in flight. A Command Tile therefore never takes the slot of a Device Function.
-- The folder is the last parameter of the constructor of `RootShell`. Its default is the folder of the client `root`, so each caller of phase 1 compiles with no change. A test gives a temporary folder.
+- The folder is a parameter of the constructor of `RootShell`. Its default is the folder of the client `root`, so each caller of phase 1 compiles with no change. A test gives a temporary folder.
 - When the process builds a client, the client deletes each file in its folder: a process that died left them.
 
 The client has two functions:
 
 - `run(command, limit)` is the function of phase 1. When the wrapped form of the command has at most 255 bytes, the client sends it inline. The limit is a limit of the client only: when it passes, the caller gets a timeout, and the client is busy until the call returns.
 - When the wrapped form is longer, `run` calls `runScript` with its limit, rounded up to whole seconds. No command is refused for its length, so the failure "too long" of phase 1 and its message leave the code.
-- `runScript(command, limit)` runs the command from a script file, and the device ends the command and its children at the limit.
+- `runScript(command, limit)` runs the command from a script file, and the device ends the command and its children at the limit. A limit of zero or less gives the failure "timeout" with no call. The probe rule of phase 1 holds for `runScript` too: when the client has not verified the helper, it sends the probe first.
 
 `runScript`:
 
@@ -210,7 +211,10 @@ The store is the SharedPreferences file `commands`:
 | `result.<id>` | String | The result of the last run: `done`, `failed:<exit code>`, `long` or `unstarted`. No key: the tile never ran |
 | `output.<id>` | String | The output of the last run, at most 4000 characters |
 
-- A pure codec turns the stored map into the list of tiles and back.
+- A pure codec turns the stored map into the list of tiles and back. It skips an id that is not a positive number, and a tile with no name or no command. A tile with no glyph key gets `terminal`. A file with no key `next` starts at the highest id plus 1.
+- The store also refuses a glyph name outside the set, and a change of a tile that is gone. It saves the name with no space at its start and its end. It does not change the command.
+- A change of a tile keeps its last result and output. A run that ends after a change saves its result on the changed tile, and its message has the name from the start of the run.
+- The runner sends the event of a run also when the owner removed the tile during the run, so the message still shows.
 - The runner and the store are one object for the process, in `ProcessWide`. The process builds it with the application context when the first `Hub` starts. A run therefore goes on, and its result reaches the store, when the activity is created again or the panel closes.
 - One run is in flight at a time. While a tile runs, a confirm on that tile does nothing, and a confirm on another tile shows "Another command runs". The runner exposes the id of the tile that runs.
 - A run calls `commandRoot.runScript` with the command and a limit of 30 s.
@@ -225,7 +229,7 @@ The store is the SharedPreferences file `commands`:
 
 - The message "took too long" also shows when the helper gave no answer 2 s after the limit. The Hub cannot know if that command still runs.
 - The class `Hub` exposes that object to the pages. The Device Page saves and removes a tile through it, and reads the result and the output of a tile from it.
-- The runner sends each result as an event. The `Hub` that is in front shows the message on its page. With no `Hub`, the result is in the store only.
+- The runner sends each result as an event. The live `Hub` shows the message on its page, also while its activity is not in front. With no `Hub`, the result is in the store only.
 
 Rejected: Jetpack DataStore for the tiles. Phase 1 rejected it for the `hub` store for the same reason: one small file with one writer.
 
@@ -265,7 +269,7 @@ The panel is one composable, `DevicePanel(host)`. It is a layer over the home sc
 - The letter of the legend for an action, for the current controller style.
 - The report of an outcome, for the sound and the haptic.
 - The function that shows a message.
-- The functions that close the panel and that open the Device Page.
+- Nothing to close the panel or to open the Device Page. The panel does not handle back, the secondary action and the options action: its handler answers "not handled" for them. The host then closes the panel, and opens the Device Page for the options action. The host of phase 3 handles these three actions itself.
 
 New components in `design`: the value row with its arrows, the slider, the tile, the segmented control in two sizes, the colour row and the card. The tile has the states focus, no focus, active and running. The sizes of the colour row and of the ring of a tile that runs are in `docs/design/README.md`. The gallery of the debug build shows each one.
 
@@ -277,11 +281,11 @@ The page uses `MenuPage`, as in `docs/design/screens/4-device-page.png`. The tit
 
 | Section | Content |
 |---|---|
-| Performance | A segmented control: Standard, Performance, High Performance |
-| Fan | The header shows the fan speed and the temperature. A segmented control: Off, Quiet, Smart, Sport, Custom. A slider for the Custom speed. A small segmented control for the temperature source: CPU, GPU. A row that opens the vendor screen of the Smart curve |
+| Performance | A segmented control: Standard, Performance, High Performance. The label of the third mode is the string of phase 1: "Maximum", in Italian "Massima" |
+| Fan | The header shows the fan speed and the temperature. A segmented control: Off, Quiet, Smart, Sport, Custom. A slider for the Custom speed. A small segmented control for the temperature source, in an option row with the label "Temperature from": CPU, GPU. A row that opens the vendor screen of the Smart curve |
 | Lights | A switch for the stick LEDs. The colour row with the seven colours. A slider for the brightness |
 | Battery | The header shows the level and the power. A switch for the charge limit, with the line "Stops the charge at 80%". A switch for the charge separation, with the line "Runs from the charger and does not charge the battery" |
-| Controller | A segmented control for the style: Xbox, Retro. A segmented control for the trigger mode: Analog, Digital, Both. Rows that open the vendor screens: controller test, key mapping, other controller settings |
+| Controller | A segmented control for the style, in a card with the label "Style": Xbox, Retro. A segmented control for the trigger mode, in a card with the label "Triggers": Analog, Digital, Both. Rows that open the vendor screens: controller test, key mapping, other controller settings |
 | Screen | A segmented control for the refresh rate: 60 Hz, 120 Hz. The brightness slider |
 | Commands | One row for each Command Tile, with its glyph, its name and the result of its last run. A row "Add a command". With no tile, the text "Add a command to run it from the Device Panel" |
 
@@ -307,14 +311,14 @@ The editor of one Command Tile shows in the content area:
 
 - Its rows: the name, the glyph, the command, "Save", and "Remove" for a tile that exists. Under the command row, a box that scrolls shows the output of the last run.
 - The glyph row is a value row: left and right select the glyph before or after.
-- Confirm on the name row or the command row gives it the text focus and shows the keyboard of the system. The command row shows several lines.
+- Confirm on the name row or the command row gives it the text focus and shows the keyboard of the system. The command row shows several lines. The name field takes no new line and keeps the first 24 characters, so a save never meets the refusal of a long name.
 - While a row has the text focus, the activity gives each key event to the text field. Only the back action stays with the Hub: it ends the text focus. Enter therefore makes a new line in the command row, and the arrow keys move the cursor. The stick drivers make no move in that state.
 - "Save" with a blank name or command keeps the editor open and names what is missing: "Enter a name", "Enter a command", or "Enter a name and a command".
 - After a save, the list shows with the row of the saved tile in focus.
 - Back with no text focus returns to the list and drops the changes of the editor.
-- "Remove" opens a `ListPanel` with the question "Remove this command?" and the rows "Remove" and "Keep". The focus starts on "Keep". Back answers "Keep". The Home action keeps the default of the Hub while the question is open.
+- "Remove" opens a `ListPanel` with the question "Remove this command?" and the rows "Remove" and "Keep". The focus starts on "Keep". Back answers "Keep". The Home action keeps the default of the Hub while the question is open. The title of the panel is the name of the tile, and the question is its subtitle. A tap outside the panel answers "Keep".
 - A touch on another row of the editor ends the text focus first, and then acts on that row. A tap on "Save" during a text edit therefore saves the tile.
-- Legend of the editor: on a text row, Edit and Back. With the text focus, Done for the back action. On "Save" and "Remove", Select and Back.
+- Legend of the editor: on a text row, Edit and Back. With the text focus, Done for the back action. On "Save" and "Remove", Select and Back. On the glyph row, Back. With the remove question open, Select and Back.
 
 Rejected: a keyboard of the Hub for the gamepad. The owner types a Command Tile once, and touch works on the keyboard of the system.
 

@@ -121,6 +121,18 @@ Rules of the evidence:
 | End of a command on the device | Command that does not end | Instrumented test and device | `RootShellScriptDeviceTest.aSleepEndsAtTheLimitAndLeavesNoProcess`, and the tile with `sleep 300` | pass: s5 and s3b. The test got the failure "timeout" within 7 s for a limit of 5 s, `ps` showed no `sleep 300` and the next command `echo next` returned its output. The tile run ended after the 30 s limit with no process left. |
 | Output of a command from a script file | Large output | Instrumented test | `RootShellScriptDeviceTest.aLargeOutputComesBackAsAtMost4000Bytes` and `aCutThatBreaksACharacterGivesNoBrokenCharacter` | pass: s5. 100000 bytes of output came back as 3900 to 4000 bytes with exit code 0. A cut inside a multibyte character gave no broken character. |
 
+## Changes after the scenario run
+
+The scenario run and the frame check used the build of commit c139eae. Three commits changed the code after them, from the drift review. The release candidate `.scratch/keep/atrio-phase2-candidate.apk` holds them: it is the build of commit d6d1606.
+
+| Commit | Change | Evidence |
+|---|---|---|
+| abdf532 | A step on a value that the Hub cannot read writes nothing | JVM tests of `DeviceFunctions`, of the panel model and of the page model. Not seen on the device: each function of the device has a value that the Hub can read |
+| e64c775 | A value row has 8 dp between an arrow and the value | Screenshot of the panel on the debug build: no crash, the value pill is wider |
+| d6d1606 | `PanelHost` has no function to close the panel or to open the Device Page | No change of behaviour: nothing called them. The JVM tests of the routing pass |
+
+The JVM tests pass on this commit: 743 tests, 0 failures. The owner session uses this build.
+
 ## Frames and memory
 
 Release candidate of phase 2 (`.scratch/keep/atrio-phase2-candidate.apk`, sha256 `ae5c6cdd`), built from `main` at commit c139eae. Checked on 2026-12-18. Atrio in front on the home screen. The store of the owner holds the built-in landscape Backdrop. The Backdrop was not changed.

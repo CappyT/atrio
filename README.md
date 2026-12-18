@@ -100,7 +100,7 @@ A Command Tile runs a shell command that the owner writes in the Commands sectio
 - The command runs as root through the Root Helper. Atrio does not check it.
 - A run ends after 30 s at most. The device ends the command and its child processes.
 - One command runs at a time. A tile that runs shows a ring.
-- A run starts only when the owner confirms the tile. The last result and the last output (4000 characters at most) show in the editor.
+- A run starts only when the owner confirms the tile. The row of the tile shows the last result, and the editor shows the last output (4000 characters at most).
 - A command can have several lines, and has no length limit.
 
 ## Controls
@@ -110,7 +110,7 @@ A Command Tile runs a shell command that the owner writes in the Commands sectio
 | D-pad, left stick | Move focus | Move focus | Move focus | Move focus, change a value | Move focus, change a value |
 | A | Start the app, or open the Library | Start the app | Open the section, change the row | Open the section, change the row | Switch a function tile, run a Command Tile |
 | B, Back | Close the panel or cancel move mode | Close the options panel, or return to the home screen | Return to the menu, then close the page | Return to the menu, then close the page | Close the panel |
-| X | Options panel | Options panel | Remove the image on an app row | None | Open the Device Page |
+| X | Options panel of an app. On the Library plate: the settings of Atrio | Options panel | Remove the image on an app row | None | Open the Device Page |
 | Y | Open the Device Panel | Open the Device Panel | None | None | Close the panel |
 | R1 | Open the Library | None | None | None | None |
 | L1 | Reset to the first Pinned App | Return to the home screen | Return to the home screen | Return to the home screen | None |
@@ -151,7 +151,7 @@ Debug options. The debug build reads these extras of the start intent. The relea
 |---|---|---|
 | `atrio.time` | `HH:mm` | Fixes the clock |
 | `atrio.page` | `home`, `library`, `settings` or `device` | Opens that page |
-| `atrio.panel` | `open` | Opens the Device Panel over the page |
+| `atrio.panel` | `open` | Opens the Device Panel over the home screen or the Library. It does nothing over another page |
 | `atrio.set` | `key=value` | Writes a setting. Keys: `backdrop`, `icon_pack`, `sounds`, `haptics`, `setup_done`, `pinned`, `hidden` |
 
 ```sh

@@ -105,3 +105,15 @@ One re-audit ran after the fixes: `egm-implementation-readiness` and `egm-codeba
 | Task 2.1 cannot write the strings of the gallery | FIX. Its Writes hold `strings_design.xml` in both languages. |
 | The Device Page cannot reach the store of the Command Tiles | FIX. The class `Hub` exposes the Command Tile object to the pages (3.1). |
 | Nits: the restore order after a performance change, the render against the section table, the charger, the Backdrop of the frame check, the sounds setting for the feedback log | FIX in the design section "Checks" and in the tasks. |
+
+## Drift review before the archive
+
+Run on 2026-12-18, after tasks 1.1 to 5.5. Two reviewers that did not write the documents or the code compared `design.md`, the eight spec files, `tasks.md`, `docs/design/README.md` and `README.md` with the code. 22 differences, none of the kind "missing". The two reports are in this folder and git ignores them.
+
+| Kind | Count | Resolution |
+|---|---|---|
+| The document states the behaviour, and the code differs | 2 | Code fixed. A step on a value that the Hub cannot read wrote the first value of the order, for example fan mode Off: it writes nothing now (abdf532). A value row had 4 dp between an arrow and the value, where the design reference gives 8 dp (e64c775). |
+| A design choice | 1 | Owner decision: the panel leaves back, the secondary action and the options action to its host. `PanelHost` lost the two functions that nothing called, and the design states the contract. |
+| The code is right, and the document is stale or silent | 19 | Owner decision: align each document. The design has the rules of the codec and of the store for a damaged file, a refused glyph and a changed tile, the event of a removed tile, the live `Hub` that shows a message, the read rule of an on or off function, the measured brightness write, the length of the longest command, the probe and the zero limit of `runScript`, the containers of three controls, the name field that keeps 24 characters, the title of the remove question, two legend states, and the label "Maximum" of the third performance mode. `README.md` has the result in the row and the output in the editor, the pages of `atrio.panel`, and X on the Library plate. |
+
+No divergence is open.
