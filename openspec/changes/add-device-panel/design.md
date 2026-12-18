@@ -250,7 +250,7 @@ The panel is one composable, `DevicePanel(host)`. It is a layer over the home sc
 | Footer | The legend of the panel: the Device Page, close | None | None |
 
 - The focus starts on the performance row. Up and down move between the rows. Up from the first row of tiles goes to the volume row. Down from the last row of tiles does nothing.
-- The function tile of the stick LEDs is active when the LEDs are on. The function tile of the refresh rate shows the rate, "60 Hz" or "120 Hz", and is active at the high rate. The function tile of the charge limit shows "80 %" and is active when the limit is on.
+- The function tile of the stick LEDs is active when the LEDs are on. The function tile of the refresh rate shows the rate, "60 Hz" or "120 Hz", and is active at the high rate. The function tile of the charge limit shows "80%", in the form of the battery reading of phase 1, and is active when the limit is on.
 - A Command Tile that runs shows a ring that turns.
 - When the content is taller than the panel, the part between the header and the footer scrolls, with the scroll helpers of phase 1.
 - Touch: a tap on an arrow of a value row changes the value. A drag on a slider sets it. A tap on a tile switches or runs it. A tap on a footer entry runs its action. A tap outside the panel closes it, and the page gets nothing from that tap.

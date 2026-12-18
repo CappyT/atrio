@@ -98,12 +98,12 @@ Commands:
 
 ## 4. Surfaces
 
-- [ ] 4.1 `UI` Needs: 3.1. Writes: `M/panel/**` except `PanelHost.kt`, `T/panel/**`, `R/values/strings_panel.xml`, `R/values-it/strings_panel.xml`. Build the Device Panel of the design section "Device Panel in `panel`". Check:
+- [x] 4.1 `UI` Needs: 3.1. Writes: `M/panel/**` except `PanelHost.kt`, `T/panel/**`, `R/values/strings_panel.xml`, `R/values-it/strings_panel.xml`. Build the Device Panel of the design section "Device Panel in `panel`". Check:
   - The visual check against `docs/design/screens/3-device-panel.png` passes for the panel, the header, the two value rows, the two sliders, the tiles and the footer.
   - JVM tests pass for the focus moves of the panel, and for the rows of tiles with 0, 2 and 7 Command Tiles.
   - JVM tests pass for a step at the end of the values, and for a step from a value outside the table.
   - On the device, right on the fan row changes `settings get system fan_mode` to the next mode. The script sets the start value again.
-  - On the device, right on the last performance mode changes nothing.
+  - A JVM test passes for right on the last performance mode: nothing changes. The scenario run (5.4) checks it on the device, with the restore order of the design section "Checks".
   - On the device, right on the brightness slider changes `settings get system screen_brightness`. The script sets the start value again.
   - On the device, the volume slider follows `cmd media_session volume --stream 3 --set <index>`. The script sets the start volume again.
   - On the device, confirm on the function tile of the stick LEDs changes `joystick_light_enabled`. The script sets the start value again.
