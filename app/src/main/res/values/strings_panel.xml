@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="panel_performance">Performance</string>
+    <string name="panel_fan">Fan</string>
+    <string name="panel_brightness">Brightness</string>
+    <string name="panel_volume">Volume</string>
+    <string name="panel_percent">%1$d%%</string>
+    <string name="panel_fan_speed">%1$d rpm</string>
+    <string name="panel_tile_leds" translatable="false">LED</string>
+    <string name="panel_tile_rate" translatable="false">%1$d Hz</string>
+    <string name="panel_tile_rate_unknown" translatable="false">Hz</string>
+    <string name="panel_tile_charge" translatable="false">80%</string>
+    <string name="panel_legend_page">All settings</string>
+    <string name="panel_legend_close">Close</string>
+</resources>

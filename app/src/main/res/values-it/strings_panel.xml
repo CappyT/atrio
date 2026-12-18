@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="panel_performance">Prestazioni</string>
+    <string name="panel_fan">Ventola</string>
+    <string name="panel_brightness">Luminosità</string>
+    <string name="panel_volume">Volume</string>
+    <string name="panel_percent">%1$d%%</string>
+    <string name="panel_fan_speed">%1$d giri</string>
+    <string name="panel_legend_page">Tutte le impostazioni</string>
+    <string name="panel_legend_close">Chiudi</string>
+</resources>
