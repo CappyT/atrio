@@ -61,13 +61,24 @@ class KeyMapTest {
     }
 
     @Test
+    fun aClickOfAStickIsTakenWithNoAction() {
+        for (code in listOf(Keys.BUTTON_THUMBL, Keys.BUTTON_THUMBR)) {
+            assertEquals(true, KeyMap.takesWithNoAction(code), "code $code")
+            for (style in styles) assertNull(KeyMap.actionFor(code, style), "code $code, style $style")
+        }
+        for (code in listOf(Keys.BUTTON_A, Keys.DPAD_CENTER, Keys.BUTTON_START, 98, 101, 24, 25)) {
+            assertEquals(false, KeyMap.takesWithNoAction(code), "code $code")
+        }
+    }
+
+    @Test
     fun anUnknownStyleUsesTheCommonMap() {
         assertEquals(Action.Confirm, KeyMap.actionFor(Keys.BUTTON_A, 7))
         assertEquals("A", KeyMap.labelFor(Action.Confirm, -1))
     }
 
     @Test
-    fun legendLabelsArePrintedLettersInEachStyle() {
+    fun legendLabelsAreTheLettersOfTheKeyCodesInEachStyle() {
         val expected = mapOf(
             Action.Confirm to "A",
             Action.Back to "B",
@@ -113,7 +124,7 @@ class KeyMapTest {
     }
 
     @Test
-    fun theMapIsTheSameForEachStyleUntilTheOwnerSession() {
+    fun theMapFollowsTheKeyCodesInEachStyle() {
         for (code in 0..300) {
             val first = KeyMap.actionFor(code, styles.first())
             for (style in styles) assertEquals(first, KeyMap.actionFor(code, style), "code $code")

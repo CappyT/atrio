@@ -16,6 +16,8 @@ object Keys {
     const val BUTTON_Y = 100
     const val BUTTON_L1 = 102
     const val BUTTON_R1 = 103
+    const val BUTTON_THUMBL = 106
+    const val BUTTON_THUMBR = 107
     const val BUTTON_START = 108
 }
 
@@ -68,11 +70,19 @@ object KeyMap {
         Action.Settings to ButtonKind.Start,
     )
 
-    // A style overrides single key codes, labels or kinds of the common tables. A style
-    // that is not here uses the common tables.
+    // The Hub follows the key codes in each style (owner decision): in the Xbox style the
+    // vendor driver sends the code of the place of a face button, and the button that sends
+    // BUTTON_A confirms. So no style overrides the common tables.
     private val keyOverrides: Map<Int, Map<Int, Action>> = emptyMap()
     private val labelOverrides: Map<Int, Map<Action, String>> = emptyMap()
     private val kindOverrides: Map<Int, Map<Action, ButtonKind>> = emptyMap()
+
+    // The platform turns an unhandled click of a stick into DPAD_CENTER, which confirms.
+    // The Hub takes the click so that it does nothing (owner decision).
+    private val noAction: Set<Int> = setOf(Keys.BUTTON_THUMBL, Keys.BUTTON_THUMBR)
+
+    /** True when the Hub takes [keyCode] and runs no action for it. */
+    fun takesWithNoAction(keyCode: Int): Boolean = keyCode in noAction
 
     /** The action of [keyCode] in [style], or null when the code has none. */
     fun actionFor(keyCode: Int, style: Int): Action? =
