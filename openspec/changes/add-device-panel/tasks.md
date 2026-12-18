@@ -123,7 +123,7 @@ Commands:
   - On the device, "Save" with no command shows "Enter a command" and saves nothing.
   - On the device, "Remove" then back keeps the tile. "Remove" then "Remove" removes it.
   - On the device, a confirm on the tile in the Device Panel writes the marker `/data/local/tmp/atrio-4-3`. The row of the tile shows the result, and the editor shows the output. The script removes the marker and the tile.
-- [ ] 4.4 `UI` Needs: 3.1. Writes: `M/library/**`, `T/library/**`, `R/values/strings_library.xml`, `R/values-it/strings_library.xml`. Change the Library page as the design section "Library page" says. Use the "App info" start of `apps`. Hide the legend and the readings row of the page while the Device Panel is open. Check:
+- [x] 4.4 `UI` Needs: 3.1. Writes: `M/library/**`, `T/library/**`, `R/values/strings_library.xml`, `R/values-it/strings_library.xml`. Change the Library page as the design section "Library page" says. Use the "App info" start of `apps`. Hide the legend and the readings row of the page while the Device Panel is open. Check:
   - JVM tests pass for each row of the options panel, for back, and for Y while the options panel is open.
   - On the device, key code 99 on an app opens the options panel. Its pin row makes the app the last Pinned App.
   - On the device, the hide row hides the app.
