@@ -14,12 +14,12 @@ In the table, "intended" is a code that the design or `device-facts.md` gives. I
 | B | Xbox | KEYCODE_BUTTON_B (97), intended | Back | not measured |
 | B | Retro | KEYCODE_BUTTON_B (97), intended | Back | not measured |
 | B | None | KEYCODE_BUTTON_B (97), intended | Back | not measured |
-| X | Xbox | KEYCODE_BUTTON_X (99), intended | Options | not measured |
-| X | Retro | KEYCODE_BUTTON_X (99), intended | Options | not measured |
-| X | None | KEYCODE_BUTTON_X (99), intended | Options | not measured |
-| Y | Xbox | KEYCODE_BUTTON_Y (100), intended | Secondary action | not measured |
-| Y | Retro | KEYCODE_BUTTON_Y (100), intended | Secondary action | not measured |
-| Y | None | KEYCODE_BUTTON_Y (100), intended | Secondary action | not measured |
+| X | Xbox | KEYCODE_BUTTON_X (99), intended | Options panel (home screen, Library) | not measured |
+| X | Retro | KEYCODE_BUTTON_X (99), intended | Options panel (home screen, Library) | not measured |
+| X | None | KEYCODE_BUTTON_X (99), intended | Options panel (home screen, Library) | not measured |
+| Y | Xbox | KEYCODE_BUTTON_Y (100), intended | Open the Device Panel (home screen, Library) | not measured |
+| Y | Retro | KEYCODE_BUTTON_Y (100), intended | Open the Device Panel (home screen, Library) | not measured |
+| Y | None | KEYCODE_BUTTON_Y (100), intended | Open the Device Panel (home screen, Library) | not measured |
 | L1 | Xbox | KEYCODE_BUTTON_L1 (102), intended | Home screen | not measured |
 | L1 | Retro | KEYCODE_BUTTON_L1 (102), intended | Home screen | not measured |
 | L1 | None | KEYCODE_BUTTON_L1 (102), intended | Home screen | not measured |
