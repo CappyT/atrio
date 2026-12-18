@@ -104,7 +104,7 @@ echo rc=$rc $(head -c 100 "$1.out")
 
 ## Limit script
 
-The client writes the file `limit.sh` in its folder when the file is missing. `RootShell.runScript` runs a command as `sh <folder>/limit.sh <folder>/<n>.sh <seconds>`, with no wrapper of phase 1. The text of the script is the constant `LIMIT_SCRIPT` in `app/src/main/kotlin/sh/cappyt/atrio/root/LimitScript.kt`:
+The client writes the file `limit.sh` in its folder when the file is missing. `RootShell.runScript` runs a command as `cd <folder> && sh limit.sh <n>.sh <seconds>`, with no wrapper of phase 1. The folder is in the command once, and the script, its output file and its end file are relative to the folder. When the command is longer than 255 bytes in UTF-8, the client sends nothing and returns the failure "not available". The text of the script is the constant `LIMIT_SCRIPT` in `app/src/main/kotlin/sh/cappyt/atrio/root/LimitScript.kt`:
 
 ```
 setsid sh "$1" > "$1.out" 2>&1 &

@@ -440,7 +440,7 @@ class RootShellReviewTest {
         val helper = Helper(testScheduler)
         val scripts = mutableListOf<String>()
         helper.handler = {
-            if (it.startsWith("sh ")) scripts += java.io.File(it.split(" ")[2]).readText()
+            if (isScriptCommand(it)) scripts += scriptFileOf(it).readText()
             output("ok")
         }
         val shell = shell(helper)
@@ -454,7 +454,7 @@ class RootShellReviewTest {
             val bytes = wrap(command).toByteArray(Charsets.UTF_8).size
             if (bytes > MAX_COMMAND_BYTES) {
                 script++
-                assertTrue(helper.received.last().startsWith("sh "))
+                assertTrue(isScriptCommand(helper.received.last()))
                 assertEquals(command, scripts.last())
             } else {
                 inline++

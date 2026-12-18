@@ -238,10 +238,10 @@ class RootShellTest {
     @Test
     fun aWrappedCommandOneByteOverTheLimitGoesThroughAScriptFile() = runTest {
         var script = ""
-        val fake = FakeBinder(handler = { script = File(it.split(" ")[2]).readText(); output("ok") })
+        val fake = FakeBinder(handler = { script = scriptFileOf(it).readText(); output("ok") })
         assertEquals(lines("ok"), shell(fake).run("a".repeat(181), 2.seconds))
         assertEquals(256, wrap("a".repeat(181)).encodeToByteArray().size)
-        assertEquals(listOf(probeCommand), fake.commands.filter { !it.startsWith("sh ") })
+        assertEquals(listOf(probeCommand), fake.commands.filter { !isScriptCommand(it) })
         assertEquals("a".repeat(181), script)
     }
 

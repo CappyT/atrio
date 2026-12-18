@@ -102,6 +102,7 @@ class RootShell(
      * Runs [command] as root from a script file. The device ends the command and its children after [limit],
      * rounded up to whole seconds, and the caller gets [RootFailure.Timeout]. The caller gets the same failure
      * 2 s later when the call does not return. Only the last 4000 bytes of the output come back.
+     * A folder path that makes the command longer than 255 bytes gives [RootFailure.NotAvailable]: nothing is sent.
      */
     suspend fun runScript(command: String, limit: Duration): RootResult {
         require(command.isNotBlank()) { "The command is blank" }
@@ -193,7 +194,10 @@ class RootShell(
             } catch (e: IOException) {
                 return unavailable()
             }
-            val reply = transact("sh ${limitScript.path} ${script.path} ${work.seconds}")
+            // The folder is in the command once: the script, its output file and its end file are relative.
+            val command = "cd ${folder.path} && sh $LIMIT_SCRIPT_NAME ${script.name} ${work.seconds}"
+            if (!fitsTheHelper(command)) return unavailable()
+            val reply = transact(command)
             return parseScriptReply(reply) ?: unavailable()
         } finally {
             script.delete()

@@ -31,3 +31,11 @@ internal class FakeBinder(
         }
     }
 }
+
+internal fun isScriptCommand(command: String) = command.startsWith("cd ")
+
+/** The script file named by `cd <folder> && sh limit.sh <n>.sh <seconds>`. */
+internal fun scriptFileOf(command: String): java.io.File {
+    val (folder, rest) = command.removePrefix("cd ").split(" && ")
+    return java.io.File(folder, rest.split(" ")[2])
+}

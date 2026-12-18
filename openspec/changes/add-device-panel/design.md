@@ -176,7 +176,7 @@ The client has two functions:
 `runScript`:
 
 - The client writes the command to `<n>.sh` in its folder. The app owns the file, and root reads it (measured).
-- The client sends `sh <limit script> <n>.sh <seconds>`, with no wrapper of phase 1. The limit script is the file `limit.sh` in the same folder. The client writes it when the file is missing.
+- The client sends `cd <folder> && sh limit.sh <n>.sh <seconds>`, with no wrapper of phase 1. The folder is in the command once. The limit script is the file `limit.sh` in the same folder. When the command is longer than 255 bytes in UTF-8, the client sends nothing and returns the failure "not available". The client writes it when the file is missing.
 - The limit script follows the measured recipe of the section "Time limit of a command" of `docs/device/root-helper.md`. It starts the command in a process group of its own, with the output in the file `<n>.sh.out`. A watchdog process ends the whole group with `kill -9` at the limit. `timeout` alone does not end a script and its children (measured).
 - The watchdog creates the file `<n>.sh.end` before it ends the group. The limit script reads that file to know that the limit ended the command.
 - The limit script prints one line in the reply form of phase 1: `<code>|<output>`, with the lines of the output joined by the byte 0x1E. The code is the exit code of the command, or the letter `T` when the limit ended it.
