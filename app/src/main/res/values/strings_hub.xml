@@ -16,4 +16,17 @@
     <string name="hub_command_long">%1$s: took too long</string>
     <string name="hub_command_unstarted">%1$s: did not start</string>
     <string name="hub_command_other_runs">Another command runs</string>
+    <string name="hub_failed_performance_mode">The performance mode did not change</string>
+    <string name="hub_failed_fan_mode">The fan mode did not change</string>
+    <string name="hub_failed_fan_speed">The fan speed did not change</string>
+    <string name="hub_failed_fan_source">The temperature source of the fan did not change</string>
+    <string name="hub_failed_leds_on">The stick LEDs did not change</string>
+    <string name="hub_failed_led_colour">The colour of the stick LEDs did not change</string>
+    <string name="hub_failed_led_brightness">The brightness of the stick LEDs did not change</string>
+    <string name="hub_failed_charge_limit">The charge limit did not change</string>
+    <string name="hub_failed_charge_separation">The charge separation did not change</string>
+    <string name="hub_failed_refresh_rate">The refresh rate did not change</string>
+    <string name="hub_failed_controller_style">The controller style did not change</string>
+    <string name="hub_failed_trigger_mode">The trigger mode did not change</string>
+    <string name="hub_failed_screen_brightness">The screen brightness did not change</string>
 </resources>

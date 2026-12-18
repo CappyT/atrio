@@ -173,6 +173,9 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
                 }
         }
         scope.launch {
+            functions.failedWrites.collect { name -> failedWriteText(name)?.let { say(appContext.getString(it)) } }
+        }
+        scope.launch {
             commandTiles.events.collect {
                 val text = runMessage(it)
                 say(appContext.getString(text.res, *text.args.toTypedArray()))

@@ -111,7 +111,9 @@ fun HomeScreen(hub: Hub) {
     val locale = LocalConfiguration.current.locales[0]
     Box(Modifier.fillMaxSize()) {
         Clock(now, locale, Modifier.padding(start = Sizes.ScreenSide, top = Sizes.ScreenTop))
-        ReadingsRow(hub.readingsRow(), Modifier.align(Alignment.TopEnd).padding(top = Sizes.ReadingsTop, end = Sizes.ScreenSide))
+        if (!hub.panelOpen) {
+            ReadingsRow(hub.readingsRow(), Modifier.align(Alignment.TopEnd).padding(top = Sizes.ReadingsTop, end = Sizes.ScreenSide))
+        }
         val shown = state
         if (shown != null) {
             val labels = remember(apps) { apps.orEmpty().associate { it.component to it.label } }

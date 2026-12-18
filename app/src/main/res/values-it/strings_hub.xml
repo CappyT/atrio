@@ -16,4 +16,17 @@
     <string name="hub_command_long">%1$s: ha impiegato troppo tempo</string>
     <string name="hub_command_unstarted">%1$s: non è partito</string>
     <string name="hub_command_other_runs">Un altro comando è in esecuzione</string>
+    <string name="hub_failed_performance_mode">La modalità di prestazioni non è cambiata</string>
+    <string name="hub_failed_fan_mode">La modalità della ventola non è cambiata</string>
+    <string name="hub_failed_fan_speed">La velocità della ventola non è cambiata</string>
+    <string name="hub_failed_fan_source">La sorgente di temperatura della ventola non è cambiata</string>
+    <string name="hub_failed_leds_on">I LED degli stick non sono cambiati</string>
+    <string name="hub_failed_led_colour">Il colore dei LED degli stick non è cambiato</string>
+    <string name="hub_failed_led_brightness">La luminosità dei LED degli stick non è cambiata</string>
+    <string name="hub_failed_charge_limit">Il limite di carica non è cambiato</string>
+    <string name="hub_failed_charge_separation">La separazione della carica non è cambiata</string>
+    <string name="hub_failed_refresh_rate">La frequenza di aggiornamento non è cambiata</string>
+    <string name="hub_failed_controller_style">Lo stile del controller non è cambiato</string>
+    <string name="hub_failed_trigger_mode">La modalità dei grilletti non è cambiata</string>
+    <string name="hub_failed_screen_brightness">La luminosità dello schermo non è cambiata</string>
 </resources>
