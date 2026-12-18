@@ -110,3 +110,10 @@ tasks.configureEach {
         dependsOn(checkNoInternetPermission)
     }
 }
+
+// /tmp is RAM on the workstation, so each test JVM gets its temp folder under build/.
+tasks.withType<Test>().configureEach {
+    val testTmp = layout.buildDirectory.dir("tmp/test-jvm")
+    systemProperty("java.io.tmpdir", testTmp.get().asFile.absolutePath)
+    doFirst { testTmp.get().asFile.mkdirs() }
+}
