@@ -46,6 +46,10 @@ The lights section SHALL let the owner turn the stick LEDs on and off, select th
 - **WHEN** the stick LEDs are on and the owner changes the hue
 - **THEN** both sticks show a colour with the new hue, and the device holds that colour
 
+#### Scenario: Saturation to zero and back
+- **WHEN** the device holds a colour with a hue of 240 degrees, and the owner moves the saturation to 0 and then up again
+- **THEN** the device holds a colour with a hue of 240 degrees
+
 #### Scenario: Colour that is not in the set
 - **WHEN** the device holds a colour that is not in the set of colours
 - **THEN** the hue and the saturation of the lights section show that colour, and no colour of the set is selected

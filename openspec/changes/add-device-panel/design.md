@@ -353,7 +353,9 @@ Colour of the owner for the stick LEDs (owner decision: a hue and a saturation):
 - The saturation slider has 21 places, from 0 to 100 % in steps of 5. Its track goes from white to the full colour of the hue of the device, with no fill.
 - The Hub reads the colour of the device as a hue, a saturation and a value. Each slider shows the place that is nearest to the colour of the device.
 - A change of a slider writes the colour of the hue place and the saturation place, at the value 1. The brightness slider sets how bright the LEDs are, so the Hub writes no darker colour.
-- A grey has no hue: when the saturation of the device is 0, the hue slider shows place 0, and a move of the hue slider also sets the saturation to 100 %.
+- A grey has no hue. The lights section keeps the last hue place: the place of the last colour of the device that had a saturation over 0, or the place of the last move of the hue slider. It keeps it while the page is open, also across a turn of the screen or a new activity. When the page opens with a grey, the place is 0.
+- When the saturation of the device is 0, the hue slider shows the last hue place, the saturation track goes from white to the full colour of that place, and a rise of the saturation writes a colour of that place. A fall of the saturation to 0 and a rise therefore give the same hue again.
+- When the saturation of the device is 0, a move of the hue slider also sets the saturation to 100 %.
 - Both sliders follow the rules of each slider of this change: the hold of 500 ms, the step from the value that waits, the stop at each end, the move feedback.
 - The conversion between a colour and its hue, saturation and value is pure code in `device`, with JVM tests.
 
