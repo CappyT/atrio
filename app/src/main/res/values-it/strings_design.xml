@@ -41,4 +41,8 @@
     <string name="design_gallery_color">Colore</string>
     <string name="design_gallery_card_label">Curva del modo Smart</string>
     <string name="design_gallery_card_text">Ora: 41°, 20%</string>
+    <string name="design_gallery_glyph">Icona</string>
+    <string name="design_gallery_trigger_analog">Analogico</string>
+    <string name="design_gallery_trigger_digital">Digitale</string>
+    <string name="design_gallery_trigger_both">Entrambi</string>
 </resources>

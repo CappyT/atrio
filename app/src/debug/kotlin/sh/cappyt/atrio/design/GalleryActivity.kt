@@ -363,11 +363,10 @@ private fun ControlsSample() {
                 stringResource(R.string.design_gallery_reading_mode),
                 stringResource(R.string.design_gallery_mode_high),
             )
-            val fans = fanModes()
             var mode by remember { mutableIntStateOf(1) }
-            var fan by remember { mutableIntStateOf(2) }
+            var glyph by remember { mutableIntStateOf(7) }
             var brightness by remember { mutableIntStateOf(12) }
-            var volume by remember { mutableIntStateOf(5) }
+            val volume = 5
             ValueRow(
                 stringResource(R.string.design_gallery_menu_performance),
                 modes[mode],
@@ -376,27 +375,32 @@ private fun ControlsSample() {
                 onNext = { focus = 0; mode = (mode + 1).coerceAtMost(modes.lastIndex) },
             )
             ValueRow(
-                stringResource(R.string.design_gallery_menu_fan),
-                fans[fan],
+                stringResource(R.string.design_gallery_glyph),
+                GLYPH_NAMES[glyph],
                 focus == 1,
-                onPrevious = { focus = 1; fan = (fan - 1).coerceAtLeast(0) },
-                onNext = { focus = 1; fan = (fan + 1).coerceAtMost(fans.lastIndex) },
+                onPrevious = { focus = 1; glyph = (glyph - 1).coerceAtLeast(0) },
+                onNext = { focus = 1; glyph = (glyph + 1).coerceAtMost(GLYPH_NAMES.lastIndex) },
+                icon = commandGlyph(GLYPH_NAMES[glyph]),
             )
+            // The brightness follows each move, as a device that takes the write.
+            // The volume keeps its place, as a device that refuses the write: the slider returns after the hold.
+            val brightnessHold = rememberSliderHold(brightness)
+            val volumeHold = rememberSliderHold(volume)
             SliderRow(
                 stringResource(R.string.design_gallery_brightness),
-                stringResource(R.string.design_gallery_percent, brightness * 5),
-                brightness,
+                stringResource(R.string.design_gallery_percent, brightnessHold.shown * 5),
+                brightnessHold.shown,
                 last = 20,
                 focused = focus == 2,
-                onPlace = { focus = 2; brightness = it },
+                onPlace = { focus = 2; brightnessHold.move(it); brightness = it },
             )
             SliderRow(
                 stringResource(R.string.design_gallery_volume),
-                stringResource(R.string.design_gallery_percent, volume * 100 / 15),
-                volume,
+                stringResource(R.string.design_gallery_percent, volumeHold.shown * 100 / 15),
+                volumeHold.shown,
                 last = 15,
                 focused = focus == 3,
-                onPlace = { focus = 3; volume = it },
+                onPlace = { focus = 3; volumeHold.move(it) },
             )
             // In each row: no focus, focus, active, active in focus. The tiles of the second row run.
             val tiles = listOf(
@@ -442,9 +446,9 @@ private fun ControlsSample() {
             SegmentedControl(fanModes(), fan, focus == 10, { focus = 10; fan = it })
             SegmentedControl(
                 listOf(
-                    stringResource(R.string.design_gallery_mode_standard),
-                    stringResource(R.string.design_gallery_reading_mode),
-                    stringResource(R.string.design_gallery_mode_high),
+                    stringResource(R.string.design_gallery_trigger_analog),
+                    stringResource(R.string.design_gallery_trigger_digital),
+                    stringResource(R.string.design_gallery_trigger_both),
                 ),
                 mode,
                 focus == 0 || focus == 11,
@@ -474,6 +478,8 @@ private fun fanModes() = listOf(
     stringResource(R.string.design_gallery_fan_sport),
     stringResource(R.string.design_gallery_fan_custom),
 )
+
+private val GLYPH_NAMES = listOf("terminal", "shield", "sync", "power", "network", "speaker", "screen", "rocket")
 
 private val LED_COLORS = listOf(0xFFFFFFFF, 0xFFFFFF00, 0xFFFF6700, 0xFFFF008C, 0xFFFF0000, 0xFF0000FF, 0xFF00FF00).map { Color(it) }
 

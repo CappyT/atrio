@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -51,7 +52,7 @@ fun Tile(
     ) {
         if (running) RunningRing(color) else Glyph(icon, color, Sizes.TileGlyph)
         Spacer(Modifier.height(Sizes.TileGlyphGap))
-        Label(label, Type.Tile, color = color)
+        Label(label, Type.Tile, Modifier.padding(horizontal = Sizes.TileLabelSide), color)
     }
 }
 

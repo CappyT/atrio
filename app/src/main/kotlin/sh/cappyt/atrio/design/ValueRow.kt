@@ -3,9 +3,11 @@ package sh.cappyt.atrio.design
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,11 +16,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 
 /**
  * A row with a label and one value of a list, between an arrow to the value before and an arrow to the value after.
  * In focus the row gets the ring and its value turns to a Paper pill. A tap on an arrow calls [onPrevious] or [onNext].
+ * With an [icon], the value shows that glyph before its text.
  */
 @Composable
 fun ValueRow(
@@ -28,6 +32,7 @@ fun ValueRow(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
 ) {
     val focus = progress(focused)
     val color = blend(Palette.Paper, Palette.Ink, focus)
@@ -59,6 +64,10 @@ fun ValueRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Glyph(rememberVectorPainter(Glyphs.Left), arrow, Sizes.ValueArrow)
+            }
+            if (icon != null) {
+                Glyph(rememberVectorPainter(icon), color, Sizes.ValueGlyph)
+                Spacer(Modifier.width(Sizes.ValueGlyphGap))
             }
             Label(value, Type.Value, color = color)
             Box(

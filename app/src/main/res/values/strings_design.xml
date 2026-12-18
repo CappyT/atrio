@@ -66,4 +66,8 @@
     <string name="design_gallery_color">Colour</string>
     <string name="design_gallery_card_label">Smart mode curve</string>
     <string name="design_gallery_card_text">Now: 41°, 20%</string>
+    <string name="design_gallery_glyph">Glyph</string>
+    <string name="design_gallery_trigger_analog">Analog</string>
+    <string name="design_gallery_trigger_digital">Digital</string>
+    <string name="design_gallery_trigger_both">Both</string>
 </resources>

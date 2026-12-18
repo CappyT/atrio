@@ -92,6 +92,7 @@ object Sizes {
     val OptionRowIcon = 24.dp
     val OptionRowIconGap = 10.dp
     const val OptionRowAlpha = 0.85f
+    const val NoChangeAlpha = 0.5f
     val ValueHeight = 36.dp
     val ValuePadding = 10.dp
     val ValueRadius = 10.dp
@@ -162,6 +163,8 @@ object Sizes {
     val ValueArrow = 16.dp
     val ValueArrowGap = 8.dp
     const val ValueArrowAlpha = 0.7f
+    val ValueGlyph = 20.dp
+    val ValueGlyphGap = 8.dp
 
     val SliderRowHeight = 60.dp
     val SliderRowPaddingTop = 9.dp
@@ -178,6 +181,7 @@ object Sizes {
     val TileRadius = 14.dp
     val TileGlyph = 22.dp
     val TileGlyphGap = 4.dp
+    val TileLabelSide = 4.dp
     val TileRing = 22.dp
     val TileRingStroke = 2.dp
 
