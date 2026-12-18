@@ -141,6 +141,24 @@ Commands:
 - [x] 5.5 `logic` Needs: 5.4. Writes: `openspec/changes/add-device-panel/verification.md`. Run the frame check of the design section "Checks" on the release build: open the panel with key code 100 on the home screen. The store of the owner holds the built-in landscape Backdrop: when it holds another, record that Backdrop and do not change it. Read the memory of the Hub with the panel open (`dumpsys meminfo sh.cappyt.atrio`). Check: `verification.md` has the share of the line "Janky frames" and the memory value. The share is at most 5 %.
 - [ ] 5.6 `logic` Needs: 5.5, and task 5.4 of `add-home-hub` in the same sitting. Writes: `openspec/changes/add-device-panel/verification.md`. Owner session. The owner changes the controller style in the Device Page and reads the legend. The owner looks at two colours of the stick LEDs, hears the fan in the Sport and the Quiet mode, presses the volume keys with the panel open, and uses the panel and the page with the gamepad. Check: the lines of `verification.md` for the scenarios "Controller style", "Select a colour", "Custom speed" and "Volume key" have their result, and the owner accepts the panel and the page.
 
+## 6. Owner feedback
+
+- [ ] 6.1 `logic` Needs: 5.5. Writes: `M/feedback/**`, `M/input/**`, `M/design/Motion.kt`, `M/StickDriver.kt`, `M/ActionRouting.kt`, `M/HomeActivity.kt`, `M/Hub.kt`, `T/feedback/**`, `T/input/**`, `T/*.kt`, `A/feedback/**`, `A/FastInputDeviceTest.kt`, `openspec/changes/add-device-panel/verification.md`. Find the cause of the skipped animations and sounds with fast presses, as the design section "Owner feedback after the first use" says, and fix it. First step: a repeatable run on the device that shows the fault with numbers, before a change of code. If the cause is in a file outside the Writes, stop and report. Check:
+  - The report names the measured cause, with the numbers before the fix.
+  - A JVM test or an instrumented test fails before the fix and passes after it.
+  - On the device, five right presses 50 ms apart on the Library grid move the focus by five apps, and the feedback log prints `sound FocusMove` five times.
+  - On the device, three pushes of the stick 100 ms apart move the focus by three apps. An instrumented test sends the motion events.
+  - On the device, no call of the feedback takes more than 4 ms on the main thread during the five presses.
+  - On the device, the frame check of the design section "Checks" passes during 20 presses 60 ms apart on the Library grid: at most 5 % on the line "Janky frames".
+  - `./gw :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` passes.
+  - `verification.md` has the rows of the two scenarios of the requirement "Each press acts".
+- [ ] 6.2 `UI` Needs: 5.5. Writes: `M/design/Legend.kt`, `M/design/Tokens.kt`, `D/design/**`, `T/design/**`, `M/input/KeyMap.kt`, `T/input/KeyMapTest.kt`, `M/Hub.kt`, `M/panel/PanelHost.kt`, `docs/design/README.md`. Give the legend entry of a shoulder button the bumper cap of the design section "Owner feedback after the first use". Add the sizes to the legend table of `docs/design/README.md`. Check:
+  - A JVM test passes for the kind of each button of the legend: L1 and R1 are shoulder buttons, A, B, X and Y are face buttons.
+  - On the device, a screenshot of the home screen shows R1 in a bumper cap with its outer top corner at the right, and A, X and Y in round caps.
+  - On the device, a screenshot of the Library shows L1 in a bumper cap with its outer top corner at the left.
+  - The sizes of the bumper cap in the screenshot equal the design within 2 px.
+  - `./gw :app:testDebugUnitTest :app:assembleDebug` passes.
+
 ## Workflow follow-up
 
 - Run the `spec-review` skill in drift mode on this change.

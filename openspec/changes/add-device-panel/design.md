@@ -336,6 +336,23 @@ Phase 1 uses X to pin and Y to hide on the Library page. The Device button is th
 - The home screen does not handle the secondary action (Y), so the default opens the Device Panel. The start of the vendor Handheld Settings leaves the home screen.
 - While the options panel or the move mode of the home screen is active, the home screen takes Y and does nothing.
 
+### Owner feedback after the first use
+
+The owner used the release candidate on 2026-12-18 and named three points. Tasks 6.1 to 6.3 of `tasks.md` cover them.
+
+Fast presses:
+
+- With fast presses of a button or fast pushes of the stick, the animations and the sounds skip, and the focus seems to wait for the end of an animation.
+- The key press rule and the stick driver of phase 1 run each new press: only a held direction passes the repeat limit. The cause is therefore not known from the code. Task 6.1 measures it on the device before it changes code.
+- The rule after the fix: each press moves the focus at once. A focus animation that runs starts again from the place where it is, toward the new element. A sound that plays starts again. No call of the feedback blocks the main thread.
+
+Legend key caps:
+
+- A face button (A, B, X, Y) keeps the round cap of phase 1.
+- A shoulder button (L1, R1) has a bumper cap, as on an Xbox controller: 24 dp high, at least 34 dp wide, corners of 7 dp, and the outer top corner of 12 dp (top left for L1, top right for R1).
+- Start keeps the cap of phase 1, which grows with its text.
+- `KeyMap` gives each legend entry the kind of its button. The legend, the footer of the Device Panel and the gallery use the same cap.
+
 ### Languages
 
 - Each new package has its English and Italian string files. The mode names come from the strings of phase 1.
