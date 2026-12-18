@@ -17,7 +17,7 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 
 - One Retroid Pocket 6 over adb, shared by every agent.
 - adb sees the device only with the Bash sandbox off (`dangerouslyDisableSandbox`).
-- Hold the device lock for a whole device sequence: put install, start and screenshot in one script and run `tools/with-device bash <script>`. Run instrumented tests as `tools/with-device ./gw :app:connectedDebugAndroidTest`.
+- Hold the device lock for a whole device sequence: put install, start and screenshot in one script and run `tools/with-device bash <script>`.
 - Wake the screen first: `adb shell input keyevent KEYCODE_WAKEUP`, then `adb shell wm dismiss-keyguard`.
 - Install with `adb install -r <apk>`.
 - Save a screenshot with `adb exec-out screencap -p > .scratch/checks/<task>-<name>.png`, and look at it.
