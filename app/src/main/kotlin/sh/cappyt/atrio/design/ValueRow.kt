@@ -60,7 +60,7 @@ fun ValueRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.fillMaxHeight().taps(onPrevious).padding(start = Sizes.ValuePadding, end = Sizes.ValueArrowGap / 2),
+                Modifier.fillMaxHeight().taps(onPrevious).padding(start = Sizes.ValuePadding, end = Sizes.ValueArrowGap),
                 contentAlignment = Alignment.Center,
             ) {
                 Glyph(rememberVectorPainter(Glyphs.Left), arrow, Sizes.ValueArrow)
@@ -71,7 +71,7 @@ fun ValueRow(
             }
             Label(value, Type.Value, color = color)
             Box(
-                Modifier.fillMaxHeight().taps(onNext).padding(start = Sizes.ValueArrowGap / 2, end = Sizes.ValuePadding),
+                Modifier.fillMaxHeight().taps(onNext).padding(start = Sizes.ValueArrowGap, end = Sizes.ValuePadding),
                 contentAlignment = Alignment.Center,
             ) {
                 Glyph(rememberVectorPainter(Glyphs.Right), arrow, Sizes.ValueArrow)
