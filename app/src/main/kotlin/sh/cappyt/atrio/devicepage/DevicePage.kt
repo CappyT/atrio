@@ -4,15 +4,17 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -61,6 +63,7 @@ import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.FunctionControl
 import sh.cappyt.atrio.device.VendorModes
 import sh.cappyt.atrio.device.powerText
+import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.FocusMenu
 import sh.cappyt.atrio.input.MenuFocus
 import sh.cappyt.atrio.input.Outcome
@@ -71,7 +74,7 @@ private val FocusSaver = listSaver<MenuFocus, Any>(
 )
 
 // The ring of a control draws outside the control: the list is larger than its place by this much, so it does not clip the ring.
-private val RingBleed = Sizes.RowRingGap + Sizes.RowRingWidth
+internal val RingBleed = Sizes.RowRingGap + Sizes.RowRingWidth
 
 private val LineGap = 4.dp
 
@@ -162,7 +165,16 @@ fun DevicePage(hub: Hub) {
     var focus by rememberSaveable(stateSaver = FocusSaver) { mutableStateOf(MenuFocus()) }
     val section = Section.entries[focus.entry.coerceIn(Section.entries.indices)]
     val rows = controls(section)
-    val current = FocusMenu.clamp(focus, Section.entries.size, rows.size)
+    val tiles by hub.commandTiles.tiles.collectAsState()
+    var editor by rememberSaveable(stateSaver = EditorSaver) { mutableStateOf<Editor?>(null) }
+    val inCommands = section == Section.Commands
+    val current = FocusMenu.clamp(focus, Section.entries.size, if (inCommands) commandRows(tiles) else rows.size)
+
+    val typing = editor?.typing == true
+    DisposableEffect(typing) {
+        hub.holdTextFocus(typing)
+        onDispose { hub.holdTextFocus(false) }
+    }
 
     val sliders = mapOf(
         Control.FanSpeed to rememberSlider(functions.fanSpeed),
@@ -198,11 +210,25 @@ fun DevicePage(hub: Hub) {
         )
     }
 
+    /** Runs [action] in the commands section, from the state that [from] gives. */
+    fun commandAct(action: Action, from: (CommandsState) -> CommandsState = { it }): Outcome {
+        val store = hub.commandTiles
+        val handled = handleCommands(action, from(CommandsState(focus, editor)), store.tiles.value, store::save, store::remove)
+        focus = handled.state.focus
+        editor = handled.state.editor
+        handled.message?.let { hub.say(context.getString(it.text)) }
+        return handled.outcome
+    }
+
     hub.ActionHandler { action ->
-        val handled = handle(action, current, ::state)
-        focus = handled.focus
-        handled.run?.let(::run)
-        handled.outcome
+        if (inCommands) {
+            commandAct(action)
+        } else {
+            val handled = handle(action, current, ::state)
+            focus = handled.focus
+            handled.run?.let(::run)
+            handled.outcome
+        }
     }
 
     /** A touch on a control gives it the focus. [change] is the change of that touch. */
@@ -229,49 +255,74 @@ fun DevicePage(hub: Hub) {
         else -> null
     }
 
+    val commandTouch: ((CommandsState) -> CommandsState, Action) -> Unit = { from, action -> hub.report(commandAct(action, from)) }
+    val items = if (inCommands) commandLegend(CommandsState(current, editor), tiles).map { it.action to it.text } else legend(current).map { it.action to it.text }
+
     val entries = Section.entries.map { MenuEntry(stringResource(it.title), rememberVectorPainter(it.glyph)) }
-    MenuPage(
-        title = stringResource(R.string.hub_device_title),
-        entries = entries,
-        selected = current.entry,
-        onSelect = {
-            val to = MenuFocus(it)
-            if (to != current) {
-                focus = to
-                hub.report(Outcome.Moved)
-            }
-        },
-        heading = entries[current.entry].label,
-        legend = legend(current).map { hub.legendEntry(it.action, stringResource(it.text)) },
-        info = info,
-    ) {
-        if (section == Section.Commands) {
-            Label(
-                stringResource(R.string.devicepage_commands_none),
-                Type.Secondary,
-                color = Palette.Paper.copy(alpha = Sizes.SecondaryAlpha),
-            )
-        } else {
-            key(section) {
-                ControlList(rows, current.row.takeIf { current.inContent }) { control, focused ->
-                    val slider = sliders[control]
-                    when {
-                        slider != null -> {
-                            val enabled = control != Control.FanSpeed || fanSpeedEnabled(fanMode)
-                            Slider(control, slider, focused, enabled) { place ->
-                                if (enabled) touch(control) { slider.set(place) } else touch(control)
-                            }
-                        }
-                        control.kind == Kind.Row -> OptionRow(
-                            stringResource(control.label),
-                            focused,
-                            onClick = { touch(control) { open(control) } },
-                            modifier = Modifier.fillMaxWidth(),
+    Box(Modifier.fillMaxSize()) {
+        MenuPage(
+            title = stringResource(R.string.hub_device_title),
+            entries = entries,
+            selected = current.entry,
+            onSelect = {
+                val to = MenuFocus(it)
+                if (to != current || editor != null) {
+                    focus = to
+                    editor = null
+                    hub.report(Outcome.Moved)
+                }
+            },
+            heading = entries[current.entry].label,
+            legend = items.map { (action, text) -> hub.legendEntry(action, stringResource(text)) },
+            info = info,
+        ) {
+            val open = editor
+            if (inCommands) {
+                key(open != null) {
+                    if (open == null) {
+                        CommandList(CommandsState(current), tiles, commandTouch)
+                    } else {
+                        CommandEditor(
+                            editor = open,
+                            output = tiles.firstOrNull { it.id == open.id }?.output.orEmpty(),
+                            change = { change -> editor = editor?.let(change) },
+                            touch = { change, action -> commandTouch({ it.copy(editor = it.editor?.let(change)) }, action) },
                         )
-                        else -> FunctionItem(functions, control, focused, ::touch)
+                    }
+                }
+            } else {
+                key(section) {
+                    RowList(rows.size, current.row.takeIf { current.inContent }, key = { rows[it].name }) { index, focused ->
+                        val control = rows[index]
+                        val slider = sliders[control]
+                        when {
+                            slider != null -> {
+                                val enabled = control != Control.FanSpeed || fanSpeedEnabled(fanMode)
+                                Slider(control, slider, focused, enabled) { place ->
+                                    if (enabled) touch(control) { slider.set(place) } else touch(control)
+                                }
+                            }
+                            control.kind == Kind.Row -> OptionRow(
+                                stringResource(control.label),
+                                focused,
+                                onClick = { touch(control) { open(control) } },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            else -> FunctionItem(functions, control, focused, ::touch)
+                        }
                     }
                 }
             }
+        }
+        val asked = editor
+        val answer = asked?.question
+        if (asked != null && answer != null) {
+            RemoveQuestion(
+                name = tiles.firstOrNull { it.id == asked.id }?.name.orEmpty(),
+                focused = answer,
+                onAnswer = { to -> commandTouch({ it.copy(editor = it.editor?.copy(question = to)) }, Action.Confirm) },
+                onOutside = { commandTouch({ it }, Action.Back) },
+            )
         }
     }
 }
@@ -297,8 +348,9 @@ private val Control.label: Int
         Control.RefreshRate -> R.string.devicepage_section_screen
     }
 
+/** The rows of a section, with the row [focused] in view. */
 @Composable
-private fun ColumnScope.ControlList(rows: List<Control>, focused: Int?, item: @Composable (Control, Boolean) -> Unit) {
+internal fun ColumnScope.RowList(count: Int, focused: Int?, key: (Int) -> Any, item: @Composable (Int, Boolean) -> Unit) {
     val list = rememberLazyListState()
     if (focused != null) KeepInView(list, focused, Sizes.ListFade)
     LazyColumn(
@@ -307,7 +359,7 @@ private fun ColumnScope.ControlList(rows: List<Control>, focused: Int?, item: @C
         contentPadding = PaddingValues(RingBleed),
         verticalArrangement = Arrangement.spacedBy(Sizes.ContentGap),
     ) {
-        itemsIndexed(rows, key = { _, control -> control.name }) { index, control -> item(control, index == focused) }
+        items(count, key = key) { index -> item(index, index == focused) }
     }
 }
 
@@ -427,7 +479,7 @@ private fun Line(text: String) {
 }
 
 // A list item has no height limit: an edge with no limit stays as it is.
-private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints ->
     val edge = by.roundToPx()
     fun grow(size: Int) = if (size == Constraints.Infinity) size else size + 2 * edge
     val placeable = measurable.measure(
