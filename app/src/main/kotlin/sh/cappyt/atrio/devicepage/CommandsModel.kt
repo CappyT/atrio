@@ -34,6 +34,12 @@ data class Editor(
     fun withName(text: String): Editor = copy(name = text.replace("\n", "").take(NAME_LIMIT))
 }
 
+/**
+ * A touch on [row] gives it the focus. The text focus of another row ends first, so the action of the touch runs on a
+ * row with no field in the way.
+ */
+fun Editor.touchRow(row: EditorRow): Editor = copy(row = row, typing = typing && row == this.row)
+
 fun editorOf(tile: CommandTile): Editor = Editor(tile.id, tile.name, tile.glyph, tile.command)
 
 enum class Missing(val text: Int) {

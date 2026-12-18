@@ -154,7 +154,7 @@ internal fun ColumnScope.CommandEditor(
 
     RowList(items.size, items.indexOf(editor.row), key = { items[it]?.name ?: "output" }) { index, focused ->
         val row = items[index]
-        fun confirm() = touch({ it.copy(row = row ?: it.row) }, Action.Confirm)
+        fun confirm() = touch({ if (row == null) it else it.touchRow(row) }, Action.Confirm)
         when (row) {
             EditorRow.Name -> TextRow(
                 label = stringResource(R.string.devicepage_command_name),
@@ -170,8 +170,8 @@ internal fun ColumnScope.CommandEditor(
                 label = stringResource(R.string.devicepage_command_glyph),
                 value = stringResource(glyphText(editor.glyph)),
                 focused = focused,
-                onPrevious = { touch({ it.copy(row = EditorRow.Glyph) }, Action.MoveLeft) },
-                onNext = { touch({ it.copy(row = EditorRow.Glyph) }, Action.MoveRight) },
+                onPrevious = { touch({ it.touchRow(EditorRow.Glyph) }, Action.MoveLeft) },
+                onNext = { touch({ it.touchRow(EditorRow.Glyph) }, Action.MoveRight) },
                 modifier = Modifier.fillMaxWidth(),
                 icon = commandGlyph(editor.glyph),
             )

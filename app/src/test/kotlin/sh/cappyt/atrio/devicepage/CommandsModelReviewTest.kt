@@ -25,9 +25,8 @@ class CommandsModelReviewTest {
 
     /** The touch path of `CommandEditor`: a tap on [row] sets the row of the editor, then runs [action]. */
     private fun tap(row: EditorRow, action: Action, state: CommandsState): CommandsHandled =
-        act(action, state.copy(editor = state.editor?.copy(row = row)))
+        act(action, state.copy(editor = state.editor?.touchRow(row)))
 
-    @Ignore("review: B1")
     @Test
     fun aTapOnSaveWhileTheCommandRowHasTheTextFocusSavesTheTile() {
         val typing = editing(editorOf(tile).copy(command = "sync && echo ok", row = EditorRow.Command, typing = true))
@@ -36,7 +35,6 @@ class CommandsModelReviewTest {
         assertEquals(null, handled.state.editor)
     }
 
-    @Ignore("review: B1")
     @Test
     fun aTapOnAnotherRowNeverLeavesTheTextFocusOnARowThatHasNoField() {
         val typing = editing(Editor(name = "a", command = "b", row = EditorRow.Name, typing = true))
