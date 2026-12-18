@@ -2,7 +2,7 @@
 
 `design.md` holds every decision and value that a task needs. A task makes no decision of its own: when something is not decided, the agent stops and asks.
 
-- Kind: `UI` tasks go to the UI agent, `logic` tasks to a general agent.
+- Kind: a `UI` task that draws a whole surface goes to the UI agent. Each other `UI` task and each `logic` task goes to a general agent.
 - Needs: the tasks that must be done first. At most four tasks run at the same time.
 - Writes: the only paths that the task may create or change. A needed change in another path is a question for the main session.
 - Check: what shows that the task is done. Each condition must hold.
