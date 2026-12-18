@@ -446,7 +446,8 @@ private fun <T : Any> Segment(
                 SegmentedControl(options, selected, focused = false, onSelect = onSelect, small = true)
             }
             inCard -> Card(Modifier.fillMaxWidth(), stringResource(control.label)) {
-                SegmentedControl(options, selected, focused, onSelect, Modifier.fillMaxWidth())
+                // The ring of the control stays clear of the label of the card.
+                SegmentedControl(options, selected, focused, onSelect, Modifier.padding(top = RingBleed).fillMaxWidth())
             }
             else -> SegmentedControl(options, selected, focused, onSelect, Modifier.fillMaxWidth())
         }
