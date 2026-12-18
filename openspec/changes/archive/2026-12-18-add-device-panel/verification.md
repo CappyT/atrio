@@ -206,4 +206,6 @@ The last drift review ran after the owner session. Its fixes changed the code in
 
 The scenario "Click with an app in focus" names the home screen. On the release build, an injected click of the left stick on the home screen with ES-DE in focus started no app: the Hub stayed in front.
 
+The owner then tried both by hand on this build: a click of a stick has no action in the Hub, and the right stick works in a game, so the restore of the vendor option "Disable joysticks" holds for both sticks.
+
 The device holds this release build: the hash of the installed APK equals the hash of the file. One start shows no crash, the HOME intent resolves to `sh.cappyt.atrio.HomeActivity`, and `settings list system` is the same before and after the checks. The sounds setting of the owner is off, as before the checks.
