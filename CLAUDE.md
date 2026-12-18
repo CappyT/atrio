@@ -18,7 +18,8 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 - One Retroid Pocket 6 over adb, shared by every agent.
 - adb sees the device only with the Bash sandbox off (`dangerouslyDisableSandbox`).
 - Hold the device lock for a whole device sequence: put install, start and screenshot in one script and run `tools/with-device bash <script>`.
-- Wake the screen first: `adb shell input keyevent KEYCODE_WAKEUP`, then `adb shell wm dismiss-keyguard`.
+- The screen is OLED: keep it off when a step does not need it. Wake it only for a sequence that needs the screen (a key event, a touch, a screenshot, a UI test): `adb shell input keyevent KEYCODE_WAKEUP`, then `adb shell wm dismiss-keyguard`. A read of a setting, an install and a test with no UI need no wake.
+- End each device script with the screen off: `adb shell input keyevent KEYCODE_SLEEP` as its last command, also when the script fails (use a `trap`). Do not hold the screen on during a build or a long wait.
 - Install with `adb install -r <apk>`.
 - Save a screenshot with `adb exec-out screencap -p > .scratch/checks/<task>-<name>.png`, and look at it.
 - Atrio is the home app of the owner: the release build of `main` holds the home role, and its store holds the Pinned Apps of the owner. Read the holder with `adb shell dumpsys role`. The rollback command is in `README.md`.
