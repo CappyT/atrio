@@ -9,7 +9,7 @@ A Command Tile holds a command of any length, and a command of the owner can run
 ### Requirement: Command length
 Atrio SHALL run a command of any length completely. A command that is longer than the Root Helper runs inline SHALL run through a script file in the private storage of Atrio. Atrio SHALL NOT send a command that the Root Helper cuts. After the run, Atrio SHALL remove the script file.
 
-#### Scenario: Long command
+#### Scenario: Command over the limit
 - **WHEN** a part of Atrio asks for a command of 2000 characters that writes a marker with its last statement
 - **THEN** the marker is written, and the caller receives the exit code of the command
 
