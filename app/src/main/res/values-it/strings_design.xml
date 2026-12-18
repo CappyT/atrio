@@ -29,4 +29,16 @@
     <string name="design_gallery_date">giovedì 17 dicembre</string>
     <string name="design_gallery_opened">Aperto ieri</string>
     <string name="design_gallery_counts">10 app, 6 nascoste</string>
+    <string name="design_gallery_brightness">Luminosità</string>
+    <string name="design_gallery_volume">Volume</string>
+    <string name="design_gallery_fan_off">Spenta</string>
+    <string name="design_gallery_fan_quiet">Piano</string>
+    <string name="design_gallery_fan_custom">Manuale</string>
+    <string name="design_gallery_tile_power">Riavvia</string>
+    <string name="design_gallery_tile_network">Rete</string>
+    <string name="design_gallery_tile_rocket">Turbo</string>
+    <string name="design_gallery_tile_long">Nome di comando lungo</string>
+    <string name="design_gallery_color">Colore</string>
+    <string name="design_gallery_card_label">Curva del modo Smart</string>
+    <string name="design_gallery_card_text">Ora: 41°, 20%</string>
 </resources>

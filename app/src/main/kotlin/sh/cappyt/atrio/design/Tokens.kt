@@ -116,6 +116,71 @@ object Sizes {
     const val ScrollThumbAlpha = 0.4f
     val ListFade = 24.dp
 
+    val SegmentHeight = 48.dp
+    val SegmentRadius = 14.dp
+    val SegmentPadding = 4.dp
+    val SegmentGap = 2.dp
+    val SegmentOptionRadius = 11.dp
+    const val SegmentAlpha = 0.82f
+    val SmallSegmentHeight = 36.dp
+    val SmallSegmentRadius = 10.dp
+    val SmallSegmentPadding = 3.dp
+    val SmallSegmentOptionRadius = 8.dp
+    val SmallSegmentOptionPadding = 12.dp
+
+    const val CardAlpha = 0.85f
+    val CardRadius = 18.dp
+    val CardPaddingTop = 12.dp
+    val CardPaddingSide = 16.dp
+    val CardPaddingBottom = 8.dp
+    val CardLabelGap = 2.dp
+    const val CardLabelAlpha = 0.82f
+
+    val ColorDot = 24.dp
+    val ColorDotGap = 10.dp
+    val ColorRingWidth = 2.dp
+    val ColorRingGap = 3.dp
+
+    val PanelWidth = 348.dp
+    val PanelEdge = 12.dp
+    val PanelRadius = 22.dp
+    val PanelPaddingVertical = 14.dp
+    val PanelPaddingSide = 18.dp
+    val PanelGap = 9.dp
+    val PanelHeaderHeight = 30.dp
+    const val PanelAlpha = 0.96f
+    const val PanelReadingsAlpha = 0.82f
+    const val PanelFooterAlpha = 0.9f
+    val PanelShadowLeft = 4.dp
+    val PanelShadowDown = 6.dp
+    const val PanelShadowAlpha = 0.45f
+
+    val PanelRowRadius = 14.dp
+    val ValueRowHeight = 52.dp
+    val ValueRowPaddingStart = 14.dp
+    val ValueRowPaddingEnd = 8.dp
+    val ValueArrow = 16.dp
+    val ValueArrowGap = 8.dp
+    const val ValueArrowAlpha = 0.7f
+
+    val SliderRowHeight = 60.dp
+    val SliderRowPaddingTop = 9.dp
+    val SliderRowPaddingSide = 14.dp
+    val SliderTrackTop = 11.dp
+    val SliderTrack = 8.dp
+    val SliderThumb = 22.dp
+    val SliderThumbShadowDown = 3.dp
+    const val SliderThumbShadowAlpha = 0.60f
+
+    const val TileColumns = 5
+    val TileGap = 8.dp
+    val TileHeight = 62.dp
+    val TileRadius = 14.dp
+    val TileGlyph = 22.dp
+    val TileGlyphGap = 4.dp
+    val TileRing = 22.dp
+    val TileRingStroke = 2.dp
+
     val MessageHeight = 40.dp
     val MessageRadius = 14.dp
     val MessagePadding = 16.dp
@@ -126,6 +191,7 @@ object Sizes {
 object Motion {
     const val FocusMillis = 120
     const val PageMillis = 150
+    const val TileRingMillis = 900
     val EaseOut = CubicBezierEasing(0f, 0f, 0.2f, 1f)
 
     /** The change of a component: focus, switch, scroll to the focus. */
@@ -164,12 +230,16 @@ object Type {
     val FocusName = style(32, 750, -0.02f, 1.em)
     val SectionTitle = style(28, 750, -0.02f, 34.sp)
     val ListPanelTitle = style(24, 750, -0.02f, 1.em)
+    val PanelTitle = style(22, 750, -0.02f)
     val Secondary = style(16, 500)
     val Label = style(16, 600)
     val Value = style(16, 700)
     val Message = style(16, 650)
+    val Segment = style(16, 650)
+    val SmallSegment = style(15, 650)
     val Small = style(14, 600)
     val CellLabel = style(14, 600, lineHeight = 18.sp)
+    val Tile = style(14, 650, lineHeight = 16.sp)
     val Caption = style(14, 500)
     val LegendKey = style(13, 800)
 }

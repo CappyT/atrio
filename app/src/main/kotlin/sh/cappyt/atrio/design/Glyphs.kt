@@ -14,7 +14,7 @@ import kotlin.math.sin
 
 /**
  * The line glyphs of `docs/design/mock.html`, on a grid of 24 units. A component draws a glyph in its own colour.
- * [Speaker], [Hidden], [Info], [Move] and [Cog] are not in the mock: they follow its line style.
+ * [Speaker], [Hidden], [Info], [Move], [Cog], [Power], [Network] and [Rocket] are not in the mock: they follow its line style.
  */
 object Glyphs {
     val Frontend by lazy { glyph(rect(7, 5, 10, 14, 2f), "M4 8v8M20 8v8") }
@@ -67,6 +67,28 @@ object Glyphs {
     val Info by lazy { glyph(circle(12f, 12f, 9f), "M12 11v5.5M12 7.6v.1") }
     val Move by lazy { glyph("M8 3 4 7l4 4M4 7h16M16 13l4 4-4 4M20 17H4") }
     val Cog by lazy { glyph(cog(), circle(12f, 12f, 3f)) }
+    val Power by lazy { glyph("M7.4 6.45a8 8 0 1 0 9.2 0", "M12 3v8") }
+    val Network by lazy { glyph(circle(12f, 12f, 9f), "M3 12h18", "M12 3a4 9 0 0 0 0 18a4 9 0 0 0 0-18z") }
+    val Rocket by lazy {
+        glyph(
+            "M7.5 11.5C9 6.5 15 3.5 21 3C20.5 9 17.5 15 12.5 16.5z",
+            circle(15.2f, 8.8f, 1.8f),
+            "M8.9 8.7 4.8 9.6 3 13.5 7.5 11.5",
+            "M15.3 15.1 14.4 19.2 10.5 21 12.5 16.5",
+        )
+    }
+}
+
+/** The glyph of a Command Tile glyph name. A name that is not in the set gives the terminal glyph. */
+fun commandGlyph(name: String): ImageVector = when (name) {
+    "shield" -> Glyphs.Shield
+    "sync" -> Glyphs.Sync
+    "power" -> Glyphs.Power
+    "network" -> Glyphs.Network
+    "speaker" -> Glyphs.Speaker
+    "screen" -> Glyphs.Screen
+    "rocket" -> Glyphs.Rocket
+    else -> Glyphs.Terminal
 }
 
 private fun glyph(vararg paths: String): ImageVector =

@@ -44,4 +44,26 @@
     <string name="design_gallery_date">Thursday 17 December</string>
     <string name="design_gallery_opened">Opened yesterday</string>
     <string name="design_gallery_counts">10 apps, 6 hidden</string>
+    <string name="design_gallery_brightness">Brightness</string>
+    <string name="design_gallery_volume">Volume</string>
+    <string name="design_gallery_percent" translatable="false">%1$d%%</string>
+    <string name="design_gallery_mode_standard" translatable="false">Standard</string>
+    <string name="design_gallery_mode_high" translatable="false">High Performance</string>
+    <string name="design_gallery_fan_off">Off</string>
+    <string name="design_gallery_fan_quiet">Quiet</string>
+    <string name="design_gallery_fan_sport" translatable="false">Sport</string>
+    <string name="design_gallery_fan_custom">Custom</string>
+    <string name="design_gallery_value_gpu" translatable="false">GPU</string>
+    <string name="design_gallery_tile_led" translatable="false">LED</string>
+    <string name="design_gallery_tile_rate" translatable="false">120 Hz</string>
+    <string name="design_gallery_tile_charge" translatable="false">80%</string>
+    <string name="design_gallery_tile_vpn" translatable="false">VPN</string>
+    <string name="design_gallery_tile_sync" translatable="false">Sync</string>
+    <string name="design_gallery_tile_power">Restart</string>
+    <string name="design_gallery_tile_network">Network</string>
+    <string name="design_gallery_tile_rocket">Boost</string>
+    <string name="design_gallery_tile_long">Long command name</string>
+    <string name="design_gallery_color">Colour</string>
+    <string name="design_gallery_card_label">Smart mode curve</string>
+    <string name="design_gallery_card_text">Now: 41°, 20%</string>
 </resources>

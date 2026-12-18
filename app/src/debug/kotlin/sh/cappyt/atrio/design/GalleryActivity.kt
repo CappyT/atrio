@@ -48,8 +48,8 @@ import kotlinx.coroutines.delay
 import sh.cappyt.atrio.R
 
 /**
- * Shows each shared component in each state. String extras: `atrio.gallery` is `components`, `page`, `type` or
- * `motion`, `atrio.back` is a colour such as `#5A4A8E` that replaces Ink behind the components. Any key changes the
+ * Shows each shared component in each state. String extras: `atrio.gallery` is `components`, `page`, `type`,
+ * `motion` or `controls`, `atrio.back` is a colour such as `#5A4A8E` that replaces Ink behind the components. Any key changes the
  * screen. On the motion screen the focus moves once per second, and the D-pad moves it too.
  */
 class GalleryActivity : ComponentActivity() {
@@ -72,7 +72,8 @@ class GalleryActivity : ComponentActivity() {
                         0 -> ComponentsSample()
                         1 -> MenuPageSample()
                         2 -> TypeSample()
-                        else -> MotionSample(focus) { focus = it }
+                        3 -> MotionSample(focus) { focus = it }
+                        else -> ControlsSample()
                     }
                 }
             }
@@ -105,7 +106,7 @@ class GalleryActivity : ComponentActivity() {
     }
 }
 
-private val SCREENS = listOf("components", "page", "type", "motion")
+private val SCREENS = listOf("components", "page", "type", "motion", "controls")
 
 private const val MOTION_PLATES = 8
 private const val MOTION_ROWS = 3
@@ -343,6 +344,138 @@ private fun MotionSample(focus: Int, onFocus: (Int) -> Unit) {
         }
     }
 }
+
+// The controls of the Device Panel at the left, in a column as wide as the content of the panel.
+// The controls of the Device Page at the right. A tap changes a control and gives it the focus.
+@Composable
+private fun ControlsSample() {
+    var focus by remember { mutableIntStateOf(0) }
+    Row(
+        Modifier.fillMaxSize().padding(horizontal = Sizes.ScreenSide, vertical = Sizes.ScreenTop),
+        horizontalArrangement = Arrangement.spacedBy(Sizes.ScreenSide),
+    ) {
+        Column(
+            Modifier.width(Sizes.PanelWidth - Sizes.PanelPaddingSide * 2),
+            verticalArrangement = Arrangement.spacedBy(Sizes.PanelGap),
+        ) {
+            val modes = listOf(
+                stringResource(R.string.design_gallery_mode_standard),
+                stringResource(R.string.design_gallery_reading_mode),
+                stringResource(R.string.design_gallery_mode_high),
+            )
+            val fans = fanModes()
+            var mode by remember { mutableIntStateOf(1) }
+            var fan by remember { mutableIntStateOf(2) }
+            var brightness by remember { mutableIntStateOf(12) }
+            var volume by remember { mutableIntStateOf(5) }
+            ValueRow(
+                stringResource(R.string.design_gallery_menu_performance),
+                modes[mode],
+                focus == 0,
+                onPrevious = { focus = 0; mode = (mode - 1).coerceAtLeast(0) },
+                onNext = { focus = 0; mode = (mode + 1).coerceAtMost(modes.lastIndex) },
+            )
+            ValueRow(
+                stringResource(R.string.design_gallery_menu_fan),
+                fans[fan],
+                focus == 1,
+                onPrevious = { focus = 1; fan = (fan - 1).coerceAtLeast(0) },
+                onNext = { focus = 1; fan = (fan + 1).coerceAtMost(fans.lastIndex) },
+            )
+            SliderRow(
+                stringResource(R.string.design_gallery_brightness),
+                stringResource(R.string.design_gallery_percent, brightness * 5),
+                brightness,
+                last = 20,
+                focused = focus == 2,
+                onPlace = { focus = 2; brightness = it },
+            )
+            SliderRow(
+                stringResource(R.string.design_gallery_volume),
+                stringResource(R.string.design_gallery_percent, volume * 100 / 15),
+                volume,
+                last = 15,
+                focused = focus == 3,
+                onPlace = { focus = 3; volume = it },
+            )
+            // In each row: no focus, focus, active, active in focus. The tiles of the second row run.
+            val tiles = listOf(
+                Triple(Glyphs.Network, R.string.design_gallery_tile_network, false),
+                Triple(Glyphs.Power, R.string.design_gallery_tile_power, false),
+                Triple(Glyphs.Hz, R.string.design_gallery_tile_rate, true),
+                Triple(Glyphs.Battery, R.string.design_gallery_tile_charge, true),
+                Triple(Glyphs.Rocket, R.string.design_gallery_tile_long, false),
+                Triple(Glyphs.Shield, R.string.design_gallery_tile_vpn, false),
+                Triple(Glyphs.Sync, R.string.design_gallery_tile_sync, false),
+                Triple(Glyphs.Terminal, R.string.design_gallery_tile_rocket, true),
+                Triple(Glyphs.Led, R.string.design_gallery_tile_led, true),
+                Triple(Glyphs.Led, R.string.design_gallery_tile_led, false),
+            )
+            var switched by remember { mutableStateOf(emptySet<Int>()) }
+            var tileFocus by remember { mutableStateOf(setOf(1, 3, 6, 8)) }
+            Column(verticalArrangement = Arrangement.spacedBy(Sizes.TileGap)) {
+                for (row in tiles.indices.chunked(Sizes.TileColumns)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Sizes.TileGap)) {
+                        for (index in row) {
+                            val (glyph, label, active) = tiles[index]
+                            Tile(
+                                stringResource(label),
+                                painter(glyph),
+                                focused = index in tileFocus,
+                                onClick = { tileFocus = setOf(index); switched = if (index in switched) switched - index else switched + index },
+                                modifier = Modifier.weight(1f),
+                                active = active != (index in switched),
+                                running = index in 5..8,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Sizes.ContentGap)) {
+            var fan by remember { mutableIntStateOf(2) }
+            var mode by remember { mutableIntStateOf(0) }
+            var source by remember { mutableIntStateOf(0) }
+            var color by remember { mutableIntStateOf(2) }
+            var other by remember { mutableIntStateOf(-1) }
+            val sources = listOf(stringResource(R.string.design_gallery_value_cpu), stringResource(R.string.design_gallery_value_gpu))
+            SegmentedControl(fanModes(), fan, focus == 10, { focus = 10; fan = it })
+            SegmentedControl(
+                listOf(
+                    stringResource(R.string.design_gallery_mode_standard),
+                    stringResource(R.string.design_gallery_reading_mode),
+                    stringResource(R.string.design_gallery_mode_high),
+                ),
+                mode,
+                focus == 0 || focus == 11,
+                { focus = 11; mode = it },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Sizes.ContentGap)) {
+                SegmentedControl(sources, source, focus == 0 || focus == 12, { focus = 12; source = it }, small = true)
+                SegmentedControl(sources, -1, false, {}, small = true)
+            }
+            OptionRow(stringResource(R.string.design_gallery_option_source), focus == 13, { focus = 13 }) {
+                SegmentedControl(sources, source, false, { focus = 13; source = it }, small = true)
+            }
+            ColorRow(stringResource(R.string.design_gallery_color), LED_COLORS, color, focus == 0 || focus == 14, { focus = 14; color = it })
+            ColorRow(stringResource(R.string.design_gallery_color), LED_COLORS, other, focus == 15, { focus = 15; other = it })
+            Card(label = stringResource(R.string.design_gallery_card_label)) {
+                Label(stringResource(R.string.design_gallery_card_text), Type.Label)
+            }
+        }
+    }
+}
+
+@Composable
+private fun fanModes() = listOf(
+    stringResource(R.string.design_gallery_fan_off),
+    stringResource(R.string.design_gallery_fan_quiet),
+    stringResource(R.string.design_gallery_reading_fan),
+    stringResource(R.string.design_gallery_fan_sport),
+    stringResource(R.string.design_gallery_fan_custom),
+)
+
+private val LED_COLORS = listOf(0xFFFFFFFF, 0xFFFFFF00, 0xFFFF6700, 0xFFFF008C, 0xFFFF0000, 0xFF0000FF, 0xFF00FF00).map { Color(it) }
 
 @Composable
 private fun readings() = listOf(
