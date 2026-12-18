@@ -1,5 +1,6 @@
 package sh.cappyt.atrio.library
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,22 +19,31 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.flow.combine
 import sh.cappyt.atrio.Hub
 import sh.cappyt.atrio.R
+import sh.cappyt.atrio.apps.startAppInfo
+import sh.cappyt.atrio.design.Glyphs
 import sh.cappyt.atrio.design.KeepInView
 import sh.cappyt.atrio.design.Label
 import sh.cappyt.atrio.design.LabelledPlate
 import sh.cappyt.atrio.design.Legend
+import sh.cappyt.atrio.design.ListPanel
+import sh.cappyt.atrio.design.ListPanelRow
 import sh.cappyt.atrio.design.Motion
 import sh.cappyt.atrio.design.Palette
 import sh.cappyt.atrio.design.ReadingsRow
@@ -62,28 +72,28 @@ fun LibraryPage(hub: Hub) {
             .collect { (library, hidden) -> show((state ?: LibraryState(focus = savedFocus)).withApps(library, hidden)) }
     }
 
+    val context = LocalContext.current
     val notInstalled = stringResource(R.string.library_not_installed)
     val cannotOpen = stringResource(R.string.library_cannot_open)
-    val effects = remember(hub, notInstalled, cannotOpen) {
-        LibraryEffects(
-            start = hub.apps::start,
-            pin = { component -> hub.store.update { it.pin(component) } },
-            hide = { component -> hub.store.update { it.hide(component) } },
-            // The page says why the start was refused: the focused app is the one that did not start.
-            notInstalled = {
-                val component = state?.focused?.component
-                hub.apps.refresh()
-                hub.say(if (component != null && hub.apps.isListed(component)) cannotOpen else notInstalled)
-            },
-        )
+    fun run(step: LibraryStep): Outcome {
+        show(step.state)
+        val done = when (val effect = step.effect) {
+            null -> true
+            is LibraryEffect.Start -> hub.apps.start(effect.component).also { started ->
+                if (!started) {
+                    // The refresh drops an app that is gone from the lists.
+                    hub.apps.refresh()
+                    hub.say(if (hub.apps.isListed(effect.component)) cannotOpen else notInstalled)
+                }
+            }
+            is LibraryEffect.Pin -> true.also { hub.store.update { it.pin(effect.component) } }
+            is LibraryEffect.Hide -> true.also { hub.store.update { it.hide(effect.component) } }
+            is LibraryEffect.AppInfo -> startAppInfo(context, effect.component).also { if (!it) hub.say(cannotOpen) }
+        }
+        return if (done) step.outcome else Outcome.Silent
     }
-    hub.ActionHandler { action ->
-        val current = state ?: return@ActionHandler Outcome.NotHandled
-        val step = libraryAct(current, action, effects)
-        // A pin or a hide leaves the state as it is: the new app list brings the change.
-        if (step.state != current) show(step.state)
-        step.outcome
-    }
+    hub.ActionHandler { action -> state?.let { run(libraryAct(it, action)) } ?: Outcome.NotHandled }
+    val onTouch by rememberUpdatedState<(LibraryStep) -> Unit> { hub.report(run(it)) }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.padding(start = Sizes.ScreenSide, top = Sizes.ScreenTop)) {
@@ -91,10 +101,12 @@ fun LibraryPage(hub: Hub) {
             Spacer(Modifier.height(Sizes.TitleToCounts))
             state?.let { Label(counts(it), Type.Secondary, color = Palette.Paper.copy(alpha = Sizes.SecondaryAlpha)) }
         }
-        ReadingsRow(
-            hub.readingsRow(),
-            Modifier.align(Alignment.TopEnd).padding(top = Sizes.ReadingsTop, end = Sizes.ScreenSide),
-        )
+        if (!hub.panelOpen) {
+            ReadingsRow(
+                hub.readingsRow(),
+                Modifier.align(Alignment.TopEnd).padding(top = Sizes.ReadingsTop, end = Sizes.ScreenSide),
+            )
+        }
         state?.let { shown ->
             if (shown.apps.isEmpty()) {
                 Label(
@@ -104,25 +116,26 @@ fun LibraryPage(hub: Hub) {
                     color = Palette.Paper.copy(alpha = Sizes.SecondaryAlpha),
                 )
             } else {
-                Grid(
-                    hub = hub,
-                    state = shown,
-                    onTap = { component ->
-                        show(shown.focusOn(component))
-                        hub.act(Action.Confirm)
-                    },
-                    onLongPress = { component ->
-                        if (component != shown.focus) {
-                            show(shown.focusOn(component))
-                            hub.report(Outcome.Moved)
-                        }
-                    },
+                Grid(hub, shown, onTap = { onTouch(shown.tap(it)) }, onLongPress = { onTouch(shown.longPress(it)) })
+            }
+            val app = shown.focused
+            if (shown.panel != null && app != null) {
+                // A touch outside the panel closes it and reaches no plate.
+                Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { onTouch(libraryAct(state ?: return@detectTapGestures, Action.Back)) } })
+                ListPanel(
+                    rows = LibraryOption.entries.map { ListPanelRow(stringResource(optionText(it)), rememberVectorPainter(optionIcon(it))) },
+                    focused = shown.panel,
+                    onRowClick = { onTouch(shown.tapOption(it)) },
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = Sizes.ListPanelEdge, bottom = Sizes.ListPanelEdge),
+                    title = app.label,
                 )
             }
-            Legend(
-                libraryLegend(shown).map { hub.legendEntry(it, stringResource(legendText(it))) },
-                Modifier.align(Alignment.BottomEnd).padding(end = Sizes.ScreenSide, bottom = Sizes.ScreenBottom),
-            )
+            if (!hub.panelOpen) {
+                Legend(
+                    libraryLegend(shown).map { hub.legendEntry(it.action, stringResource(legendText(it))) },
+                    Modifier.align(Alignment.BottomEnd).padding(end = Sizes.ScreenSide, bottom = Sizes.ScreenBottom),
+                )
+            }
         }
     }
 }
@@ -165,10 +178,24 @@ private fun counts(state: LibraryState): String = stringResource(
     pluralStringResource(R.plurals.library_hidden, state.hidden, state.hidden),
 )
 
-private fun legendText(action: Action): Int = when (action) {
-    Action.Confirm -> R.string.library_open
-    Action.Options -> R.string.library_pin
-    Action.Secondary -> R.string.library_hide
-    Action.Home -> R.string.library_home
-    else -> R.string.library_back
+private fun legendText(item: LibraryLegend): Int = when (item) {
+    LibraryLegend.Open -> R.string.library_open
+    LibraryLegend.Options -> R.string.library_options
+    LibraryLegend.Device -> R.string.library_device
+    LibraryLegend.Home -> R.string.library_home
+    LibraryLegend.Back -> R.string.library_back
+    LibraryLegend.Select -> R.string.library_select
+    LibraryLegend.Close -> R.string.library_close
+}
+
+private fun optionText(option: LibraryOption): Int = when (option) {
+    LibraryOption.Pin -> R.string.library_pin
+    LibraryOption.Hide -> R.string.library_hide
+    LibraryOption.AppInfo -> R.string.library_info
+}
+
+private fun optionIcon(option: LibraryOption): ImageVector = when (option) {
+    LibraryOption.Pin -> Glyphs.Box
+    LibraryOption.Hide -> Glyphs.Hidden
+    LibraryOption.AppInfo -> Glyphs.Info
 }

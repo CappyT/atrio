@@ -18,4 +18,9 @@
     <string name="library_hide">Hide</string>
     <string name="library_home">Home</string>
     <string name="library_back">Back</string>
+    <string name="library_options">Options</string>
+    <string name="library_device">Device</string>
+    <string name="library_select">Select</string>
+    <string name="library_close">Close</string>
+    <string name="library_info">App info</string>
 </resources>

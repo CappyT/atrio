@@ -10,30 +10,23 @@ import sh.cappyt.atrio.input.Outcome
 class LibraryStateReviewTest {
     private val apps = List(8) { AppEntry("p$it/p$it.Main", "App $it") }
 
-    private val log = mutableListOf<String>()
-    private var starts = true
-    private val effects = LibraryEffects(
-        start = { log += "start $it"; starts },
-        pin = { log += "pin $it" },
-        hide = { log += "hide $it" },
-        notInstalled = { log += "notInstalled" },
-    )
-
     private fun at(index: Int) = LibraryState().withApps(apps, 0).focusOn(apps[index].component)
 
     @Test
     fun pinOfTheLastAppPutsTheFocusOnTheNewLastApp() {
-        val state = at(7)
-        assertEquals(Outcome.Confirmed, libraryAct(state, Action.Options, effects).outcome)
-        assertEquals(listOf("pin ${apps[7].component}"), log)
-        assertEquals(apps[6].component, state.withApps(apps - apps[7], 0).focus)
+        val open = libraryAct(at(7), Action.Options).state
+        val step = libraryAct(open, Action.Confirm)
+        assertEquals(Outcome.Confirmed, step.outcome)
+        assertEquals(LibraryEffect.Pin(apps[7].component), step.effect)
+        assertEquals(apps[6].component, step.state.withApps(apps - apps[7], 0).focus)
     }
 
     @Test
     fun hideKeepsTheFocusIndexOnTheNextApp() {
-        val state = at(3)
-        libraryAct(state, Action.Secondary, effects)
-        val next = state.withApps(apps - apps[3], 1)
+        val open = libraryAct(at(3), Action.Options).state
+        val step = libraryAct(libraryAct(open, Action.MoveDown).state, Action.Confirm)
+        assertEquals(LibraryEffect.Hide(apps[3].component), step.effect)
+        val next = step.state.withApps(apps - apps[3], 1)
         assertEquals(apps[4].component, next.focus)
         assertEquals(1, next.hidden)
     }
@@ -47,15 +40,14 @@ class LibraryStateReviewTest {
     }
 
     @Test
-    fun emptyLibraryHasNoFocusAndOnlyHomeAndBack() {
+    fun emptyLibraryHasNoFocusAndNoOpenAndNoOptions() {
         val state = at(0).withApps(emptyList(), 8)
         assertNull(state.focus)
         assertNull(state.focused)
-        assertEquals(listOf(Action.Home, Action.Back), libraryLegend(state))
+        assertEquals(listOf(LibraryLegend.Device, LibraryLegend.Home, LibraryLegend.Back), libraryLegend(state))
         for (action in listOf(Action.Confirm, Action.Options, Action.Secondary, Action.Back, Action.Home)) {
-            assertEquals(Outcome.NotHandled, libraryAct(state, action, effects).outcome, "$action")
+            assertEquals(LibraryStep(state, Outcome.NotHandled), libraryAct(state, action), "$action")
         }
-        assertEquals(emptyList(), log)
     }
 
     @Test
@@ -66,21 +58,16 @@ class LibraryStateReviewTest {
 
     @Test
     fun moveDownIntoAMissingCellGoesToTheLastApp() {
-        val step = libraryAct(at(4), Action.MoveDown, effects)
+        val step = libraryAct(at(4), Action.MoveDown)
         assertEquals(apps[7].component, step.state.focus)
         assertEquals(Outcome.Moved, step.outcome)
     }
 
     @Test
-    fun refusedStartSaysWhyAndIsSilent() {
-        starts = false
-        val step = libraryAct(at(1), Action.Confirm, effects)
-        assertEquals(Outcome.Silent, step.outcome)
-        assertEquals(listOf("start ${apps[1].component}", "notInstalled"), log)
-    }
-
-    @Test
     fun legendOfAFullLibraryMatchesTheDesign() {
-        assertEquals(listOf(Action.Confirm, Action.Options, Action.Secondary, Action.Home, Action.Back), libraryLegend(at(0)))
+        assertEquals(
+            listOf(LibraryLegend.Open, LibraryLegend.Options, LibraryLegend.Device, LibraryLegend.Home, LibraryLegend.Back),
+            libraryLegend(at(0)),
+        )
     }
 }

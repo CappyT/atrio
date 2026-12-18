@@ -15,26 +15,12 @@ class LibraryStateTest {
     private fun state(count: Int, focus: Int = 0, hidden: Int = 0) =
         LibraryState().withApps(apps(count), hidden).let { it.focusOn(it.apps[focus].component) }
 
-    private class Calls {
-        val log = mutableListOf<String>()
-        var starts = true
-        val effects = LibraryEffects(
-            start = { log += "start $it"; starts },
-            pin = { log += "pin $it" },
-            hide = { log += "hide $it" },
-            notInstalled = { log += "notInstalled" },
-        )
-    }
+    private fun open(count: Int, focus: Int = 0, row: Int = 0) = state(count, focus).copy(panel = row)
 
     // The page as it runs: the store holds the levels, and each change of the levels gives a new app list.
     private class Page(private val installed: List<AppEntry>, var store: HubState = HubState()) {
         var state = LibraryState()
-        val effects = LibraryEffects(
-            start = { true },
-            pin = { component -> store = store.pin(component); load() },
-            hide = { component -> store = store.hide(component); load() },
-            notInstalled = {},
-        )
+        val info = mutableListOf<String>()
 
         init {
             load()
@@ -46,10 +32,22 @@ class LibraryStateTest {
         }
 
         fun act(action: Action): Outcome {
-            val step = libraryAct(state, action, effects)
-            // Only a move changes the state of the step. A pin or a hide changes it through the new app list.
-            if (step.outcome == Outcome.Moved) state = step.state
+            val step = libraryAct(state, action)
+            state = step.state
+            when (val effect = step.effect) {
+                is LibraryEffect.Pin -> store = store.pin(effect.component)
+                is LibraryEffect.Hide -> store = store.hide(effect.component)
+                is LibraryEffect.AppInfo -> info += effect.component
+                is LibraryEffect.Start, null -> Unit
+            }
+            load()
             return step.outcome
+        }
+
+        fun select(option: LibraryOption): Outcome {
+            act(Action.Options)
+            repeat(option.ordinal) { act(Action.MoveDown) }
+            return act(Action.Confirm)
         }
     }
 
@@ -95,14 +93,41 @@ class LibraryStateTest {
     }
 
     @Test
-    fun pinMovesTheFocusToTheNextApp() {
+    fun optionsOpensThePanelOnItsFirstRow() {
+        assertEquals(LibraryStep(open(8, focus = 2), Outcome.Opened), libraryAct(state(8, focus = 2), Action.Options))
+        assertEquals(listOf(LibraryOption.Pin, LibraryOption.Hide, LibraryOption.AppInfo), LibraryOption.entries)
+    }
+
+    @Test
+    fun upAndDownMoveBetweenTheRowsAndStopAtTheEnds() {
+        assertEquals(LibraryStep(open(8, row = 1), Outcome.Moved), libraryAct(open(8), Action.MoveDown))
+        assertEquals(LibraryStep(open(8, row = 2), Outcome.Moved), libraryAct(open(8, row = 1), Action.MoveDown))
+        assertEquals(LibraryStep(open(8, row = 2), Outcome.Silent), libraryAct(open(8, row = 2), Action.MoveDown))
+        assertEquals(LibraryStep(open(8, row = 1), Outcome.Moved), libraryAct(open(8, row = 2), Action.MoveUp))
+        assertEquals(LibraryStep(open(8), Outcome.Silent), libraryAct(open(8), Action.MoveUp))
+    }
+
+    @Test
+    fun eachRowClosesThePanelAndGivesItsEffect() {
+        val effects = listOf(LibraryEffect.Pin("p2/.Main"), LibraryEffect.Hide("p2/.Main"), LibraryEffect.AppInfo("p2/.Main"))
+        effects.forEachIndexed { row, effect ->
+            assertEquals(
+                LibraryStep(state(8, focus = 2), Outcome.Confirmed, effect),
+                libraryAct(open(8, focus = 2, row = row), Action.Confirm),
+            )
+        }
+    }
+
+    @Test
+    fun pinRowMovesTheFocusToTheNextApp() {
         val page = Page(apps(8))
         page.state = page.state.focusOn("p3/.Main")
-        assertEquals(Outcome.Confirmed, page.act(Action.Options))
+        assertEquals(Outcome.Confirmed, page.select(LibraryOption.Pin))
         assertEquals(listOf("p3/.Main"), page.store.pinned)
         assertEquals("p4/.Main", page.state.focus)
         assertEquals(3, page.state.focusIndex)
         assertEquals(7, page.state.apps.size)
+        assertNull(page.state.panel)
     }
 
     @Test
@@ -110,15 +135,15 @@ class LibraryStateTest {
         val installed = apps(8)
         val page = Page(installed, HubState(pinned = listOf("p6/.Main", "p0/.Main")))
         page.state = page.state.focusOn("p3/.Main")
-        page.act(Action.Options)
+        page.select(LibraryOption.Pin)
         assertEquals(listOf("p6/.Main", "p0/.Main", "p3/.Main"), page.store.pinned)
     }
 
     @Test
-    fun hideMovesTheFocusToTheNextAppAndCountsIt() {
+    fun hideRowMovesTheFocusToTheNextAppAndCountsIt() {
         val page = Page(apps(8))
         page.state = page.state.focusOn("p3/.Main")
-        assertEquals(Outcome.Confirmed, page.act(Action.Secondary))
+        assertEquals(Outcome.Confirmed, page.select(LibraryOption.Hide))
         assertEquals(setOf("p3/.Main"), page.store.hidden)
         assertEquals("p4/.Main", page.state.focus)
         assertEquals(1, page.state.hidden)
@@ -129,14 +154,61 @@ class LibraryStateTest {
     fun hideOfTheLastAppMovesTheFocusToTheNewLastApp() {
         val page = Page(apps(8))
         page.state = page.state.focusOn("p7/.Main")
-        page.act(Action.Secondary)
+        page.select(LibraryOption.Hide)
         assertEquals("p6/.Main", page.state.focus)
+    }
+
+    @Test
+    fun appInfoRowChangesNoLevel() {
+        val page = Page(apps(8))
+        page.state = page.state.focusOn("p3/.Main")
+        assertEquals(Outcome.Confirmed, page.select(LibraryOption.AppInfo))
+        assertEquals(listOf("p3/.Main"), page.info)
+        assertEquals(HubState(), page.store)
+        assertEquals(state(8, focus = 3), page.state)
+    }
+
+    @Test
+    fun backClosesThePanelWithNoChange() {
+        val page = Page(apps(8))
+        page.state = page.state.focusOn("p3/.Main")
+        page.act(Action.Options)
+        page.act(Action.MoveDown)
+        assertEquals(Outcome.Closed, page.act(Action.Back))
+        assertEquals(state(8, focus = 3), page.state)
+        assertEquals(HubState(), page.store)
+        assertEquals(LibraryStep(state(8, focus = 3), Outcome.Closed), libraryAct(open(8, focus = 3, row = 1), Action.Back))
+    }
+
+    @Test
+    fun openPanelTakesTheSecondaryActionAndDoesNothing() {
+        for (action in listOf(Action.Secondary, Action.Options, Action.MoveLeft, Action.MoveRight, Action.Settings, Action.Library)) {
+            assertEquals(LibraryStep(open(8, focus = 3, row = 1), Outcome.Silent), libraryAct(open(8, focus = 3, row = 1), action), "$action")
+        }
+    }
+
+    @Test
+    fun homeKeepsTheDefaultWhileThePanelIsOpen() {
+        assertEquals(LibraryStep(open(8), Outcome.NotHandled), libraryAct(open(8), Action.Home))
+    }
+
+    @Test
+    fun secondaryActionKeepsTheDefaultSoTheDevicePanelOpens() {
+        assertEquals(LibraryStep(state(8, focus = 4), Outcome.NotHandled), libraryAct(state(8, focus = 4), Action.Secondary))
+    }
+
+    @Test
+    fun panelClosesWhenItsAppLeavesTheLibrary() {
+        val next = open(8, focus = 3, row = 2).withApps(apps(8) - apps(8)[3], 0)
+        assertNull(next.panel)
+        assertEquals("p4/.Main", next.focus)
+        assertEquals(2, open(8, focus = 3, row = 2).withApps(apps(8).drop(1), 0).panel)
     }
 
     @Test
     fun pinOfTheOnlyAppLeavesNoFocus() {
         val page = Page(apps(1))
-        page.act(Action.Options)
+        page.select(LibraryOption.Pin)
         assertNull(page.state.focus)
         assertEquals(Outcome.NotHandled, page.act(Action.Options))
         assertEquals(Outcome.NotHandled, page.act(Action.Secondary))
@@ -145,78 +217,87 @@ class LibraryStateTest {
     }
 
     @Test
+    fun longPressOpensTheOptionsOfItsPlate() {
+        assertEquals(LibraryStep(open(8, focus = 5), Outcome.Opened), state(8).longPress("p5/.Main"))
+        assertEquals(LibraryStep(state(8), Outcome.Silent), state(8).longPress("gone/.Main"))
+        assertEquals(LibraryStep(open(8), Outcome.Silent), open(8).longPress("p5/.Main"))
+    }
+
+    @Test
+    fun tapStartsItsPlate() {
+        assertEquals(
+            LibraryStep(state(8, focus = 5), Outcome.Confirmed, LibraryEffect.Start("p5/.Main")),
+            state(8).tap("p5/.Main"),
+        )
+        assertEquals(LibraryStep(open(8), Outcome.Silent), open(8).tap("p5/.Main"))
+    }
+
+    @Test
+    fun tapOnARowRunsIt() {
+        assertEquals(LibraryStep(state(8), Outcome.Confirmed, LibraryEffect.Hide("p0/.Main")), open(8).tapOption(1))
+        assertEquals(LibraryStep(open(8), Outcome.Silent), open(8).tapOption(3))
+        assertEquals(LibraryStep(state(8), Outcome.Silent), state(8).tapOption(0))
+    }
+
+    @Test
     fun movesInSixColumns() {
-        val calls = Calls()
-        val right = libraryAct(state(14), Action.MoveRight, calls.effects)
+        val right = libraryAct(state(14), Action.MoveRight)
         assertEquals(LibraryStep(state(14, focus = 1), Outcome.Moved), right)
-        val down = libraryAct(state(14, focus = 1), Action.MoveDown, calls.effects)
+        val down = libraryAct(state(14, focus = 1), Action.MoveDown)
         assertEquals(LibraryStep(state(14, focus = 7), Outcome.Moved), down)
-        val up = libraryAct(state(14, focus = 7), Action.MoveUp, calls.effects)
+        val up = libraryAct(state(14, focus = 7), Action.MoveUp)
         assertEquals(LibraryStep(state(14, focus = 1), Outcome.Moved), up)
-        assertEquals(emptyList(), calls.log)
     }
 
     @Test
     fun moveStopsAtTheEdges() {
-        val calls = Calls()
-        assertEquals(LibraryStep(state(14), Outcome.Silent), libraryAct(state(14), Action.MoveLeft, calls.effects))
-        assertEquals(LibraryStep(state(14), Outcome.Silent), libraryAct(state(14), Action.MoveUp, calls.effects))
+        assertEquals(LibraryStep(state(14), Outcome.Silent), libraryAct(state(14), Action.MoveLeft))
+        assertEquals(LibraryStep(state(14), Outcome.Silent), libraryAct(state(14), Action.MoveUp))
         assertEquals(
             LibraryStep(state(14, focus = 5), Outcome.Silent),
-            libraryAct(state(14, focus = 5), Action.MoveRight, calls.effects),
+            libraryAct(state(14, focus = 5), Action.MoveRight),
         )
         assertEquals(
             LibraryStep(state(14, focus = 13), Outcome.Silent),
-            libraryAct(state(14, focus = 13), Action.MoveDown, calls.effects),
+            libraryAct(state(14, focus = 13), Action.MoveDown),
         )
     }
 
     @Test
     fun moveDownIntoAMissingCellGoesToTheLastApp() {
-        val step = libraryAct(state(14, focus = 10), Action.MoveDown, Calls().effects)
+        val step = libraryAct(state(14, focus = 10), Action.MoveDown)
         assertEquals(LibraryStep(state(14, focus = 13), Outcome.Moved), step)
     }
 
     @Test
     fun confirmStartsTheAppInFocus() {
-        val calls = Calls()
-        val step = libraryAct(state(8, focus = 2), Action.Confirm, calls.effects)
-        assertEquals(LibraryStep(state(8, focus = 2), Outcome.Confirmed), step)
-        assertEquals(listOf("start p2/.Main"), calls.log)
-    }
-
-    @Test
-    fun confirmOfAnAppThatDoesNotStartSaysSo() {
-        val calls = Calls().apply { starts = false }
-        val step = libraryAct(state(8, focus = 2), Action.Confirm, calls.effects)
-        assertEquals(Outcome.Silent, step.outcome)
-        assertEquals(listOf("start p2/.Main", "notInstalled"), calls.log)
-    }
-
-    @Test
-    fun optionsPinsAndSecondaryHidesTheAppInFocus() {
-        val calls = Calls()
-        assertEquals(Outcome.Confirmed, libraryAct(state(8, focus = 2), Action.Options, calls.effects).outcome)
-        assertEquals(Outcome.Confirmed, libraryAct(state(8, focus = 4), Action.Secondary, calls.effects).outcome)
-        assertEquals(listOf("pin p2/.Main", "hide p4/.Main"), calls.log)
+        assertEquals(
+            LibraryStep(state(8, focus = 2), Outcome.Confirmed, LibraryEffect.Start("p2/.Main")),
+            libraryAct(state(8, focus = 2), Action.Confirm),
+        )
     }
 
     @Test
     fun backHomeSettingsAndLibraryKeepTheDefault() {
-        val calls = Calls()
         for (action in listOf(Action.Back, Action.Home, Action.Settings, Action.Library)) {
-            assertEquals(LibraryStep(state(8), Outcome.NotHandled), libraryAct(state(8), action, calls.effects))
+            assertEquals(LibraryStep(state(8), Outcome.NotHandled), libraryAct(state(8), action))
         }
-        assertEquals(emptyList(), calls.log)
     }
 
     @Test
     fun legendNamesTheActionsThatWork() {
         assertEquals(
-            listOf(Action.Confirm, Action.Options, Action.Secondary, Action.Home, Action.Back),
+            listOf(LibraryLegend.Open, LibraryLegend.Options, LibraryLegend.Device, LibraryLegend.Home, LibraryLegend.Back),
             libraryLegend(state(3)),
         )
-        assertEquals(listOf(Action.Home, Action.Back), libraryLegend(LibraryState().withApps(emptyList(), 2)))
+        assertEquals(listOf(LibraryLegend.Select, LibraryLegend.Close), libraryLegend(open(3)))
+        assertEquals(
+            listOf(LibraryLegend.Device, LibraryLegend.Home, LibraryLegend.Back),
+            libraryLegend(LibraryState().withApps(emptyList(), 2)),
+        )
+        assertEquals(Action.Confirm, LibraryLegend.Select.action)
+        assertEquals(Action.Back, LibraryLegend.Close.action)
+        assertEquals(Action.Secondary, LibraryLegend.Device.action)
     }
 
     @Test

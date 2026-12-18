@@ -18,4 +18,9 @@
     <string name="library_hide">Nascondi</string>
     <string name="library_home">Home</string>
     <string name="library_back">Indietro</string>
+    <string name="library_options">Opzioni</string>
+    <string name="library_device">Device</string>
+    <string name="library_select">Seleziona</string>
+    <string name="library_close">Chiudi</string>
+    <string name="library_info">Info app</string>
 </resources>
