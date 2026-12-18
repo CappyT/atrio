@@ -91,6 +91,7 @@ fun handleCommands(
                 to(editor.copy(question = null), Outcome.Confirmed)
             }
             Action.Back -> to(editor.copy(question = null), Outcome.Closed)
+            Action.Home -> to(editor, Outcome.NotHandled)
             else -> to(editor, Outcome.Silent)
         }
     }

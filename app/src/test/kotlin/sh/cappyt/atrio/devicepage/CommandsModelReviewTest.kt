@@ -1,6 +1,5 @@
 package sh.cappyt.atrio.devicepage
 
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -45,7 +44,6 @@ class CommandsModelReviewTest {
         }
     }
 
-    @Ignore("review: B4")
     @Test
     fun homeOnTheRemoveQuestionKeepsTheDefaultOfTheHub() {
         val asked = editing(editorOf(tile).copy(row = EditorRow.Remove, question = RemoveAnswer.Remove))
