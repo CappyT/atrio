@@ -55,11 +55,14 @@ object StickColour {
         return listOf(r, g, b).joinToString("") { "%02x".format(((it + base) * 255).roundToInt()) }
     }
 
-    /** The place of the hue that is nearest to [colour]. A grey has no hue and gives place 0. */
-    fun huePlace(colour: String): Int {
+    /** The place of the hue that is nearest to [colour]. A grey has no hue and gives [lastHue]. */
+    fun huePlace(colour: String, lastHue: Int = 0): Int {
         val hsv = toHsv(colour)
-        return if (hsv.saturation == 0.0) 0 else (hsv.hue / HueStep).roundToInt() % HuePlaces
+        return if (hsv.saturation == 0.0) lastHue else (hsv.hue / HueStep).roundToInt() % HuePlaces
     }
+
+    /** The last hue place after [colour]: its own hue place when it has a saturation, else [previous]. */
+    fun lastHue(colour: String, previous: Int): Int = huePlace(colour, previous)
 
     fun saturationPlace(colour: String): Int = (toHsv(colour).saturation * (SaturationPlaces - 1)).roundToInt()
 
@@ -75,11 +78,13 @@ object StickColour {
         return colour(huePlace, saturation)
     }
 
-    fun withSaturation(colour: String, saturationPlace: Int): String = colour(huePlace(colour), saturationPlace)
+    fun withSaturation(colour: String, saturationPlace: Int, lastHue: Int = 0): String =
+        colour(huePlace(colour, lastHue), saturationPlace)
 
     /** The stops of the hue track, from 0 to 360 degrees in steps of 60. */
     fun hueTrack(): List<String> = List(7) { fromHsv(Hsv(it * 60.0, 1.0, 1.0)) }
 
-    /** The stops of the saturation track: white and the full colour of the hue of [colour]. */
-    fun saturationTrack(colour: String): List<String> = listOf("ffffff", colour(huePlace(colour), SaturationPlaces - 1))
+    /** The stops of the saturation track: white and the full colour of the hue of [colour], or of [lastHue] for a grey. */
+    fun saturationTrack(colour: String, lastHue: Int = 0): List<String> =
+        listOf("ffffff", colour(huePlace(colour, lastHue), SaturationPlaces - 1))
 }

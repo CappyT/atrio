@@ -58,4 +58,24 @@ class LedSlidersTest {
         assertEquals(listOf(1, 2, 3), seen)
         assertEquals(20, StickColour.saturationPlace(colour))
     }
+
+    @Test
+    fun aHeldLeftOnTheSaturationDownToZeroAndThenRightGivesTheHueOfBefore() {
+        var colour = StickColour.colour(24, 20)
+        var last = 0
+        fun saturate(place: Int) {
+            last = StickColour.lastHue(colour, last)
+            colour = StickColour.withSaturation(colour, place, last)
+        }
+        repeat(20) { saturate(StickColour.saturationPlace(colour) - 1) }
+        assertEquals("ffffff", colour)
+        saturate(StickColour.saturationPlace(colour) + 1)
+        assertEquals(24, StickColour.huePlace(colour))
+    }
+
+    @Test
+    fun aPageThatOpensWithAGreyShowsHuePlaceZero() {
+        assertEquals(0, StickColour.huePlace("ffffff", 0))
+        assertEquals(0, StickColour.lastHue("ffffff", 0))
+    }
 }

@@ -103,6 +103,40 @@ class StickColourTest {
     }
 
     @Test
+    fun aFallOfTheSaturationToZeroAndARiseGiveTheHuePlaceOfBefore() {
+        val blue = StickColour.colour(24, 20)
+        var last = StickColour.lastHue(blue, 0)
+        val white = StickColour.withSaturation(blue, 0, last)
+        assertEquals("ffffff", white)
+        last = StickColour.lastHue(white, last)
+        val risen = StickColour.withSaturation(white, 1, last)
+        assertEquals(24, StickColour.huePlace(risen))
+        assertEquals(1, StickColour.saturationPlace(risen))
+    }
+
+    @Test
+    fun theHueOfAGreyIsTheLastHuePlaceAndZeroByDefault() {
+        assertEquals(24, StickColour.huePlace("ffffff", 24))
+        assertEquals(0, StickColour.huePlace("ffffff"))
+        assertEquals(24, StickColour.lastHue("ffffff", 24))
+        assertEquals(32, StickColour.lastHue("e051bc", 24))
+        assertEquals(24, StickColour.lastHue("808080", 24))
+    }
+
+    @Test
+    fun theSaturationTrackOfAGreyUsesTheLastHuePlace() {
+        assertEquals(listOf("ffffff", "0000ff"), StickColour.saturationTrack("ffffff", 24))
+        assertEquals(listOf("ffffff", "ff0000"), StickColour.saturationTrack("ffffff"))
+    }
+
+    @Test
+    fun aMoveOfTheHueFromAGreyStillGivesTheFullSaturation() {
+        val colour = StickColour.withHue("ffffff", 12)
+        assertEquals(12, StickColour.huePlace(colour))
+        assertEquals(StickColour.SaturationPlaces - 1, StickColour.saturationPlace(colour))
+    }
+
+    @Test
     fun everyPlaceGivesSixLowerCaseHexDigits() {
         for (h in 0 until StickColour.HuePlaces) for (s in 0 until StickColour.SaturationPlaces) {
             assertTrue(StickColour.isColour(StickColour.colour(h, s)), "$h $s")

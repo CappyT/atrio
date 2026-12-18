@@ -15,9 +15,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
@@ -189,6 +191,8 @@ fun DevicePage(hub: Hub) {
     val readings by hub.readings.collectAsState()
     val fanMode by functions.fanMode.state.collectAsState()
     val ledColour by functions.ledColour.state.collectAsState()
+    var lastHue by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(ledColour) { ledColour?.let { lastHue = StickColour.lastHue(it, lastHue) } }
 
     var focus by rememberSaveable(stateSaver = FocusSaver) { mutableStateOf(MenuFocus()) }
     val section = Section.entries[focus.entry.coerceIn(Section.entries.indices)]
@@ -207,10 +211,14 @@ fun DevicePage(hub: Hub) {
     val sliders = mapOf(
         Control.FanSpeed to rememberSlider(functions.fanSpeed),
         Control.LedHue to rememberColourSlider(
-            functions.ledColour, StickColour.HuePlaces, StickColour::huePlace, StickColour::withHue,
+            functions.ledColour, StickColour.HuePlaces, { StickColour.huePlace(it, lastHue) }, StickColour::withHue,
         ),
         Control.LedSaturation to rememberColourSlider(
-            functions.ledColour, StickColour.SaturationPlaces, StickColour::saturationPlace, StickColour::withSaturation,
+            functions.ledColour, StickColour.SaturationPlaces, StickColour::saturationPlace,
+            { colour, place ->
+                lastHue = StickColour.lastHue(colour, lastHue)
+                StickColour.withSaturation(colour, place, lastHue)
+            },
         ),
         Control.LedBrightness to rememberSlider(functions.ledBrightness),
         Control.ScreenBrightness to rememberSlider(functions.screenBrightness),
@@ -339,7 +347,7 @@ fun DevicePage(hub: Hub) {
                                 val enabled = control != Control.FanSpeed || fanSpeedEnabled(fanMode)
                                 val track = when (control) {
                                     Control.LedHue -> StickColour.hueTrack().map(::hexColor)
-                                    Control.LedSaturation -> ledColour?.let { StickColour.saturationTrack(it).map(::hexColor) }
+                                    Control.LedSaturation -> ledColour?.let { StickColour.saturationTrack(it, lastHue).map(::hexColor) }
                                     else -> null
                                 }
                                 Slider(control, slider, focused, enabled, track) { place ->
