@@ -97,13 +97,14 @@ fun handle(action: Action, focus: MenuFocus, state: (Control) -> ControlState): 
     }
 }
 
+/** The outcome of a change of [control]. A slider place gives the move feedback, because a held direction repeats it. */
+fun changeOutcome(control: Control): Outcome = if (control.kind == Kind.Slider) Outcome.Moved else Outcome.Confirmed
+
 private fun step(focus: MenuFocus, control: Control, direction: Int, state: ControlState): Handled {
     // A slider whose value the Hub cannot read takes no step: it has no place to move from.
     val changes = state.enabled && state.last >= 0 &&
         if (state.index == null) control.kind != Kind.Slider else state.index + direction in 0..state.last
-    // A slider place gives the move feedback, because a held direction repeats it.
-    val outcome = if (control.kind == Kind.Slider) Outcome.Moved else Outcome.Confirmed
-    return if (changes) Handled(focus, outcome, Run.Step(control, direction)) else Handled(focus, Outcome.Silent)
+    return if (changes) Handled(focus, changeOutcome(control), Run.Step(control, direction)) else Handled(focus, Outcome.Silent)
 }
 
 enum class LegendItem(val action: Action, val text: Int) {

@@ -213,4 +213,12 @@ class DevicePageModelTest {
         assertEquals(Handled(focus, Outcome.Silent), handle(Action.MoveLeft, focus, unreadable))
         assertEquals(Handled(focus, Outcome.Silent), handle(Action.MoveRight, focus, unreadable))
     }
+
+    @Test
+    fun aChangeOfASliderGivesTheMoveFeedbackAndEachOtherChangeTheConfirmFeedback() {
+        for (control in Control.entries) {
+            val expected = if (control.kind == Kind.Slider) Outcome.Moved else Outcome.Confirmed
+            assertEquals(expected, changeOutcome(control), "$control")
+        }
+    }
 }

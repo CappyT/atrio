@@ -231,13 +231,13 @@ fun DevicePage(hub: Hub) {
         }
     }
 
-    /** A touch on a control gives it the focus. [change] is the change of that touch. */
+    /** A touch on a control gives it the focus. [change] is the change of that touch: null when the touch changes nothing. */
     fun touch(control: Control, change: (() -> Unit)? = null) {
         val to = MenuFocus(current.entry, true, rows.indexOf(control))
         focus = to
         if (change != null) {
             change()
-            hub.report(Outcome.Confirmed)
+            hub.report(changeOutcome(control))
         } else if (to != current) {
             hub.report(Outcome.Moved)
         }
@@ -408,12 +408,13 @@ private fun FunctionItem(functions: DeviceFunctions, control: Control, focused: 
         control == Control.LedColour -> {
             val colour by functions.ledColour.state.collectAsState()
             val colours = functions.ledColour.function.values
+            val selected = colours.indexOf(colour)
             ColorRow(
                 label = stringResource(control.label),
                 colors = colours.map { Color(0xFF000000 or it.toLong(16)) },
-                selected = colours.indexOf(colour),
+                selected = selected,
                 focused = focused,
-                onSelect = { touch(control) { functions.ledColour.set(colours[it]) } },
+                onSelect = { if (it == selected) touch(control, null) else touch(control) { functions.ledColour.set(colours[it]) } },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -439,7 +440,7 @@ private fun <T : Any> Segment(
     val values = function.function.values
     val selected = value?.let(function.function::indexOf) ?: -1
     val options = values.map { text(it) }
-    val onSelect: (Int) -> Unit = { touch(control) { function.set(values[it]) } }
+    val onSelect: (Int) -> Unit = { if (it == selected) touch(control, null) else touch(control) { function.set(values[it]) } }
     Column {
         when {
             inRow -> OptionRow(stringResource(control.label), focused, onClick = { touch(control, null) }, modifier = Modifier.fillMaxWidth()) {
