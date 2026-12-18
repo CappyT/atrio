@@ -106,7 +106,7 @@ Read and show:
 
 - Each function exposes the value of the device as a state flow. The value comes from a read of the setting and from a `ContentObserver`, as the readings of phase 1 do.
 - The observers and the reads run only while a surface with Device Functions is in front. When a surface comes to the front, each function reads its settings once.
-- A control shows the state flow. A failed write therefore leaves the old value in the control, and the surface shows a message that names the function: "The fan mode did not change".
+- A control shows the state flow. A failed write therefore leaves the old value in the control, and the Hub shows a message that names the function: "The fan mode did not change". The class `Hub` shows it for each failed write, so the message also shows after the surface closes.
 - One exception: while the owner moves a slider with a finger or with a held direction, the slider shows the place of that move. 500 ms after the last move it shows the state flow again. This holds for each slider of this change.
 - A step starts from the value that waits in the function, when one waits, and from the state flow when none waits. Two quick presses therefore move two steps.
 - A value that is not in the table shows as its text, and the control selects nothing. From such a value, left and right select the first value of the order.
@@ -235,7 +235,7 @@ The panel is one composable, `DevicePanel(host)`. It is a layer over the home sc
 - While the panel is open, its handler gets each action, and the page behind gets none. The page keeps its state, so its focus is the same after the panel closes.
 - The panel uses up, down, left, right, confirm, back, the secondary action and the options action. Each other action does nothing and gives no sound.
 - Back and the secondary action close the panel. The options action (X) closes it and opens the Device Page. A `HOME` intent closes it and resets the stack. The panel also closes when the activity stops.
-- The base package draws the layer: the panel slides in and out over 150 ms. The class `Hub` exposes the state "Device Panel open", and the home screen and the Library hide their legend while it is true. The open gives the page-open sound, and the close gives the back sound.
+- The base package draws the layer: the panel slides in and out over 150 ms. The class `Hub` exposes the state "Device Panel open", and the home screen and the Library hide their legend and their readings row while it is true. The header of the panel shows the readings. The open gives the page-open sound, and the close gives the back sound.
 - In the panel, each action reports its outcome to the host: a move, a confirm for a change, or a refusal. The host gives the sound and the haptic of phase 1 for that outcome. A value row at the end of its values refuses the move, with no sound.
 - Layout, as in `docs/design/screens/3-device-panel.png`. The sizes are in the section "Device Panel" of `docs/design/README.md`.
 
