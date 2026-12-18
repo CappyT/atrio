@@ -138,6 +138,12 @@ The scenario run and the frame check used the build of commit c139eae. Three com
 
 The JVM tests pass on this commit: 743 tests, 0 failures. The owner session uses this build.
 
+## Changes after the first use by the owner
+
+The owner used the release candidate on 2026-12-18 and named three points. Tasks 6.1 to 6.4 changed the code for them: the sounds and the haptics run on a thread of their own with a silent loop that keeps the output awake, L1 and R1 have a bumper cap in the legend, and the lights section has a hue slider and a saturation slider that keep the last hue. Each task has its device check in its issue (#48 to #51), and its scenarios have rows in this file. The 54 scenarios of the first run were not run again after these changes.
+
+The release candidate `.scratch/keep/atrio-phase2-candidate.apk` is now the build of commit 28df6f4. The JVM tests pass on it: 776 tests, 0 failures. The owner session uses this build.
+
 ## Frames and memory
 
 Release candidate of phase 2 (`.scratch/keep/atrio-phase2-candidate.apk`, sha256 `ae5c6cdd`), built from `main` at commit c139eae. Checked on 2026-12-18. Atrio in front on the home screen. The store of the owner holds the built-in landscape Backdrop. The Backdrop was not changed.

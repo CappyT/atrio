@@ -143,7 +143,7 @@ Commands:
 
 ## 6. Owner feedback
 
-- [ ] 6.1 `logic` Needs: 5.5. Writes: `M/feedback/**`, `M/input/**`, `M/design/Motion.kt`, `M/StickDriver.kt`, `M/ActionRouting.kt`, `M/HomeActivity.kt`, `M/Hub.kt`, `T/feedback/**`, `T/input/**`, `T/*.kt`, `A/feedback/**`, `A/FastInputDeviceTest.kt`, `openspec/changes/add-device-panel/verification.md`. Find the cause of the skipped animations and sounds with fast presses, as the design section "Owner feedback after the first use" says, and fix it. First step: a repeatable run on the device that shows the fault with numbers, before a change of code. If the cause is in a file outside the Writes, stop and report. Check:
+- [x] 6.1 `logic` Needs: 5.5. Writes: `M/feedback/**`, `M/input/**`, `M/design/Motion.kt`, `M/StickDriver.kt`, `M/ActionRouting.kt`, `M/HomeActivity.kt`, `M/Hub.kt`, `T/feedback/**`, `T/input/**`, `T/*.kt`, `A/feedback/**`, `A/FastInputDeviceTest.kt`, `openspec/changes/add-device-panel/verification.md`. Find the cause of the skipped animations and sounds with fast presses, as the design section "Owner feedback after the first use" says, and fix it. First step: a repeatable run on the device that shows the fault with numbers, before a change of code. If the cause is in a file outside the Writes, stop and report. Check:
   - The report names the measured cause, with the numbers before the fix.
   - A JVM test or an instrumented test fails before the fix and passes after it.
   - On the device, five right presses 50 ms apart on the Library grid move the focus by five apps, and the feedback log prints `sound FocusMove` five times.
