@@ -5,6 +5,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import sh.cappyt.atrio.R
 
 class DeviceValuesTest {
     @Test
@@ -23,6 +24,15 @@ class DeviceValuesTest {
     fun unknownValueKeepsItsNumberAndHasNoName() {
         assertEquals(ModeValue(7, null), VendorModes.Fan.of(7))
         assertEquals(ModeValue(3, null), VendorModes.Performance.of(3))
+    }
+
+    @Test
+    fun eachNamedModeHasItsStringResource() {
+        assertEquals(R.string.hub_fan_sport, VendorModes.Fan.text(5))
+        assertEquals(R.string.hub_fan_off, VendorModes.Fan.text(0))
+        assertEquals(R.string.hub_performance_high, VendorModes.Performance.text(2))
+        assertNull(VendorModes.Fan.text(2))
+        assertNull(VendorModes.Performance.text(3))
     }
 
     @Test

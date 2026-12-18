@@ -9,22 +9,25 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Reads a `Settings.System` key of the vendor. A direct read works from the app process (see `docs/device/device-facts.md`). */
-class VendorSettings(private val resolver: ContentResolver) {
-    fun read(key: String): String? = Settings.System.getString(resolver, key)
+class VendorSettings(private val resolver: ContentResolver) : VendorSource {
+    override fun read(key: String): String? = Settings.System.getString(resolver, key)
 
     fun readInt(key: String): Int? = read(key)?.trim()?.toIntOrNull()
 
-    /** Emits the current value at once, then after each change. Null when the key is absent or not a number. */
-    fun observeInt(key: String): Flow<Int?> = callbackFlow {
+    override fun observe(key: String): Flow<String?> = callbackFlow {
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
-                trySend(readInt(key))
+                trySend(read(key))
             }
         }
         resolver.registerContentObserver(Settings.System.getUriFor(key), false, observer)
-        trySend(readInt(key))
+        trySend(read(key))
         awaitClose { resolver.unregisterContentObserver(observer) }
     }.distinctUntilChanged()
+
+    /** Emits the current value at once, then after each change. Null when the key is absent or not a number. */
+    fun observeInt(key: String): Flow<Int?> = observe(key).map { it?.trim()?.toIntOrNull() }.distinctUntilChanged()
 }
