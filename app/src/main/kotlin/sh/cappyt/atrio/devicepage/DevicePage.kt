@@ -1,20 +1,437 @@
 package sh.cappyt.atrio.devicepage
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.launch
 import sh.cappyt.atrio.Hub
 import sh.cappyt.atrio.R
+import sh.cappyt.atrio.design.Card
+import sh.cappyt.atrio.design.ColorRow
+import sh.cappyt.atrio.design.Glyphs
+import sh.cappyt.atrio.design.HeldPlace
+import sh.cappyt.atrio.design.KeepInView
 import sh.cappyt.atrio.design.Label
+import sh.cappyt.atrio.design.MenuEntry
+import sh.cappyt.atrio.design.MenuPage
+import sh.cappyt.atrio.design.OptionRow
+import sh.cappyt.atrio.design.Palette
+import sh.cappyt.atrio.design.SegmentedControl
 import sh.cappyt.atrio.design.Sizes
+import sh.cappyt.atrio.design.SliderRow
+import sh.cappyt.atrio.design.Switch
 import sh.cappyt.atrio.design.Type
+import sh.cappyt.atrio.design.listFade
+import sh.cappyt.atrio.design.rememberSliderHold
+import sh.cappyt.atrio.design.scrollThumb
+import sh.cappyt.atrio.device.DeviceFunctionTable
+import sh.cappyt.atrio.device.DeviceFunctions
+import sh.cappyt.atrio.device.FunctionControl
+import sh.cappyt.atrio.device.VendorModes
+import sh.cappyt.atrio.device.powerText
+import sh.cappyt.atrio.input.FocusMenu
+import sh.cappyt.atrio.input.MenuFocus
+import sh.cappyt.atrio.input.Outcome
+
+private val FocusSaver = listSaver<MenuFocus, Any>(
+    save = { listOf(it.entry, it.inContent, it.row) },
+    restore = { MenuFocus(it[0] as Int, it[1] as Boolean, it[2] as Int) },
+)
+
+// The ring of a control draws outside the control: the list is larger than its place by this much, so it does not clip the ring.
+private val RingBleed = Sizes.RowRingGap + Sizes.RowRingWidth
+
+private val LineGap = 4.dp
+
+private val StartLimit = 5.seconds
+
+private val Section.glyph: ImageVector
+    get() = when (this) {
+        Section.Performance -> Glyphs.Bolt
+        Section.Fan -> Glyphs.Fan
+        Section.Lights -> Glyphs.Led
+        Section.Battery -> Glyphs.Battery
+        Section.Controller -> Glyphs.Pad
+        Section.Screen -> Glyphs.Screen
+        Section.Commands -> Glyphs.Terminal
+    }
+
+/** The place of the value that waits, or of the value of the device. Null for a value that is not in the values. */
+private fun <T : Any> FunctionControl<T>.place(): Int? = (pending ?: state.value)?.let(function::indexOf)
+
+private fun toggle(control: FunctionControl<Boolean>) {
+    val on = control.pending ?: control.state.value
+    control.set(if (on == null) control.function.values.first() else !on)
+}
+
+/** A slider of the page: the Device Function and the place that the slider shows during a move. */
+private class PageSlider<T : Any>(val control: FunctionControl<T>, val held: HeldPlace) {
+    fun set(place: Int) {
+        held.move(place)
+        control.set(control.function.values[place])
+    }
+
+    fun step(direction: Int) {
+        val index = control.place()
+        held.move(if (index == null) 0 else (index + direction).coerceIn(0, control.function.values.lastIndex))
+        control.step(direction)
+    }
+}
+
+@Composable
+private fun <T : Any> rememberSlider(control: FunctionControl<T>): PageSlider<T> {
+    val value by control.state.collectAsState()
+    return PageSlider(control, rememberSliderHold(value?.let(control.function::indexOf) ?: 0))
+}
+
+private fun DeviceFunctions.of(control: Control): FunctionControl<*>? = when (control) {
+    Control.PerformanceMode -> performanceMode
+    Control.FanMode -> fanMode
+    Control.FanSpeed -> fanSpeed
+    Control.FanSource -> fanSource
+    Control.LedsOn -> ledsOn
+    Control.LedColour -> ledColour
+    Control.LedBrightness -> ledBrightness
+    Control.ChargeLimit -> chargeLimit
+    Control.ChargeSeparation -> chargeSeparation
+    Control.ControllerStyle -> controllerStyle
+    Control.TriggerMode -> triggerMode
+    Control.RefreshRate -> refreshRate
+    Control.ScreenBrightness -> screenBrightness
+    Control.SmartCurve, Control.ControllerTest, Control.KeyMapping, Control.ControllerSettings -> null
+}
+
+private fun DeviceFunctions.switchOf(control: Control): FunctionControl<Boolean>? = when (control) {
+    Control.LedsOn -> ledsOn
+    Control.ChargeLimit -> chargeLimit
+    Control.ChargeSeparation -> chargeSeparation
+    else -> null
+}
+
+private fun startScreen(context: Context, screen: VendorScreen): Boolean = try {
+    val intent = Intent().setClassName(screen.packageName, screen.className).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    screen.action?.let(intent::setAction)
+    context.startActivity(intent)
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
+}
 
 @Composable
 fun DevicePage(hub: Hub) {
-    Box(Modifier.fillMaxSize().padding(start = Sizes.ScreenSide, top = Sizes.ScreenTop)) {
-        Label(stringResource(R.string.hub_device_title), Type.PageTitle)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val functions = hub.functions
+    val readings by hub.readings.collectAsState()
+    val fanMode by functions.fanMode.state.collectAsState()
+
+    var focus by rememberSaveable(stateSaver = FocusSaver) { mutableStateOf(MenuFocus()) }
+    val section = Section.entries[focus.entry.coerceIn(Section.entries.indices)]
+    val rows = controls(section)
+    val current = FocusMenu.clamp(focus, Section.entries.size, rows.size)
+
+    val sliders = mapOf(
+        Control.FanSpeed to rememberSlider(functions.fanSpeed),
+        Control.LedBrightness to rememberSlider(functions.ledBrightness),
+        Control.ScreenBrightness to rememberSlider(functions.screenBrightness),
+    )
+
+    val cannotOpen = stringResource(R.string.devicepage_cannot_open)
+
+    fun open(control: Control) {
+        val screen = vendorScreen(control) ?: return
+        if (screen.throughRoot) {
+            scope.launch { if (!startWorked(hub.root.run(screen.command, StartLimit))) hub.say(cannotOpen) }
+        } else if (!startScreen(context, screen)) {
+            hub.say(cannotOpen)
+        }
     }
+
+    fun run(run: Run) {
+        when (run) {
+            is Run.Step -> sliders[run.control]?.step(run.direction) ?: functions.of(run.control)?.step(run.direction)
+            is Run.Toggle -> functions.switchOf(run.control)?.let(::toggle)
+            is Run.Open -> open(run.control)
+        }
+    }
+
+    fun state(control: Control): ControlState {
+        val function = functions.of(control) ?: return ControlState(null, -1)
+        return ControlState(
+            index = function.place(),
+            last = function.function.values.lastIndex,
+            enabled = control != Control.FanSpeed || fanSpeedEnabled(functions.fanMode.state.value),
+        )
+    }
+
+    hub.ActionHandler { action ->
+        val handled = handle(action, current, ::state)
+        focus = handled.focus
+        handled.run?.let(::run)
+        handled.outcome
+    }
+
+    /** A touch on a control gives it the focus. [change] is the change of that touch. */
+    fun touch(control: Control, change: (() -> Unit)? = null) {
+        val to = MenuFocus(current.entry, true, rows.indexOf(control))
+        focus = to
+        if (change != null) {
+            change()
+            hub.report(Outcome.Confirmed)
+        } else if (to != current) {
+            hub.report(Outcome.Moved)
+        }
+    }
+
+    val info = when (section) {
+        Section.Fan -> headInfo(
+            readings.fanSpeed?.let { stringResource(R.string.devicepage_fan_speed, it) },
+            readings.cpuTemperature?.let { stringResource(R.string.devicepage_cpu_temperature, it.roundToInt()) },
+        )
+        Section.Battery -> headInfo(
+            readings.battery?.let { stringResource(R.string.devicepage_percent, it.level) },
+            readings.power?.let { powerText(it, LocalConfiguration.current.locales[0]) },
+        )
+        else -> null
+    }
+
+    val entries = Section.entries.map { MenuEntry(stringResource(it.title), rememberVectorPainter(it.glyph)) }
+    MenuPage(
+        title = stringResource(R.string.hub_device_title),
+        entries = entries,
+        selected = current.entry,
+        onSelect = {
+            val to = MenuFocus(it)
+            if (to != current) {
+                focus = to
+                hub.report(Outcome.Moved)
+            }
+        },
+        heading = entries[current.entry].label,
+        legend = legend(current).map { hub.legendEntry(it.action, stringResource(it.text)) },
+        info = info,
+    ) {
+        if (section == Section.Commands) {
+            Label(
+                stringResource(R.string.devicepage_commands_none),
+                Type.Secondary,
+                color = Palette.Paper.copy(alpha = Sizes.SecondaryAlpha),
+            )
+        } else {
+            key(section) {
+                ControlList(rows, current.row.takeIf { current.inContent }) { control, focused ->
+                    val slider = sliders[control]
+                    when {
+                        slider != null -> {
+                            val enabled = control != Control.FanSpeed || fanSpeedEnabled(fanMode)
+                            Slider(control, slider, focused, enabled) { place ->
+                                if (enabled) touch(control) { slider.set(place) } else touch(control)
+                            }
+                        }
+                        control.kind == Kind.Row -> OptionRow(
+                            stringResource(control.label),
+                            focused,
+                            onClick = { touch(control) { open(control) } },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        else -> FunctionItem(functions, control, focused, ::touch)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val Control.label: Int
+    get() = when (this) {
+        Control.FanSpeed -> R.string.devicepage_custom_speed
+        Control.FanSource -> R.string.devicepage_fan_source
+        Control.SmartCurve -> R.string.devicepage_smart_curve
+        Control.LedsOn -> R.string.devicepage_leds
+        Control.LedColour -> R.string.devicepage_led_colour
+        Control.LedBrightness -> R.string.devicepage_led_brightness
+        Control.ChargeLimit -> R.string.devicepage_charge_limit
+        Control.ChargeSeparation -> R.string.devicepage_charge_separation
+        Control.ControllerStyle -> R.string.devicepage_style
+        Control.TriggerMode -> R.string.devicepage_triggers
+        Control.ControllerTest -> R.string.devicepage_controller_test
+        Control.KeyMapping -> R.string.devicepage_key_mapping
+        Control.ControllerSettings -> R.string.devicepage_controller_settings
+        Control.ScreenBrightness -> R.string.devicepage_screen_brightness
+        Control.PerformanceMode -> R.string.devicepage_section_performance
+        Control.FanMode -> R.string.devicepage_section_fan
+        Control.RefreshRate -> R.string.devicepage_section_screen
+    }
+
+@Composable
+private fun ColumnScope.ControlList(rows: List<Control>, focused: Int?, item: @Composable (Control, Boolean) -> Unit) {
+    val list = rememberLazyListState()
+    if (focused != null) KeepInView(list, focused, Sizes.ListFade)
+    LazyColumn(
+        Modifier.weight(1f).fillMaxWidth().bleed(RingBleed).scrollThumb(list).listFade(list),
+        state = list,
+        contentPadding = PaddingValues(RingBleed),
+        verticalArrangement = Arrangement.spacedBy(Sizes.ContentGap),
+    ) {
+        itemsIndexed(rows, key = { _, control -> control.name }) { index, control -> item(control, index == focused) }
+    }
+}
+
+@Composable
+private fun Slider(control: Control, slider: PageSlider<*>, focused: Boolean, enabled: Boolean, onPlace: (Int) -> Unit) {
+    val last = slider.control.function.values.lastIndex
+    SliderRow(
+        label = stringResource(control.label),
+        value = stringResource(R.string.devicepage_percent, slider.held.shown * 100 / last),
+        place = slider.held.shown,
+        last = last,
+        focused = focused,
+        onPlace = onPlace,
+        // The layer of the opacity is larger than the row, so it does not clip the ring.
+        modifier = Modifier.fillMaxWidth().bleed(RingBleed).alpha(if (enabled) 1f else Sizes.NoChangeAlpha).padding(RingBleed),
+    )
+}
+
+@Composable
+private fun FunctionItem(functions: DeviceFunctions, control: Control, focused: Boolean, touch: (Control, (() -> Unit)?) -> Unit) {
+    val switch = functions.switchOf(control)
+    when {
+        switch != null -> SwitchRow(control, switch, focused) { touch(control) { toggle(switch) } }
+        control == Control.PerformanceMode -> Segment(control, functions.performanceMode, focused, touch) { mode ->
+            VendorModes.Performance.text(mode)?.let { stringResource(it) } ?: mode.toString()
+        }
+        control == Control.FanMode -> Segment(control, functions.fanMode, focused, touch) { mode ->
+            VendorModes.Fan.text(mode)?.let { stringResource(it) } ?: mode.toString()
+        }
+        control == Control.FanSource -> Segment(control, functions.fanSource, focused, touch, inRow = true) { it }
+        control == Control.ControllerStyle -> Segment(control, functions.controllerStyle, focused, touch, inCard = true) { style ->
+            stringResource(if (style == DeviceFunctionTable.XboxStyle) R.string.devicepage_style_xbox else R.string.devicepage_style_retro)
+        }
+        control == Control.TriggerMode -> Segment(control, functions.triggerMode, focused, touch, inCard = true) { mode ->
+            stringResource(
+                when (mode) {
+                    0 -> R.string.devicepage_trigger_analog
+                    1 -> R.string.devicepage_trigger_digital
+                    else -> R.string.devicepage_trigger_both
+                },
+            )
+        }
+        control == Control.RefreshRate -> Segment(control, functions.refreshRate, focused, touch) { rate ->
+            stringResource(R.string.devicepage_refresh_rate, rate)
+        }
+        control == Control.LedColour -> {
+            val colour by functions.ledColour.state.collectAsState()
+            val colours = functions.ledColour.function.values
+            ColorRow(
+                label = stringResource(control.label),
+                colors = colours.map { Color(0xFF000000 or it.toLong(16)) },
+                selected = colours.indexOf(colour),
+                focused = focused,
+                onSelect = { touch(control) { functions.ledColour.set(colours[it]) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/**
+ * A segmented control of a Device Function. It selects the value of the device, and nothing for a value that is not
+ * in the table: a line under the control then shows that value. [inRow] puts the small control in an option row, and
+ * [inCard] puts the control in a card with its label.
+ */
+@Composable
+private fun <T : Any> Segment(
+    control: Control,
+    function: FunctionControl<T>,
+    focused: Boolean,
+    touch: (Control, (() -> Unit)?) -> Unit,
+    inRow: Boolean = false,
+    inCard: Boolean = false,
+    text: @Composable (T) -> String,
+) {
+    val value by function.state.collectAsState()
+    val values = function.function.values
+    val selected = value?.let(function.function::indexOf) ?: -1
+    val options = values.map { text(it) }
+    val onSelect: (Int) -> Unit = { touch(control) { function.set(values[it]) } }
+    Column {
+        when {
+            inRow -> OptionRow(stringResource(control.label), focused, onClick = { touch(control, null) }, modifier = Modifier.fillMaxWidth()) {
+                SegmentedControl(options, selected, focused = false, onSelect = onSelect, small = true)
+            }
+            inCard -> Card(Modifier.fillMaxWidth(), stringResource(control.label)) {
+                SegmentedControl(options, selected, focused, onSelect, Modifier.fillMaxWidth())
+            }
+            else -> SegmentedControl(options, selected, focused, onSelect, Modifier.fillMaxWidth())
+        }
+        value?.takeIf { selected < 0 }?.let { Line(stringResource(R.string.devicepage_device_value, it.toString())) }
+    }
+}
+
+@Composable
+private fun SwitchRow(control: Control, switch: FunctionControl<Boolean>, focused: Boolean, onClick: () -> Unit) {
+    val on by switch.state.collectAsState()
+    val line = when (control) {
+        Control.ChargeLimit -> R.string.devicepage_charge_limit_line
+        Control.ChargeSeparation -> R.string.devicepage_charge_separation_line
+        else -> null
+    }
+    Column {
+        OptionRow(stringResource(control.label), focused, onClick, Modifier.fillMaxWidth()) { Switch(on == true) }
+        line?.let { Line(stringResource(it)) }
+    }
+}
+
+@Composable
+private fun Line(text: String) {
+    Label(
+        text,
+        Type.Caption,
+        Modifier.padding(start = Sizes.OptionRowPaddingStart, top = LineGap),
+        Palette.Paper.copy(alpha = Sizes.SecondaryAlpha),
+    )
+}
+
+// A list item has no height limit: an edge with no limit stays as it is.
+private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints ->
+    val edge = by.roundToPx()
+    fun grow(size: Int) = if (size == Constraints.Infinity) size else size + 2 * edge
+    val placeable = measurable.measure(
+        Constraints(grow(constraints.minWidth), grow(constraints.maxWidth), grow(constraints.minHeight), grow(constraints.maxHeight)),
+    )
+    layout(placeable.width - 2 * edge, placeable.height - 2 * edge) { placeable.place(-edge, -edge) }
 }

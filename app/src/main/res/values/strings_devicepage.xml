@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devicepage_section_performance">Performance</string>
+    <string name="devicepage_section_fan">Fan</string>
+    <string name="devicepage_section_lights">Lights</string>
+    <string name="devicepage_section_battery">Battery</string>
+    <string name="devicepage_section_controller" translatable="false">Controller</string>
+    <string name="devicepage_section_screen">Screen</string>
+    <string name="devicepage_section_commands">Commands</string>
+    <string name="devicepage_percent">%1$d%%</string>
+    <string name="devicepage_fan_speed">%1$d rpm</string>
+    <string name="devicepage_cpu_temperature">CPU at %1$d°</string>
+    <string name="devicepage_device_value">The device holds the value %1$s</string>
+    <string name="devicepage_custom_speed">Custom speed</string>
+    <string name="devicepage_fan_source">Temperature from</string>
+    <string name="devicepage_source_cpu" translatable="false">CPU</string>
+    <string name="devicepage_source_gpu" translatable="false">GPU</string>
+    <string name="devicepage_smart_curve">Smart mode curve</string>
+    <string name="devicepage_leds">Stick LEDs</string>
+    <string name="devicepage_led_colour">Colour</string>
+    <string name="devicepage_led_brightness">Brightness</string>
+    <string name="devicepage_charge_limit">Charge limit</string>
+    <string name="devicepage_charge_limit_line">Stops the charge at 80%</string>
+    <string name="devicepage_charge_separation">Charge separation</string>
+    <string name="devicepage_charge_separation_line">Runs from the charger and does not charge the battery</string>
+    <string name="devicepage_style">Style</string>
+    <string name="devicepage_style_xbox" translatable="false">Xbox</string>
+    <string name="devicepage_style_retro" translatable="false">Retro</string>
+    <string name="devicepage_triggers">Triggers</string>
+    <string name="devicepage_trigger_analog">Analog</string>
+    <string name="devicepage_trigger_digital">Digital</string>
+    <string name="devicepage_trigger_both">Both</string>
+    <string name="devicepage_controller_test">Controller test</string>
+    <string name="devicepage_key_mapping">Key mapping</string>
+    <string name="devicepage_controller_settings">Other controller settings</string>
+    <string name="devicepage_refresh_rate">%1$d Hz</string>
+    <string name="devicepage_screen_brightness">Brightness</string>
+    <string name="devicepage_commands_none">Add a command to run it from the Device Panel</string>
+    <string name="devicepage_cannot_open">This cannot be opened</string>
+    <string name="devicepage_legend_select">Select</string>
+    <string name="devicepage_legend_change">Change</string>
+    <string name="devicepage_legend_open">Open</string>
+    <string name="devicepage_legend_back">Back</string>
+</resources>
