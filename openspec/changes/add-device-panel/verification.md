@@ -193,3 +193,17 @@ Task 5.6, on 2026-12-18, in one sitting with task 5.4 of `add-home-hub`. The dev
 | Device Panel and Device Page | Accepted |
 
 The owner accepts phase 2.
+
+## Changes after the owner session
+
+The last drift review ran after the owner session. Its fixes changed the code in three points. The release build `.scratch/keep/atrio-phase2-candidate.apk` holds them: it is the build of commit 58c3fca. The JVM tests pass on it: 774 tests, 0 failures.
+
+| Change | Evidence | Open on the device |
+|---|---|---|
+| The key map has no controller style: the parameter, the empty tables and the observer of the Hub are gone | No change of behaviour: the tables were empty. `KeyMapTest` passes | Nothing |
+| The hue track goes from 0 to 350 degrees, as the places of the slider | `StickColourTest.theTracksStartAndEndAtTheRightColours` | A screenshot of the lights section |
+| The silent loop also starts when the sounds setting arrives after the tracks are built | Read of the code: the first sound after a cold start paid the wake of the mixer | A cold start with the feedback log of the debug build |
+
+The scenario "Click with an app in focus" names the home screen, and its device check ran on the Device Page. A click of the left stick on the home screen is open on the device.
+
+The owner used the device while these changes landed, so the three device checks run with the install of this build.
