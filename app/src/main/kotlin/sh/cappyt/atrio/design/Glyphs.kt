@@ -1,9 +1,12 @@
 package sh.cappyt.atrio.design
 
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
@@ -14,7 +17,7 @@ import kotlin.math.sin
 
 /**
  * The line glyphs of `docs/design/mock.html`, on a grid of 24 units. A component draws a glyph in its own colour.
- * [Speaker], [Hidden], [Info], [Move], [Cog], [Power], [Network] and [Rocket] are not in the mock: they follow its line style.
+ * [Speaker], [Hidden], [Info], [Move], [Cog], [Power], [Network], [Rocket] and [Camera] are not in the mock: they follow its line style.
  */
 object Glyphs {
     val Frontend by lazy { glyph(rect(7, 5, 10, 14, 2f), "M4 8v8M20 8v8") }
@@ -25,6 +28,8 @@ object Glyphs {
     val Grid by lazy { glyph(rect(3, 3, 7, 7, 2f), rect(14, 3, 7, 7, 2f), rect(3, 14, 7, 7, 2f), rect(14, 14, 7, 7, 2f)) }
     val Dual by lazy { glyph(rect(5, 3, 14, 8, 1.5f), rect(5, 13, 14, 8, 1.5f)) }
     val Fold by lazy { glyph(rect(4, 3, 16, 8, 1.5f), rect(7, 13, 10, 8, 1.5f)) }
+    val Memory by lazy { glyph(rect(3, 6, 18, 10, 2f), "M7 10v2M12 10v2M17 10v2M7 16v3M12 16v3M17 16v3") }
+    val Camera by lazy { glyph(rect(3, 8, 18, 12, 2f), "M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8", circle(12f, 14f, 3.2f)) }
     val Chip by lazy { glyph(rect(6, 6, 12, 12, 2f), "M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3") }
     val Swirl by lazy { glyph("M12 12a3 3 0 1 1 3-3 6 6 0 1 1-6 6 9 9 0 1 1 9 3") }
     val Box by lazy { glyph("M12 3v10M8 9l4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4") }
@@ -76,6 +81,18 @@ object Glyphs {
             "M8.9 8.7 4.8 9.6 3 13.5 7.5 11.5",
             "M15.3 15.1 14.4 19.2 10.5 21 12.5 16.5",
         )
+    }
+}
+
+/**
+ * The record mark: a filled disc of [Sizes.RecordMark] in [Palette.Record], centred in its box. A line glyph takes
+ * the tint of its row, and this painter ignores the tint, so the mark keeps its colour in a row in focus.
+ */
+object RecordMark : Painter() {
+    override val intrinsicSize: Size = Size.Unspecified
+
+    override fun DrawScope.onDraw() {
+        drawCircle(Palette.Record, radius = Sizes.RecordMark.toPx() / 2)
     }
 }
 

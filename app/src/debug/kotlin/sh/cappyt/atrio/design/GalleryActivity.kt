@@ -49,7 +49,7 @@ import sh.cappyt.atrio.R
 
 /**
  * Shows each shared component in each state. String extras: `atrio.gallery` is `components`, `page`, `type`,
- * `motion` or `controls`, `atrio.back` is a colour such as `#5A4A8E` that replaces Ink behind the components. Any key changes the
+ * `motion`, `controls` or `bar`, `atrio.back` is a colour such as `#5A4A8E` that replaces Ink behind the components. Any key changes the
  * screen. On the motion screen the focus moves once per second, and the D-pad moves it too.
  */
 class GalleryActivity : ComponentActivity() {
@@ -73,7 +73,8 @@ class GalleryActivity : ComponentActivity() {
                         1 -> MenuPageSample()
                         2 -> TypeSample()
                         3 -> MotionSample(focus) { focus = it }
-                        else -> ControlsSample()
+                        4 -> ControlsSample()
+                        else -> BarSample()
                     }
                 }
             }
@@ -106,7 +107,7 @@ class GalleryActivity : ComponentActivity() {
     }
 }
 
-private val SCREENS = listOf("components", "page", "type", "motion", "controls")
+private val SCREENS = listOf("components", "page", "type", "motion", "controls", "bar")
 
 private const val MOTION_PLATES = 8
 private const val MOTION_ROWS = 3
@@ -190,6 +191,17 @@ private fun ComponentsSample() {
             ),
             Modifier.align(Alignment.BottomEnd).padding(end = Sizes.ScreenSide, bottom = Sizes.ScreenBottom),
         )
+    }
+}
+
+// The readings bar with six readings, with two hidden, and with the record mark, 12 dp apart as in the mock.
+@Composable
+private fun BarSample() {
+    val all = BarTexts("60 fps", "34%", "3.1 GB", "41°", "6.2 W", "21:47")
+    Column(Modifier.padding(Sizes.BarEdge), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ReadingsBar(all)
+        ReadingsBar(all.copy(frameRate = null, memoryUsed = null))
+        ReadingsBar(all, recordTime = "02:00")
     }
 }
 

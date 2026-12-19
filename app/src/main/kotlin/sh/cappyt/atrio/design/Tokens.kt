@@ -25,6 +25,8 @@ object Palette {
     val MockPlate = Color(0xFF5A4A8E)
     val MockAccent = Color(0xFFF7C98B)
     val Shadow = Color(0xFF0C0B20)
+    val Record = Color(0xFFFF5A5F)
+    val GameVeil = Color(0xFF0A0A14)
 }
 
 /** Sizes of `docs/design/README.md`, sections "Scale" and "Layout". */
@@ -192,6 +194,18 @@ object Sizes {
     val MessageRadius = 14.dp
     val MessagePadding = 16.dp
     const val MessageAlpha = 0.92f
+
+    const val GameVeilAlpha = 0.65f
+    val BarEdge = 14.dp
+    val BarHeight = 28.dp
+    val BarRadius = 14.dp
+    val BarPadding = 12.dp
+    const val BarAlpha = 0.92f
+    val BarGlyph = 16.dp
+    val BarGlyphGap = 4.dp
+    val BarGap = 13.dp
+    val RecordMark = 8.dp
+    val RecordMarkGap = 6.dp
 }
 
 /** Motion of `docs/design/README.md`, section "Motion". */
@@ -199,6 +213,9 @@ object Motion {
     const val FocusMillis = 120
     const val PageMillis = 150
     const val TileRingMillis = 900
+    const val OverlayVeilMillis = 120
+    const val OverlayOpenMillis = 150
+    const val OverlayCloseMillis = 120
     val EaseOut = CubicBezierEasing(0f, 0f, 0.2f, 1f)
 
     /** The change of a component: focus, switch, scroll to the focus. */
@@ -242,6 +259,7 @@ object Type {
     val Label = style(16, 600)
     val Value = style(16, 700)
     val Message = style(16, 650)
+    val Bar = style(15, 650)
     val Segment = style(16, 650)
     val SmallSegment = style(15, 650)
     val Small = style(14, 600)
