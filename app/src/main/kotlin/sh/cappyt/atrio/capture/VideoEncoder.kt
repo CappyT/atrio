@@ -17,8 +17,8 @@ internal class VideoEncoder(
     private val output: RecordOutput,
     private val failed: (Throwable) -> Unit,
 ) {
-    private val thread = HandlerThread("atrio-video-encoder").apply { start() }
     private val codec = MediaCodec.createEncoderByType(RecordSettings.VIDEO_MIME)
+    private val thread = HandlerThread("atrio-video-encoder").apply { start() }
     private val ended = CountDownLatch(1)
 
     // A frame that follows a dropped frame refers to it, so the frames wait for the next key frame.

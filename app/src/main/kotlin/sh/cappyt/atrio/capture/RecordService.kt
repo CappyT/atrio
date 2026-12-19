@@ -34,6 +34,7 @@ class RecordService : Service() {
     @Volatile
     private var session: RecordSession? = null
     private var ticker: Job? = null
+    @Volatile
     private var opening = false
 
     private val screenOff = object : BroadcastReceiver() {
@@ -94,6 +95,8 @@ class RecordService : Service() {
             } catch (_: Throwable) {
                 machine.projectionFailed()
                 leave()
+            } finally {
+                opening = false
             }
         }
     }

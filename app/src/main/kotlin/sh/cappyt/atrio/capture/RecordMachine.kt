@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 class RecordMachine {
     private val current = MutableStateFlow<RecordState>(RecordState.Idle)
     private val emitted = MutableSharedFlow<RecordEvent>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    private var cancelled = false
     private var wantPaused = false
 
     /** Called with each change of the pause, outside the lock of the machine. */
@@ -31,7 +30,6 @@ class RecordMachine {
     @Synchronized
     fun start(): Boolean {
         if (current.value != RecordState.Idle) return false
-        cancelled = false
         current.value = RecordState.Starting
         return true
     }
@@ -43,7 +41,6 @@ class RecordMachine {
             idle()
             emitted.tryEmit(RecordEvent.Failed)
         } else {
-            cancelled = false
         }
     }
 
@@ -54,7 +51,6 @@ class RecordMachine {
     @Synchronized
     fun projectionReady(): Boolean {
         if (current.value == RecordState.Starting) return true
-        cancelled = false
         return false
     }
 
@@ -85,7 +81,6 @@ class RecordMachine {
     fun stop(reason: StopReason): Boolean {
         when (current.value) {
             RecordState.Starting -> {
-                cancelled = true
                 idle()
             }
             is RecordState.Recording -> {
