@@ -191,4 +191,22 @@ class BarParsersTest {
     }
 
     private fun memoryUsed(total: Long, available: Long): Double = memoryUsedGb(total, available)!!
+
+    @Test
+    fun aReadIsTimedAtTheMiddleOfItsCall() {
+        fun reply(counter: Long) = RootResult.Output(
+            listOf("cpu  1 0 0 1 0 0 0 0 0 0", "Result: Parcel(%08x    '....')".format(counter)),
+            0,
+        )
+        val clock = TestTimeSource()
+        val sampler = BarSampler(clock)
+        val first = sampler.now()
+        clock += 100.milliseconds
+        sampler.sample(reply(6000), first)
+        clock += 900.milliseconds
+        val second = sampler.now()
+        clock += 50.milliseconds
+        val fps = assertNotNull(sampler.sample(reply(6060), second).frameRate)
+        assertEquals(true, fps in 55..62, "fps $fps")
+    }
 }

@@ -86,10 +86,13 @@ class BarSampler(private val clock: TimeSource = TimeSource.Monotonic) {
     private var frames: Pair<Long, Duration>? = null
     private var cpu: CpuTimes? = null
 
-    fun sample(result: RootResult): RootBarReadings {
+    fun now(): Duration = start.elapsedNow()
+
+    /** [calledAt] is [now] before the call: the counter was read somewhere inside the call, so its middle is used. */
+    fun sample(result: RootResult, calledAt: Duration = now()): RootBarReadings {
         val lines = (result as? RootResult.Output)?.lines ?: return RootBarReadings(null, null)
         val (cpuLine, frameLine) = splitBarReply(lines)
-        val now = start.elapsedNow()
+        val now = calledAt + (start.elapsedNow() - calledAt) / 2
         var fps: Int? = null
         parseFrameCounter(frameLine)?.let { counter ->
             frames?.let { (before, at) -> fps = frameRate(before, counter, now - at) }

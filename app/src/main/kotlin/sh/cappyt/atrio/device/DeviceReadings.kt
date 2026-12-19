@@ -183,7 +183,8 @@ internal class PolledReadings(
                 }
                 val sampler = BarSampler(clock)
                 while (true) {
-                    val root = sampler.sample(readRoot(BAR_COMMAND, BAR_LIMIT))
+                    val calledAt = sampler.now()
+                    val root = sampler.sample(readRoot(BAR_COMMAND, BAR_LIMIT), calledAt)
                     val memory = readMemory()
                     val temperature = readTemperature()
                     val power = readPower()
