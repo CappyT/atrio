@@ -5,6 +5,7 @@ import java.io.File
 object RootFolders {
     val Functions = File("/data/user/0/sh.cappyt.atrio/files/root/functions")
     val Commands = File("/data/user/0/sh.cappyt.atrio/files/root/commands")
+    val Readings = File("/data/user/0/sh.cappyt.atrio/files/root/readings")
 }
 
 internal const val LIMIT_SCRIPT_NAME = "limit.sh"
