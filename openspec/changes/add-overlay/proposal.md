@@ -46,7 +46,7 @@ Device measurements decide ten points of the design before the wiring starts, am
 
 ## Impact
 
-- New code in the app: the accessibility service in the base package, the packages `overlay` and `capture` (with the foreground service of the recording), three parameters of the Device Panel, and new readings in `device`.
+- New code in the app: the accessibility service in the base package, the packages `overlay` and `capture` (with the foreground service of the recording), two parameters of the Device Panel, and new readings in `device`.
 - The manifest gains an accessibility service, a foreground service of type media projection, and the permissions for the recording: microphone, notifications, foreground service. The Root Helper grants the microphone and notification permissions and the media projection operation, so no system dialog shows.
 - On the device: Atrio adds its service to the enabled accessibility services and keeps the services that were there. It changes the vendor setting `prevent_press_home_accidentally`. The readings over apps call the Root Helper once a second, on a third client, while the bar shows. ADR 0001 gets the third client.
 - The version catalog gets no new entry: the recording uses the media classes of the platform.

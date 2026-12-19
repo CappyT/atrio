@@ -26,7 +26,7 @@ Terms of this file:
 **Goals:**
 
 - One route for the Home button over an app. A short press still shows the home screen.
-- The Device Panel of phase 2 in the Overlay. It gains three parameters, and their defaults keep phase 2 as it is.
+- The Device Panel of phase 2 in the Overlay. It gains two parameters, and their defaults keep phase 2 as it is.
 - No read of the Root Helper and no window while the Overlay is closed, the bar window is off and no message shows.
 - A recording with the sound of the app, no system dialog, and no frame of the Overlay.
 
@@ -185,10 +185,9 @@ Layout, as in `docs/design/screens/5-overlay.png`, with the sizes of the section
 - The Device Panel sits at the right, as on the home screen. It slides in from the right over 150 ms.
 - The close fades and slides out over 120 ms. The open gives the sound of a page that opens. The close gives the sound of `Back`.
 
-The Device Panel gains three parameters, and their defaults keep phase 2 as it is:
+The Device Panel gains two parameters, and their defaults keep phase 2 as it is:
 
 - `inFocus` (default true). When false, the panel shows no focus ring and no highlight.
-- `legend` (default null: the legend of phase 2). A composable that replaces the legend at the bottom of the panel, with the same opacity.
 - `focusKey` (default 0). A new value puts the focus on the performance row.
 
 `OverlayModel` in `overlay` holds the panel in focus and the row in focus of the session panel. It sees each action first:
@@ -208,7 +207,11 @@ The Device Panel gains three parameters, and their defaults keep phase 2 as it i
 - Outcomes of `OverlayModel`: a move gives `Moved`, and a move at an end gives `Silent`. `Confirm` on resume, `Back` and `Secondary` give `Closed`. `Confirm` on another row gives `Confirmed`. `Options` gives `Opened`. A focus change with `Home` or `Library` gives `Moved`.
 - The focus starts on the resume row at each open.
 - Session rows and their glyphs: resume (`Play`), screenshot (`Camera`, new), record (the record mark, new), close the app (`Close`).
-- The legend of the session panel: `Library` "Device", `Back` "Close". The legend of the Device Panel in the Overlay: `Home` "Session", `Options` "All settings", `Back` "Close". `OverlayHost.legendEntry` gives the letter of the controller style in use.
+- The Device Panel keeps its legend of phase 2: `Options` "All settings", `Back` "Close".
+- The session panel shows the legend that moves the focus. With the session panel in focus: `Library` "Device", `Back` "Close". With the Device Panel in focus: only `Home` "Session", at the opacity of the footer of the Device Panel.
+- `OverlayHost.legendEntry` gives the letter of the controller style in use.
+
+Rejected: `Home` "Session" in the legend of the Device Panel. With the three entries, the Italian legend is 388 dp wide, and the panel has 312 dp (measured with the font of the mock).
 - Touch: a tap on a session row runs it. The Device Panel keeps its touch actions. A tap on the veil outside the two panels closes the Overlay.
 
 ### Overlay host
@@ -243,7 +246,9 @@ Close the app:
 - `SessionCommands` in `overlay` builds the command. It refuses a package that does not match `[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+`, and sends nothing for it.
 - When the app still runs, the message window shows "<label> did not close" over the home screen. The firmware does not stop an app that has an enabled accessibility service (decompiled).
 
-The record row shows "Record", or "Stop recording" with the time of the recording. The time counts only the recorded frames, as `mm:ss`, and as `h:mm:ss` from one hour.
+The record row shows "Record", or "Stop recording" during a recording. The time of the recording shows only in the bar, after the record mark. It counts only the recorded frames, as `mm:ss`, and as `h:mm:ss` from one hour.
+
+Rejected: the time in the record row. "Ferma registrazione 02:00" is 203 dp wide, and the label of a row has 178 dp (measured with the font of the mock).
 
 ### Recording in `capture`
 

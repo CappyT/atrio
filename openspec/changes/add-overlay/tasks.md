@@ -133,7 +133,7 @@ Commands:
     - A JVM test passes for the list of shown readings with a null reading at the start, in the middle and at the end.
     - On the device, a screenshot of the gallery shows the bar in its three states. Its sizes equal the README table within 2 px.
 - [ ] 3.3 `UI` Needs: 2.3, 3.2, 3.4. Writes: `M/overlay/OverlayScreen.kt`, `M/overlay/SessionPanel.kt`, `T/overlay/OverlayScreenTest.kt`, `D/overlay/**`, `app/src/debug/AndroidManifest.xml`, `R/values/strings_overlay.xml`, `R/values-it/strings_overlay.xml`.
-  - Build the composables of the design section "Overlay layout and focus": the veil, the bar, the session panel as a `ListPanel` with its legend, and the Device Panel at the right with its three parameters, with the motion of the design.
+  - Build the composables of the design section "Overlay layout and focus": the veil, the bar, the session panel as a `ListPanel` with its legend, and the Device Panel at the right with its two parameters, with the motion of the design.
   - The composable takes the `OverlayModel`, the `DeviceState`, `recordedMillis: Long?` and the Device Panel as a composable value.
   - Add the strings of the design section "Strings" whose key starts with `overlay_`, except those of task 2.4 and `overlay_service_description`.
   - Show the Overlay over the game background in a debug activity `D/overlay/OverlayGalleryActivity.kt`, with a fake `PanelHost`, and declare it in the debug manifest.
@@ -142,7 +142,7 @@ Commands:
     - A JVM test passes for the legend entries of each panel in focus.
     - On the device, a screenshot of the gallery matches `docs/design/screens/5-overlay.png` for the veil, the session panel and the Device Panel within 2 px of the README sizes. The bar matches task 3.2.
 - [ ] 3.4 `UI` Needs: none. Writes: `M/panel/DevicePanel.kt`, `T/panel/**`.
-  - Add the three parameters of the design section "Overlay layout and focus" to `DevicePanel`: `inFocus`, `legend` and `focusKey`, with their defaults.
+  - Add the two parameters of the design section "Overlay layout and focus" to `DevicePanel`: `inFocus` and `focusKey`, with their defaults.
   - Check:
     - `./gw :app:testDebugUnitTest :app:assembleDebug` passes, with no change to the tests of phase 2.
     - A JVM test passes for the focus after a new `focusKey`.

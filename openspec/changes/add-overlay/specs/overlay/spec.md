@@ -75,11 +75,11 @@ With the Device Panel in focus, the options button SHALL close the Overlay and o
 - **THEN** the game is in front again, in the state it had before the Overlay opened
 
 ### Requirement: Legend and feedback
-Each panel of the Overlay SHALL show the legend of the buttons that work in it. A move, a change, an action and a close in the Overlay SHALL give the sound and haptic feedback of the Hub.
+The Device Panel of the Overlay SHALL show its legend of the home screen. The session panel SHALL show the button that moves the focus to the other panel, and SHALL show the close button while it has the focus. A move, a change, an action and a close in the Overlay SHALL give the sound and haptic feedback of the Hub.
 
 #### Scenario: Legend of the Device Panel
 - **WHEN** the Device Panel of the Overlay has the focus
-- **THEN** its legend shows the buttons for the session panel, the Device Page and close
+- **THEN** its legend shows the buttons for the Device Page and close, and the session panel shows the button that moves the focus to it
 
 #### Scenario: Legend of the session panel
 - **WHEN** the session panel has the focus
