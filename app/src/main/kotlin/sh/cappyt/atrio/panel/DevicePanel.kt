@@ -157,7 +157,7 @@ fun DevicePanel(
         host.report(Outcome.Moved)
     }
 
-    host.PanelActionHandler { run(handle(it, focus, input(), columns)) }
+    host.PanelActionHandler { run(handle(it, held.at(focusKey), input(), columns)) }
 
     val tiles = listOf(
         TileView(stringResource(R.string.panel_tile_leds), Glyphs.Led, active = leds == true),
