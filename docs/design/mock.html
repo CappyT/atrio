@@ -99,6 +99,21 @@ svg.g{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke
 .sess a{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:12px;font-size:16px;font-weight:600}
 .sess a.on{background:var(--paper);color:var(--ink)}
 .sess a svg{width:20px;height:20px}
+.rb{left:14px;display:flex;align-items:center;height:28px;box-sizing:border-box;background:#14132beb;font-size:15px;font-weight:650;line-height:28px;white-space:nowrap}
+.rb.r1{top:14px}.rb.r2{top:54px}
+.rb span{display:flex;align-items:center}
+.rb svg{width:16px;height:16px}
+.rb .dot{width:8px;height:8px;border-radius:50%;background:#ff5a5f;margin-right:6px;flex:none}
+.rb.v1{border-radius:14px;padding:0 12px;gap:13px}
+.rb.v1 span{gap:4px}
+.rb.v2{border-radius:8px;padding:0 12px;gap:0;font-size:16px}
+.rb.v2 span+span::before{content:'';display:block;width:1px;height:14px;background:#fff6e92e;margin:0 10px}
+.rb.v3{border-radius:14px;padding:0 10px 0 3px;gap:12px}
+.rb.v3 span{gap:4px;opacity:.86}
+.rb.v3 span.hi{opacity:1;height:22px;padding:0 10px;border-radius:11px;background:var(--paper);color:var(--ink);font-weight:750}
+.rb.v3 span.hi.rec{background:none;color:inherit;padding:0 0 0 7px;font-weight:650}
+.rb.v3 span.hi.rec+span.hi{margin-left:-4px}
+.rb.v3 svg{width:15px;height:15px}
 .cloud{animation:drift 150s linear infinite}
 .cloud.c2{animation-duration:220s;animation-delay:-90s}
 @keyframes drift{from{transform:translateX(-520px)}to{transform:translateX(2300px)}}
@@ -143,6 +158,7 @@ body.export .s{width:1920px;border-radius:0}
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
     <symbol id="i-touch" viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 0 1 4 0v6l4 1a2 2 0 0 1 1.5 2.4L17.5 19a3 3 0 0 1-3 2H11a4 4 0 0 1-3.2-1.6L5 15.5a1.6 1.6 0 0 1 2.4-2z"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-memory" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="10" rx="2"/><path d="M7 10v2M12 10v2M17 10v2M7 16v3M12 16v3M17 16v3"/></symbol>
     <symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   </defs>
@@ -281,6 +297,39 @@ body.export .s{width:1920px;border-radius:0}
   </div></div>
 </section>
 
+<section class="fr">
+  <h3>6. Readings bar, variant 1</h3>
+  <p>Glyph and value pairs in one pill. The frame rate and the clock have no glyph. 28 dp high. Top copy: no recording. Bottom copy: with the record mark.</p>
+  <div class="s"><div class="c">
+    <svg class="bg game" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil game"></div>
+    <div class="rb r1 v1" data-rb="1"></div>
+    <div class="rb r2 v1" data-rb="1" data-rec></div>
+  </div></div>
+</section>
+
+<section class="fr">
+  <h3>7. Readings bar, variant 2</h3>
+  <p>Values only, thin separators. The units tell the readings apart. 28 dp high. Top copy: no recording. Bottom copy: with the record mark.</p>
+  <div class="s"><div class="c">
+    <svg class="bg game" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil game"></div>
+    <div class="rb r1 v2" data-rb="2"></div>
+    <div class="rb r2 v2" data-rb="2" data-rec></div>
+  </div></div>
+</section>
+
+<section class="fr">
+  <h3>8. Readings bar, variant 3</h3>
+  <p>Two-tone. The frame rate is a Paper chip, the other readings are dimmed with small glyphs. 28 dp high. Top copy: no recording. Bottom copy: with the record mark.</p>
+  <div class="s"><div class="c">
+    <svg class="bg game" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil game"></div>
+    <div class="rb r1 v3" data-rb="3"></div>
+    <div class="rb r2 v3" data-rb="3" data-rec></div>
+  </div></div>
+</section>
+
 </div>
 
 <script>
@@ -345,6 +394,16 @@ document.querySelectorAll('[data-panel]').forEach(el=>{el.innerHTML=
  '<div class="srow"><div><span>Volume</span><span>35%</span></div><div class="slider"><u style="width:35%"></u><s style="left:35%"></s></div></div>'+
  '<div class="tiles"><div class="tile">'+ic('led')+'LED</div><div class="tile on">'+ic('hz')+'120 Hz</div><div class="tile on">'+ic('batt')+'80%</div><div class="tile">'+ic('shield')+'VPN</div><div class="tile">'+ic('sync')+'Sync</div></div>'+
  '<footer><span><i class="key">X</i>Tutte le impostazioni</span><span><i class="key">B</i>Chiudi</span></footer>'});
+
+document.querySelectorAll('[data-rb]').forEach(el=>{
+  const v=+el.dataset.rb,rec='rec' in el.dataset;
+  const g=(id,t)=>'<span>'+ic(id)+t+'</span>';
+  const T=(t)=>'<span>'+t+'</span>';
+  let h='';
+  if(v===1){h=(rec?'<span><i class="dot"></i>02:00</span>':'')+T('60 fps')+g('chip','34%')+g('memory','3.1 GB')+g('temp','41&deg;')+g('bolt','6.2 W')+T('21:47')}
+  if(v===2){h=(rec?'<span><i class="dot"></i>02:00</span>':'')+T('60 fps')+T('34%')+T('3.1 GB')+T('41&deg;')+T('6.2 W')+T('21:47')}
+  if(v===3){h=(rec?'<span class="hi rec"><i class="dot"></i>02:00</span>':'')+'<span class="hi">60 fps</span>'+g('chip','34%')+g('memory','3.1 GB')+g('temp','41&deg;')+g('bolt','6.2 W')+T('21:47')}
+  el.innerHTML=h});
 
 // Fit each 832 x 468 dp screen to its frame.
 function fit(){document.querySelectorAll('.s').forEach(s=>{const c=s.firstElementChild;c.style.transform='scale('+(s.clientWidth/832)+')'})}
