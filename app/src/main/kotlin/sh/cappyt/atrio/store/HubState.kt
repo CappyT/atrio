@@ -9,6 +9,10 @@ data class HubState(
     val haptics: Boolean = true,
     val opened: Map<String, Long> = emptyMap(),
     val setupDone: Boolean = false,
+    val readingsOverApps: Boolean = false,
+    /** Null until the service reads the vendor key for the first time. */
+    val homeProtection: Boolean? = null,
+    val overlaySetupDone: Boolean = false,
 ) {
     fun pin(component: String): HubState =
         if (component in pinned) this

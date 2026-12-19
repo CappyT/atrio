@@ -45,6 +45,9 @@ class HubStore(private val prefs: SharedPreferences) {
         private const val SOUNDS = "sounds"
         private const val HAPTICS = "haptics"
         private const val SETUP_DONE = "setup_done"
+        private const val READINGS_OVER_APPS = "readings_over_apps"
+        private const val HOME_PROTECTION = "home_protection"
+        private const val OVERLAY_SETUP_DONE = "overlay_setup_done"
         private const val OPENED = "opened:"
 
         // A value of another type than the key's own counts as absent: a broken file must not stop the home screen.
@@ -64,6 +67,9 @@ class HubStore(private val prefs: SharedPreferences) {
                     .filter { it.key.startsWith(OPENED) && it.value is Long }
                     .associate { it.key.removePrefix(OPENED) to it.value as Long },
                 setupDone = flag(SETUP_DONE, defaults.setupDone),
+                readingsOverApps = flag(READINGS_OVER_APPS, defaults.readingsOverApps),
+                homeProtection = stored[HOME_PROTECTION] as? Boolean,
+                overlaySetupDone = flag(OVERLAY_SETUP_DONE, defaults.overlaySetupDone),
             )
         }
 
@@ -76,6 +82,9 @@ class HubStore(private val prefs: SharedPreferences) {
             editor.putBoolean(SOUNDS, state.sounds)
             editor.putBoolean(HAPTICS, state.haptics)
             editor.putBoolean(SETUP_DONE, state.setupDone)
+            editor.putBoolean(READINGS_OVER_APPS, state.readingsOverApps)
+            state.homeProtection?.let { editor.putBoolean(HOME_PROTECTION, it) }
+            editor.putBoolean(OVERLAY_SETUP_DONE, state.overlaySetupDone)
             for ((component, at) in state.opened) editor.putLong(OPENED + component, at)
             editor.apply()
         }
