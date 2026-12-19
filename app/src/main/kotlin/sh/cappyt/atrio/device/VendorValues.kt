@@ -21,6 +21,7 @@ object VendorKeys {
     const val NoCreateGamepadButtonLayout = "no_create_gamepad_button_layout"
     const val TriggerMode = "trigger_input_mode"
     const val ScreenBrightness = "screen_brightness"
+    const val HomeProtection = "prevent_press_home_accidentally"
 }
 
 /** [name] is a stable identifier that a page turns into text. It is null for a value that has no name: show [value]. */
