@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_resume">Resume</string>
+    <string name="overlay_screenshot">Screenshot</string>
+    <string name="overlay_record">Record</string>
+    <string name="overlay_record_stop">Stop recording</string>
+    <string name="overlay_close_app">Close app</string>
+    <string name="overlay_legend_device">Device</string>
+    <string name="overlay_legend_session">Session</string>
+    <string name="overlay_home_again">Press Home again to go home</string>
+    <string name="overlay_not_closed">%1$s did not close</string>
+    <string name="overlay_screenshot_failed">Screenshot failed</string>
+</resources>

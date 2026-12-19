@@ -7,6 +7,10 @@
             android:exported="true"
             android:screenOrientation="landscape" />
         <activity
+            android:name=".overlay.OverlayGalleryActivity"
+            android:exported="true"
+            android:screenOrientation="landscape" />
+        <activity
             android:name=".backdrop.BackdropActivity"
             android:exported="true"
             android:screenOrientation="landscape" />
