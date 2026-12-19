@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_record_failed">Registrazione non avviata</string>
+    <string name="overlay_record_no_sound">Registrazione senza audio</string>
+    <string name="overlay_record_low_space">Registrazione ferma: meno di 500 MB liberi</string>
+    <string name="record_channel">Registrazione</string>
+    <string name="record_notification">Registrazione in corso</string>
+    <string name="record_stop">Ferma</string>
+</resources>
