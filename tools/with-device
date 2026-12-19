@@ -9,5 +9,19 @@ if [[ -z "$scratch" ]] || ! mkdir -p "$scratch" 2>/dev/null; then
   scratch="$root/.scratch"
   mkdir -p "$scratch"
 fi
+# adb can also see other phones of the owner: pin every adb call of the command to the Retroid Pocket 6.
+serial=""
+while read -r s state _; do
+  [[ "$state" == device ]] || continue
+  if [[ "$(adb -s "$s" shell getprop ro.product.model 2>/dev/null | tr -d '\r')" == "Retroid Pocket 6" ]]; then
+    serial="$s"
+    break
+  fi
+done < <(adb devices | tail -n +2)
+if [[ -z "$serial" ]]; then
+  echo "with-device: no Retroid Pocket 6 over adb" >&2
+  exit 1
+fi
+export ANDROID_SERIAL="$serial"
 export ATRIO_DEVICE_LOCK=1
 exec flock "$scratch/device.lock" "$@"

@@ -171,7 +171,7 @@ adb logcat -s AtrioInput
 - `docs/`: the roadmap, the design reference and renders, the device facts, and the ADRs.
 - `GLOSSARY.md`: the terms of the project.
 - `app/`: the Android module.
-- `tools/`: `with-device` holds the device lock for one adb sequence.
+- `tools/`: `with-device` holds the device lock for one adb sequence and pins its adb calls to the Retroid Pocket 6. It stops when adb does not see that device.
 
 ## Privacy
 
