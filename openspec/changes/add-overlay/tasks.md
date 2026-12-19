@@ -117,7 +117,7 @@ Commands:
 
 ## 3. Design and surfaces
 
-- [ ] 3.1 `UI` Needs: none. Writes: `docs/design/mock.html`, `docs/design/screens/**`, `docs/design/README.md`.
+- [x] 3.1 `UI` Needs: none. Writes: `docs/design/mock.html`, `docs/design/screens/**`, `docs/design/README.md`.
   - Draw three variants of the compact bar of the design section "Readings of the bar" in a new section of `docs/design/mock.html`, over the game background of the Overlay screen. Each variant has a copy with the record mark.
   - Render each variant at 1920 x 1080 to `docs/design/screens/6-readings-bar-<n>.png` with `google-chrome --headless`.
   - The owner picks one in the main session, and the main session writes the choice in the README section "Overlay".
