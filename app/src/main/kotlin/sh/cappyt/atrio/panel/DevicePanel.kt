@@ -2,6 +2,7 @@ package sh.cappyt.atrio.panel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -62,9 +63,17 @@ private class TileView(val label: String, val icon: ImageVector, val active: Boo
 /**
  * The Device Panel. The layer of the host gives it a box that is as high as the screen and as wide as the panel
  * with its edge, at the right side. The layer slides the box and takes each tap in it.
+ *
+ * With [inFocus] false the panel shows no focus. [legend] replaces the legend at the bottom. A new [focusKey] puts
+ * the focus on the first row.
  */
 @Composable
-fun DevicePanel(host: PanelHost) {
+fun DevicePanel(
+    host: PanelHost,
+    inFocus: Boolean = true,
+    legend: (@Composable () -> Unit)? = null,
+    focusKey: Int = 0,
+) {
     val functions = host.functions
     val columns = Sizes.TileColumns
     val performance by functions.performanceMode.state.collectAsState()
@@ -83,7 +92,11 @@ fun DevicePanel(host: PanelHost) {
     val brightnessHold = rememberSliderHold(brightness?.let(functions.screenBrightness.function::indexOf))
     val volumeHold = rememberSliderHold(volume)
 
-    var focus by remember { mutableStateOf(StartFocus) }
+    var held by remember { mutableStateOf(KeyedFocus(focusKey, StartFocus)) }
+    val focus = held.at(focusKey)
+    fun focusOn(at: PanelFocus) {
+        held = KeyedFocus(focusKey, at)
+    }
 
     // The handler reads each place when the action comes: a value that waits is not in a state flow.
     fun input() = PanelInput(
@@ -117,7 +130,7 @@ fun DevicePanel(host: PanelHost) {
     }
 
     fun run(handled: PanelHandled): Outcome {
-        focus = handled.focus
+        focusOn(handled.focus)
         return when (val effect = handled.effect) {
             null -> handled.outcome
             is PanelEffect.SetRow -> {
@@ -139,7 +152,7 @@ fun DevicePanel(host: PanelHost) {
     fun touch(action: Action, at: PanelFocus) = host.report(run(handle(action, at, input(), columns)))
 
     fun drag(row: PanelRow, place: Int) {
-        focus = PanelFocus.OnRow(row)
+        focusOn(PanelFocus.OnRow(row))
         setRow(row, place)
         host.report(Outcome.Moved)
     }
@@ -186,7 +199,7 @@ fun DevicePanel(host: PanelHost) {
                 ValueRow(
                     label = stringResource(R.string.panel_performance),
                     value = modeText(performance, VendorModes.Performance),
-                    focused = focus == at,
+                    focused = inFocus && focus == at,
                     onPrevious = { touch(Action.MoveLeft, at) },
                     onNext = { touch(Action.MoveRight, at) },
                     modifier = row,
@@ -197,7 +210,7 @@ fun DevicePanel(host: PanelHost) {
                 ValueRow(
                     label = stringResource(R.string.panel_fan),
                     value = modeText(fan, VendorModes.Fan),
-                    focused = focus == at,
+                    focused = inFocus && focus == at,
                     onPrevious = { touch(Action.MoveLeft, at) },
                     onNext = { touch(Action.MoveRight, at) },
                     modifier = row,
@@ -209,7 +222,7 @@ fun DevicePanel(host: PanelHost) {
                     value = percent(brightnessHold.shown, brightnessLast),
                     place = brightnessHold.shown,
                     last = brightnessLast,
-                    focused = focus == PanelFocus.OnRow(PanelRow.Brightness),
+                    focused = inFocus && focus == PanelFocus.OnRow(PanelRow.Brightness),
                     onPlace = { drag(PanelRow.Brightness, it) },
                     modifier = row,
                 )
@@ -220,7 +233,7 @@ fun DevicePanel(host: PanelHost) {
                     value = percent(volumeHold.shown, volumeLast),
                     place = volumeHold.shown,
                     last = volumeLast,
-                    focused = focus == PanelFocus.OnRow(PanelRow.Volume),
+                    focused = inFocus && focus == PanelFocus.OnRow(PanelRow.Volume),
                     onPlace = { drag(PanelRow.Volume, it) },
                     modifier = row,
                 )
@@ -242,7 +255,7 @@ fun DevicePanel(host: PanelHost) {
                             Tile(
                                 label = tile.label,
                                 icon = rememberVectorPainter(tile.icon),
-                                focused = focus == at,
+                                focused = inFocus && focus == at,
                                 onClick = { touch(Action.Confirm, at) },
                                 modifier = Modifier.weight(1f),
                                 active = tile.active,
@@ -254,14 +267,23 @@ fun DevicePanel(host: PanelHost) {
             }
         }
         Spacer(Modifier.height(Sizes.PanelGap))
-        Row(
-            Modifier.fillMaxWidth().graphicsLayer { alpha = Sizes.PanelFooterAlpha },
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Legend(listOf(host.legendEntry(Action.Options, stringResource(R.string.panel_legend_page))))
-            Legend(listOf(host.legendEntry(Action.Back, stringResource(R.string.panel_legend_close))))
+        if (legend != null) {
+            Box(Modifier.fillMaxWidth().graphicsLayer { alpha = Sizes.PanelFooterAlpha }) { legend() }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().graphicsLayer { alpha = Sizes.PanelFooterAlpha },
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Legend(listOf(host.legendEntry(Action.Options, stringResource(R.string.panel_legend_page))))
+                Legend(listOf(host.legendEntry(Action.Back, stringResource(R.string.panel_legend_close))))
+            }
         }
     }
+}
+
+/** The focus with the [key] it was set under. A focus that was set under another key reads as the start. */
+internal data class KeyedFocus(val key: Int, val focus: PanelFocus) {
+    fun at(current: Int): PanelFocus = if (current == key) focus else StartFocus
 }
 
 /** The temperature, the fan speed and the power. A reading that the host cannot read has no text. */
