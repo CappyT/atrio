@@ -2,7 +2,6 @@ package sh.cappyt.atrio.panel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -64,14 +63,12 @@ private class TileView(val label: String, val icon: ImageVector, val active: Boo
  * The Device Panel. The layer of the host gives it a box that is as high as the screen and as wide as the panel
  * with its edge, at the right side. The layer slides the box and takes each tap in it.
  *
- * With [inFocus] false the panel shows no focus. [legend] replaces the legend at the bottom. A new [focusKey] puts
- * the focus on the first row.
+ * With [inFocus] false the panel shows no focus. A new [focusKey] puts the focus on the first row.
  */
 @Composable
 fun DevicePanel(
     host: PanelHost,
     inFocus: Boolean = true,
-    legend: (@Composable () -> Unit)? = null,
     focusKey: Int = 0,
 ) {
     val functions = host.functions
@@ -267,16 +264,12 @@ fun DevicePanel(
             }
         }
         Spacer(Modifier.height(Sizes.PanelGap))
-        if (legend != null) {
-            Box(Modifier.fillMaxWidth().graphicsLayer { alpha = Sizes.PanelFooterAlpha }) { legend() }
-        } else {
-            Row(
-                Modifier.fillMaxWidth().graphicsLayer { alpha = Sizes.PanelFooterAlpha },
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Legend(listOf(host.legendEntry(Action.Options, stringResource(R.string.panel_legend_page))))
-                Legend(listOf(host.legendEntry(Action.Back, stringResource(R.string.panel_legend_close))))
-            }
+        Row(
+            Modifier.fillMaxWidth().graphicsLayer { alpha = Sizes.PanelFooterAlpha },
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Legend(listOf(host.legendEntry(Action.Options, stringResource(R.string.panel_legend_page))))
+            Legend(listOf(host.legendEntry(Action.Back, stringResource(R.string.panel_legend_close))))
         }
     }
 }
