@@ -70,7 +70,7 @@ Commands:
 
 ## 2. Logic
 
-- [ ] 2.1 `logic` Needs: none. Writes: `M/device/DeviceReadings.kt`, `M/device/BarParsers.kt`, `M/root/LimitScript.kt`, `T/device/**`, `docs/adr/0001-unrestricted-root-helper.md`.
+- [x] 2.1 `logic` Needs: none. Writes: `M/device/DeviceReadings.kt`, `M/device/BarParsers.kt`, `M/root/LimitScript.kt`, `T/device/**`, `docs/adr/0001-unrestricted-root-helper.md`.
   - Add `setBarReadings(on)` to `DeviceReadings`, as the design section "Readings of the bar" says: the interval of 1 s while it is on, the three new fields of `DeviceState`, the root call as a function value, the reads of the app as function values with the functions of phases 1 and 2 as defaults, and the texts.
   - Add the folder `Readings` of the client `readRoot` to `RootFolders` in `M/root/LimitScript.kt`. In ADR 0001, the Hub has three clients: the third one runs the readings of the bar.
   - Check:
@@ -80,12 +80,12 @@ Commands:
     - JVM tests pass for the text of each reading in English and Italian, and for the memory in use from a total and an available value.
     - A JVM test with a test clock passes: no root call happens while bar readings are off, and one call happens each second while they are on.
     - A JVM test passes: with only the bar readings on, the power is read each second and the fan speed is never read.
-- [ ] 2.2 `logic` Needs: none. Writes: `M/overlay/HomePress.kt`, `T/overlay/HomePressTest.kt`.
+- [x] 2.2 `logic` Needs: none. Writes: `M/overlay/HomePress.kt`, `T/overlay/HomePressTest.kt`.
   - Write `HomePress` as the design section "Home key" says, with the long press time and the time as parameters.
   - Check:
     - A JVM test passes for each row of the table of the design section "Home key".
     - JVM tests pass for a repeat down, an up with no down, a down 600 ms old, a second short press at 1.9 s and at 2.1 s after the warning, and a long hold while the Overlay is open.
-- [ ] 2.3 `logic` Needs: none. Writes: `M/overlay/FrontApp.kt`, `M/overlay/OverlayModel.kt`, `M/overlay/SessionCommands.kt`, `T/overlay/FrontAppTest.kt`, `T/overlay/OverlayModelTest.kt`, `T/overlay/SessionCommandsTest.kt`.
+- [x] 2.3 `logic` Needs: none. Writes: `M/overlay/FrontApp.kt`, `M/overlay/OverlayModel.kt`, `M/overlay/SessionCommands.kt`, `T/overlay/FrontAppTest.kt`, `T/overlay/OverlayModelTest.kt`, `T/overlay/SessionCommandsTest.kt`.
   - Write `FrontApp` of the design section "App in front", with the activity check as a function value.
   - Write `OverlayModel` of the section "Overlay layout and focus", with the rows of the section "Session actions". It takes the handler of the Device Panel as a function value, and `recordedMillis: Long?` of the design section "Packages".
   - Write `SessionCommands` with the close command, its package check and the reading of its output.
@@ -94,7 +94,7 @@ Commands:
     - JVM tests pass for each cell of the action table of `OverlayModel`, for the focus at the open, for the ends of the session rows, and for the `focusKey` after `Library`.
     - JVM tests pass for the record row text with no recording, 2 minutes, and 1 hour plus 5 seconds.
     - JVM tests pass for the close command of a valid package, the refused packages `a`, `a;b.c`, `a b.c` and `'a.b'`, an empty output and a pid in the output.
-- [ ] 2.4 `logic` Needs: none. Writes: `M/capture/**`, `T/capture/**`, `R/values/strings_capture.xml`, `R/values-it/strings_capture.xml`.
+- [x] 2.4 `logic` Needs: none. Writes: `M/capture/**`, `T/capture/**`, `R/values/strings_capture.xml`, `R/values-it/strings_capture.xml`.
   - Write the recording of the design section "Recording in `capture`": `RecordState`, `Recorder` with its events, `CaptureActivity`, `RecordService` with its notification, the encoders, the pause and the shift of the timestamps, the muxer, the `MediaStore` item and the clean-up of pending items.
   - Keep the encoder settings, the file name, the stop rules, the pause and the state changes in plain classes with no Android type, so a JVM test reaches them.
   - Add the strings of the design section "Strings" whose key starts with `record_`, and `overlay_record_failed`, `overlay_record_no_sound`, `overlay_record_low_space`.
@@ -104,7 +104,7 @@ Commands:
     - A JVM test passes for the timestamps: 10 s recorded, 5 s paused, 10 s recorded give a last timestamp near 20 s.
     - JVM tests pass for the file name at a fixed time, the encoder settings, and the delete of a file with no video frame.
     - `./gw :app:assembleDebug :app:assembleRelease` passes.
-- [ ] 2.5 `logic` Needs: none. Writes: `M/setup/OverlaySetup.kt`, `T/setup/**`, `M/device/HomeHandover.kt`, `T/device/HomeHandoverTest.kt`, `M/store/**`, `T/store/**`, `M/device/VendorValues.kt`.
+- [x] 2.5 `logic` Needs: none. Writes: `M/setup/OverlaySetup.kt`, `T/setup/**`, `M/device/HomeHandover.kt`, `T/device/HomeHandoverTest.kt`, `M/store/**`, `T/store/**`, `M/device/VendorValues.kt`.
   - Write `OverlaySetup` of the design section "Setup step", with the root call and the connected state as function values.
   - Write `HomeHandover` of the section "Home protection": the take, the give back and `atStart`, with the root call and the reads and writes of the store as function values.
   - Add `VendorKeys.HomeProtection`.
