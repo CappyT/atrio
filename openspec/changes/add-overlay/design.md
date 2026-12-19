@@ -124,7 +124,7 @@ The first row that matches gives the answer.
 
 | Event | Condition | Answer | Effect |
 |---|---|---|---|
-| Down | A press is open (a repeat, or a second down) | Consume | None |
+| Down | A consumed press is open (a repeat, or a second down) | Consume | None |
 | Down | The event time is more than 500 ms old | Pass | None |
 | Down | The Overlay is open | Consume | At the up: close the Overlay and go home |
 | Down | The Hub, the lock screen or nothing is in front | Pass | None |
@@ -134,12 +134,13 @@ The first row that matches gives the answer.
 | Up | The down marked "close and go home" | Consume | Close the Overlay and go home |
 | Up | The long press timer ended | Consume | None |
 | Up | `homeProtection` is not true | Consume | Go home |
-| Up | No warning in the last 2 s | Consume | Show the warning for 2 s |
-| Up | A warning in the last 2 s | Consume | Go home |
+| Up | No warning less than 2 s ago | Consume | Show the warning for 2 s |
+| Up | A warning less than 2 s ago | Consume | Go home |
 
 - The long press time is `ViewConfiguration.getLongPressTimeout()`. It reads `long_press_timeout`, which is 400 in the settings dump.
 - Go home is `performGlobalAction(GLOBAL_ACTION_HOME)`.
 - The 500 ms row covers a down that waited behind the main thread longer than the system lets a key filter hold a key.
+- The repeats of a passed down pass too, so the system sees the whole press. `homeProtection` is read at the down. Go home clears the warning.
 - With the fallback route, the listener answers true for Consume and false for Pass.
 
 Rejected: a long press of M1 or M2 at the Controller Driver. The owner maps those buttons in games, and the glossary names the long press of Home as the way to the Overlay.
@@ -187,7 +188,7 @@ Layout, as in `docs/design/screens/5-overlay.png`, with the sizes of the section
 The Device Panel gains three parameters, and their defaults keep phase 2 as it is:
 
 - `inFocus` (default true). When false, the panel shows no focus ring and no highlight.
-- `legend` (default null: the legend of phase 2). It replaces the legend at the bottom of the panel.
+- `legend` (default null: the legend of phase 2). A composable that replaces the legend at the bottom of the panel, with the same opacity.
 - `focusKey` (default 0). A new value puts the focus on the performance row.
 
 `OverlayModel` in `overlay` holds the panel in focus and the row in focus of the session panel. It sees each action first:
@@ -203,7 +204,8 @@ The Device Panel gains three parameters, and their defaults keep phase 2 as it i
 | `Options` (X) | Nothing, no sound | Close the Overlay and open the Device Page |
 | `Settings` | Nothing, no sound | Nothing, no sound |
 
-- The handler of the Device Panel is the handler that the panel registers with `PanelActionHandler`. `OverlayHost` keeps it and gives it to `OverlayModel`.
+- The handler of the Device Panel is the handler that the panel registers with `PanelActionHandler`. `OverlayHost` keeps it and gives it to `OverlayModel`, and its outcome passes through.
+- Outcomes of `OverlayModel`: a move gives `Moved`, and a move at an end gives `Silent`. `Confirm` on resume, `Back` and `Secondary` give `Closed`. `Confirm` on another row gives `Confirmed`. `Options` gives `Opened`. A focus change with `Home` or `Library` gives `Moved`.
 - The focus starts on the resume row at each open.
 - Session rows and their glyphs: resume (`Play`), screenshot (`Camera`, new), record (the record mark, new), close the app (`Close`).
 - The legend of the session panel: `Library` "Device", `Back` "Close". The legend of the Device Panel in the Overlay: `Home` "Session", `Options` "All settings", `Back` "Close". `OverlayHost.legendEntry` gives the letter of the controller style in use.
@@ -268,6 +270,9 @@ Stop:
 - `Recorder.stop`, the action of the notification, the screen off, a free space under 500 MB (a check each 10 s with `StatFs`), and the end of the projection by the system each stop the recording.
 - The stop drains both encoders, closes the muxer and clears the pending flag. A file with no video frame is deleted.
 - A stop during `Starting` cancels the start: the service releases the projection when it comes, deletes the item, and the state returns to `Idle`.
+- A start that is still in `Starting` after 60 s ends as a failed start.
+- A file with no video frame gives `Failed`, so the owner learns that nothing was saved.
+- 500 MB is 500 x 2^20 bytes.
 - When the service connects, `Recorder` deletes each pending item of Atrio in `Movies/Atrio`: a process that died left it.
 - Notification channel "Recording", low importance, ongoing, with the text "Recording" and one action "Stop".
 
