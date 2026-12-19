@@ -62,14 +62,14 @@ class HomePress(private val longPressMillis: Long) {
         press = Press.Idle
         return when (ended) {
             Press.Idle, Press.Passed -> HomeResult(KeyAnswer.Pass)
-            Press.CloseAndHome -> HomeResult(KeyAnswer.Consume, HomeEffect.CloseOverlayAndGoHome)
+            Press.CloseAndHome -> HomeResult(KeyAnswer.Consume, HomeEffect.CloseOverlayAndGoHome).also { warnedAt = null }
             Press.LongPressed -> HomeResult(KeyAnswer.Consume)
             is Press.Waiting -> HomeResult(KeyAnswer.Consume, shortPress(ended.protect, now))
         }
     }
 
     private fun shortPress(protect: Boolean, now: Long): HomeEffect {
-        if (!protect) return HomeEffect.GoHome
+        if (!protect) return HomeEffect.GoHome.also { warnedAt = null }
         val warned = warnedAt
         if (warned != null && now - warned < WarningMillis) {
             warnedAt = null

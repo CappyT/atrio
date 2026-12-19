@@ -207,4 +207,19 @@ class HomePressTest {
     fun theTimerLengthIsTheParameter() {
         assertEquals(HomeEffect.StartTimer(750), HomePress(750).down(0, 0, Foreground.App, false, false).effect)
     }
+
+    @Test
+    fun closeAndGoHomeClearsTheWarning() {
+        val press = HomePress(400)
+        fun short(at: Long, open: Boolean = false): HomeResult {
+            press.down(at, at, Foreground.App, open, true)
+            return press.up(at + 50)
+        }
+        assertEquals(HomeEffect.ShowWarning(2000), short(0).effect)
+        press.down(200, 200, Foreground.App, false, true)
+        assertEquals(HomeEffect.OpenOverlay, press.timerEnded())
+        press.up(700)
+        assertEquals(HomeEffect.CloseOverlayAndGoHome, short(900, open = true).effect)
+        assertEquals(HomeEffect.ShowWarning(2000), short(1600).effect)
+    }
 }
