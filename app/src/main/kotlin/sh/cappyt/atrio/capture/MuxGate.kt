@@ -11,12 +11,13 @@ class MuxGate<S>(
     private val write: (sample: S) -> Unit,
 ) {
     private val waiting = ArrayList<S>()
-    private var announced = 0
+    private val announced = HashSet<Any>()
     private var started = false
 
+    /** A codec can announce its format twice: only distinct tracks count. */
     @Synchronized
-    fun announceTrack() {
-        if (started || ++announced < tracks) return
+    fun announceTrack(track: Any) {
+        if (started || !announced.add(track) || announced.size < tracks) return
         started = true
         start()
         waiting.forEach(write)

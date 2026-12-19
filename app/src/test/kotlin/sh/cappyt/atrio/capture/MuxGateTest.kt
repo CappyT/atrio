@@ -11,10 +11,10 @@ class MuxGateTest {
     fun samplesWaitUntilEachTrackIsAnnouncedThenGoInOrder() {
         val gate = gate(2)
         gate.add("a1")
-        gate.announceTrack()
+        gate.announceTrack("audio")
         gate.add("v1")
         assertEquals(emptyList(), log)
-        gate.announceTrack()
+        gate.announceTrack("video")
         gate.add("a2")
         assertEquals(listOf("start", "a1", "v1", "a2"), log)
     }
@@ -22,7 +22,7 @@ class MuxGateTest {
     @Test
     fun oneTrackStartsAtItsFirstAnnouncement() {
         val gate = gate(1)
-        gate.announceTrack()
+        gate.announceTrack("video")
         gate.add("v1")
         assertEquals(listOf("start", "v1"), log)
     }
@@ -30,8 +30,18 @@ class MuxGateTest {
     @Test
     fun theMuxerStartsOnce() {
         val gate = gate(1)
-        gate.announceTrack()
-        gate.announceTrack()
+        gate.announceTrack("video")
+        gate.announceTrack("video")
+        assertEquals(listOf("start"), log)
+    }
+
+    @Test
+    fun aTrackAnnouncedTwiceDoesNotStartWithoutTheOtherTrack() {
+        val gate = gate(2)
+        gate.announceTrack("video")
+        gate.announceTrack("video")
+        assertEquals(emptyList(), log)
+        gate.announceTrack("audio")
         assertEquals(listOf("start"), log)
     }
 }

@@ -57,22 +57,26 @@ internal class RecordOutput(private val resolver: ContentResolver, tracks: Int, 
         }
     }
 
+    private val added = BooleanArray(Track.entries.size)
+
     @Synchronized
     fun addTrack(track: Track, format: MediaFormat) {
+        if (added[track.ordinal] || gate.isStarted()) return
         ids[track.ordinal] = muxer.addTrack(format)
-        gate.announceTrack()
+        added[track.ordinal] = true
+        gate.announceTrack(track)
     }
 
     fun add(track: Track, ptsUs: Long, flags: Int, data: ByteArray) {
         gate.add(Sample(track, ptsUs, flags, data))
     }
 
-    /** Closes the muxer. Returns the number of video frames in the file. */
+    /** Closes the muxer. Returns the number of video frames in the file, or 0 when the muxer did not stop. */
     fun close(): Int {
-        quietly { if (gate.isStarted()) muxer.stop() }
+        val stopped = runCatching { if (gate.isStarted()) muxer.stop() }.isSuccess
         quietly { muxer.release() }
         quietly { descriptor.close() }
-        return frames
+        return if (stopped) frames else 0
     }
 
     fun publish() {
