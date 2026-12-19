@@ -164,18 +164,13 @@ class OverlayModelTest {
     // Record row
 
     @Test
-    fun theRecordRowShowsNoTimeWithNoRecording() {
-        assertEquals(RecordRowText("Record", null), recordRowText(null, "Record", "Stop recording"))
+    fun theRecordTimeShowsTwoMinutes() {
+        assertEquals("02:00", recordClock(120_000))
     }
 
     @Test
-    fun theRecordRowShowsTwoMinutes() {
-        assertEquals(RecordRowText("Stop recording", "02:00"), recordRowText(120_000, "Record", "Stop recording"))
-    }
-
-    @Test
-    fun theRecordRowShowsOneHourAndFiveSeconds() {
-        assertEquals(RecordRowText("Stop recording", "1:00:05"), recordRowText(3_605_000, "Record", "Stop recording"))
+    fun theRecordTimeShowsOneHourAndFiveSeconds() {
+        assertEquals("1:00:05", recordClock(3_605_000))
     }
 
     @Test

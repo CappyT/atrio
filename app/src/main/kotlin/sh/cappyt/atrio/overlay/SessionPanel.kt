@@ -39,11 +39,11 @@ internal fun SessionPanel(
     onRowClick: (SessionRow) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val record = recordRowText(recordedMillis, stringResource(R.string.overlay_record), stringResource(R.string.overlay_record_stop))
+    val record = recordRowLabel(recordedMillis, stringResource(R.string.overlay_record), stringResource(R.string.overlay_record_stop))
     val rows = listOf(
         ListPanelRow(stringResource(R.string.overlay_resume), rememberVectorPainter(Glyphs.Play)),
         ListPanelRow(stringResource(R.string.overlay_screenshot), rememberVectorPainter(Glyphs.Camera)),
-        ListPanelRow(record.label, RecordMark),
+        ListPanelRow(record, RecordMark),
         ListPanelRow(stringResource(R.string.overlay_close_app), rememberVectorPainter(Glyphs.Close)),
     )
     ListPanel(

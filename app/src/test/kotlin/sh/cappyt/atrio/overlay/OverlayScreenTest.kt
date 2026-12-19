@@ -31,12 +31,12 @@ class OverlayScreenTest {
 
     @Test
     fun theRecordRowOffersToRecordWithNoRecording() {
-        assertEquals("Record", recordRowText(null, "Record", "Stop recording").label)
+        assertEquals("Record", recordRowLabel(null, "Record", "Stop recording"))
     }
 
     @Test
     fun theRecordRowOffersToStopAndShowsNoTimeDuringARecording() {
-        assertEquals("Stop recording", recordRowText(120_000, "Record", "Stop recording").label)
+        assertEquals("Stop recording", recordRowLabel(120_000, "Record", "Stop recording"))
     }
 
     // Texts of the bar

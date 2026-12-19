@@ -23,9 +23,6 @@ sealed interface OverlayEffect {
 
 data class OverlayHandled(val state: OverlayState, val outcome: Outcome, val effect: OverlayEffect? = null)
 
-/** The label of the record row and the time of the recording, or null for no time. */
-data class RecordRowText(val label: String, val time: String?)
-
 /**
  * The answer of the Overlay to [action]. [device] is the handler that the Device Panel registers: it gets
  * the actions that move or confirm while the Device Panel is in focus.
@@ -73,5 +70,5 @@ fun recordClock(recordedMillis: Long): String {
     return if (h > 0) "$h:${two(m)}:${two(s)}" else "${two(m)}:${two(s)}"
 }
 
-fun recordRowText(recordedMillis: Long?, record: String, stop: String): RecordRowText =
-    if (recordedMillis == null) RecordRowText(record, null) else RecordRowText(stop, recordClock(recordedMillis))
+/** The label of the record row. The time of the recording shows in the readings bar. */
+fun recordRowLabel(recordedMillis: Long?, record: String, stop: String): String = if (recordedMillis == null) record else stop

@@ -92,7 +92,7 @@ Commands:
   - Check:
     - JVM tests pass for `FrontApp`: an activity of an app, a dialog class, the `HomeActivity` of Atrio, `sh.cappyt.atrio.capture.CaptureActivity`, a window class of the service, and the state before the first event.
     - JVM tests pass for each cell of the action table of `OverlayModel`, for the focus at the open, for the ends of the session rows, and for the `focusKey` after `Library`.
-    - JVM tests pass for the record row text with no recording, 2 minutes, and 1 hour plus 5 seconds.
+    - JVM tests pass for the record row label with no recording and during a recording, and for the time of the recording at 2 minutes and at 1 hour plus 5 seconds.
     - JVM tests pass for the close command of a valid package, the refused packages `a`, `a;b.c`, `a b.c` and `'a.b'`, an empty output and a pid in the output.
 - [x] 2.4 `logic` Needs: none. Writes: `M/capture/**`, `T/capture/**`, `R/values/strings_capture.xml`, `R/values-it/strings_capture.xml`.
   - Write the recording of the design section "Recording in `capture`": `RecordState`, `Recorder` with its events, `CaptureActivity`, `RecordService` with its notification, the encoders, the pause and the shift of the timestamps, the muxer, the `MediaStore` item and the clean-up of pending items.
