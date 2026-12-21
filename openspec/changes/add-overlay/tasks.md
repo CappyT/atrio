@@ -126,14 +126,14 @@ Commands:
   - Check:
     - Each variant is at most 28 dp high and shows the six readings in the order of the design.
     - The README holds the sizes and the place of the picked variant, the record mark colour, and the three glyphs.
-- [ ] 3.2 `UI` Needs: 3.1. Writes: `M/design/ReadingsBar.kt`, `M/design/Glyphs.kt`, `M/design/Tokens.kt`, `T/design/**`, `D/design/**`.
+- [x] 3.2 `UI` Needs: 3.1. Writes: `M/design/ReadingsBar.kt`, `M/design/Glyphs.kt`, `M/design/Tokens.kt`, `T/design/**`, `D/design/**`.
   - Build the bar of `docs/design/README.md` as a component of `design`, with the glyphs `Memory` and `Camera`, the record mark and its colour token. The component takes the texts of the readings, and hides a null reading with no gap.
   - Show it in the gallery with six readings, with two readings hidden, and with the record mark.
   - Check:
     - `./gw :app:testDebugUnitTest :app:assembleDebug` passes.
     - A JVM test passes for the list of shown readings with a null reading at the start, in the middle and at the end.
     - On the device, a screenshot of the gallery shows the bar in its three states. Its sizes equal the README table within 2 px.
-- [ ] 3.3 `UI` Needs: 2.3, 3.2, 3.4. Writes: `M/overlay/OverlayScreen.kt`, `M/overlay/SessionPanel.kt`, `T/overlay/OverlayScreenTest.kt`, `D/overlay/**`, `app/src/debug/AndroidManifest.xml`, `R/values/strings_overlay.xml`, `R/values-it/strings_overlay.xml`.
+- [x] 3.3 `UI` Needs: 2.3, 3.2, 3.4. Writes: `M/overlay/OverlayScreen.kt`, `M/overlay/SessionPanel.kt`, `T/overlay/OverlayScreenTest.kt`, `D/overlay/**`, `app/src/debug/AndroidManifest.xml`, `R/values/strings_overlay.xml`, `R/values-it/strings_overlay.xml`.
   - Build the composables of the design section "Overlay layout and focus": the veil, the bar, the session panel as a `ListPanel` with its legend, and the Device Panel at the right with its two parameters, with the motion of the design.
   - The composable takes the `OverlayModel`, the `DeviceState`, `recordedMillis: Long?` and the Device Panel as a composable value.
   - Add the strings of the design section "Strings" whose key starts with `overlay_`, except those of task 2.4 and `overlay_service_description`.
@@ -142,7 +142,7 @@ Commands:
     - `./gw :app:testDebugUnitTest :app:assembleDebug` passes, and the import test passes.
     - A JVM test passes for the legend entries of each panel in focus.
     - On the device, a screenshot of the gallery matches `docs/design/screens/5-overlay.png` for the veil, the session panel and the Device Panel within 2 px of the README sizes. The bar matches task 3.2.
-- [ ] 3.4 `UI` Needs: none. Writes: `M/panel/DevicePanel.kt`, `T/panel/**`.
+- [x] 3.4 `UI` Needs: none. Writes: `M/panel/DevicePanel.kt`, `T/panel/**`.
   - Add the two parameters of the design section "Overlay layout and focus" to `DevicePanel`: `inFocus` and `focusKey`, with their defaults.
   - Check:
     - `./gw :app:testDebugUnitTest :app:assembleDebug` passes, with no change to the tests of phase 2.
