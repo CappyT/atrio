@@ -45,9 +45,10 @@ Terms of this file:
 | Time of six writes | One `settings put` through the Root Helper takes 43 to 50 ms, so six writes take about 300 ms | `docs/device/device-facts.md` |
 | Fan after a performance write | System UI writes `fan_mode` 45 to 99 ms after a performance write: 1 for Standard, 4 for the other modes | `docs/device/system-ui.md`, `docs/device/device-facts.md` |
 | Controller style write | The controller input device is replaced by a new one with a new id within 650 ms | Measured 2026-12-17, `docs/device/handheld-settings.md` |
-| What an app sees at a style change | Task 1.2 measures it with the stand-in game | Task 1.2 |
+| What an app sees at a style change | The stand-in game keeps the focus and gets each key, with the same key code and a new device id. The new device is there within 75 ms | Measured 2026-12-21, `docs/device/handheld-settings.md` |
+| Trigger mode write | No new device. A trigger press gives the same event in each mode at the node | Measured 2026-12-21, `docs/device/handheld-settings.md` |
 
-The owner keeps the controller style in profiles and checks it with a real emulator in the owner session (owner decision). When the emulator loses the controller, the style leaves the profiles before the phase closes.
+The owner keeps the controller style in profiles and checks it with a real emulator in the owner session (owner decision). A key written at the node does not pass the Controller Driver, so only a real press shows the layout of each style. When the emulator loses the controller, the style leaves the profiles before the phase closes.
 
 ### Packages
 
@@ -58,7 +59,7 @@ The owner keeps the controller style in profiles and checks it with a real emula
 
 - `profiles` imports no `device`: it holds the values as `Int`. The hosts give it the choices of each value and their texts.
 - `store` keeps the profiles as text: it imports nothing, as before. `profiles` reads and writes that text.
-- The base package gains `ProfileDriver`.
+- The base package gains `ProfileDriver`. `ProcessWide.profileDriver` holds one for the process.
 - The pages `home`, `library` and `devicepage` may import `profiles` as a shared package.
 
 ### Profile model
@@ -102,7 +103,7 @@ object ProfileCodec {
 ```
 
 - A profile is `performance=2;fan_mode=5`: the names of `ProfileValue` in snake case, then `=` and the number.
-- A pair with an unknown name, or a number that its value does not take, is dropped. A profile that is then not valid gives null, and the store drops it.
+- A pair with an unknown name, or a number that its value does not take, is dropped. The codec does not know the rates of the display: it takes any refresh rate from 1 to 1000, and the driver drops a rate that the display does not have. A profile that is then not valid gives null, and the store drops it.
 - A state is `active=<package>;` and the values of before with the prefix `before.`, for example `active=org.dolphinemu;before.performance=0;before.fan_mode=1`. The values of before follow no validity rule: they may hold a fan speed with any fan mode.
 
 ### Rule of apply and release
@@ -145,6 +146,7 @@ The first row that matches gives the step. P is the package of the event.
 | `Edited(P)`, P has a profile | the front is App P, no active package | the values of P | active P, before = `device` |
 | `Edited(P)`, P has a profile | the front is App P, an active package | the values of before, with the values of P over them | active P, same before |
 | `Edited(P)`, P has no profile | the front is App P, active P | the values of before | null |
+| `Edited(P)` | any other case | none | same |
 
 - The row "active P, front App P" writes nothing. So a change of the owner during a profile lasts until the app leaves: only a save in the editor writes the profile again.
 - The values of before hold every profile value that the driver could read at the first apply, also the values that the profile does not set. So a temporary change of any profile value returns at the release.
@@ -156,15 +158,25 @@ Rejected: write the profile again at each event while its app is in front. It en
 
 ### Driver
 
-`ProfileDriver` in the base package runs in the Overlay service.
+`ProfileDriver` in the base package. `ProcessWide.profileDriver` holds one for the process, so the service, the Overlay and the Hub reach the same driver.
+
+```kotlin
+class ProfileDriver {
+    fun attach(front: Flow<ProfileFront?>, returnLive: StateFlow<Boolean>)  // the service, at connect
+    fun detach()                                                             // the service, at stop: sends Stop
+    fun edited(packageName: String)                                          // the editor, after a save or a removal
+}
+```
 
 - It owns one `DeviceFunctions` on the client `root`. It writes each value with the `FunctionControl.write` of phase 2, which checks the exit code, the output and a read-back. The refresh rate function comes from that instance, with the highest rate of the display.
-- Events: a change of the package of `FrontApp`, with `distinctUntilChanged`, so a second activity of the same app is no event; `Front.Nothing` is no event. A save or a removal in the editor. The stop of the service.
+- Events: a change of the package of `FrontApp`, with `distinctUntilChanged`, so a second activity of the same app is no event; `Front.Nothing` is no event. A change of the live return to false while the Hub is in front: `Front(Hub, false)`. A save or a removal in the editor. The stop of the service.
+- While no service is attached, the driver sends no event: `edited` only stores the profile.
 - At each event, it reads the six values, snaps them, runs `ProfileRules.step`, saves the next state with `updateNow`, then applies the target.
 - Apply: for each value of the target, in the order of `ProfileValue`, it reads the device again and writes the value when it differs. After a write of the performance mode, it waits 300 ms before the fan mode, because System UI writes the fan mode up to 99 ms after it.
-- Events run one after the other on one coroutine. A write never throws out of the driver: an exception counts as a failed write.
+- Events run one after the other on one queue in `ProcessWide.scope`, which outlives the service. A write never throws out of the driver: an exception counts as a failed write.
+- Before the apply, the driver drops each value of the target that its function does not take, such as a refresh rate that the display does not have.
 - A failed write shows "<function> did not change" through the `MessageTimer` of the service, with the texts of the failed writes of phase 2.
-- At the stop of the service, the driver runs the `Stop` event in `ProcessWide.scope`, which outlives the service, so the values of before return when the owner turns the service off.
+- `detach` puts `Stop` on the same queue, after the apply that runs. So the values of before return when the owner turns the service off, and no write lands after the release.
 - After a start of the process with a saved state, the first event of `FrontApp` runs the step: a release when the front has no profile.
 
 Rejected: a driver in the Hub. The Hub does not know the app in front while another app is in front.
@@ -184,14 +196,15 @@ Rejected: raw `DeviceFunction.command` calls. They skip the checks of `FunctionC
 `ProfileEditor` in `profiles` is a composable, with its model `ProfileEditorModel`.
 
 - It shows the label of the app, then the rows: performance, fan mode, fan speed, refresh rate, controller style, trigger mode, then the save row and, for an existing profile, the remove row.
+- The rows are the rows of variant A (`docs/design/screens/7-profile-1.png`): the label on the left and the value with arrows on the right, as in the Device Panel. The editor in the Overlay is 348 dp wide and scrolls.
+- Labels: the strings of the Device Page, `devicepage_section_performance`, `devicepage_section_fan`, `devicepage_custom_speed`, `profile_refresh_rate` (new), `devicepage_style`, `devicepage_triggers`.
 - The value rows other than fan speed are segments: their choices, then "Do not change". Left and right change the choice.
-- The fan speed row shows only while the fan mode row is the custom mode. It is a slider from 0 to 100 in steps of 5, with no "Do not change".
+- The fan speed row shows only while the fan mode row is the custom mode. It is a slider from 0 to 100 in steps of 5. It always holds a value, because the custom mode needs a speed.
 - Start values: the profile when it exists. Otherwise the six values that the device holds, snapped.
 - The save row is disabled while every row is "Do not change".
 - The host gives the choices of each value with their texts, the start values, and two callbacks for save and remove.
-- Save writes the profile with `updateNow` and sends `Edited` to the driver. Remove deletes it and sends `Edited`.
+- Save writes the profile with `updateNow`, then calls `ProcessWide.profileDriver.edited`. Remove deletes it, then calls `edited`. From the Hub, the front is the Hub, so `edited` writes nothing.
 - When the Overlay service is off, the editor shows `profile_needs_service` above the rows. Save still stores the profile.
-- The look comes from task 3.1.
 
 Rejected: an editor for each surface. One model and one composable serve the Overlay and the Device Page.
 
@@ -206,7 +219,8 @@ Rejected: an editor for each surface. One model and one composable serve the Ove
 ### Hub
 
 - The options panels of the home screen and of the Library gain "App profile", before "App info", with the glyph `Sliders`.
-- `Page.Device` takes a start: a section and a package for the editor. "App profile" opens the Device Page on the section "App profiles" with the editor of that app open.
+- `Hub.openDeviceSection(section, packageName)` sets a start field of the Hub, then pushes `Page.Device`. The Device Page reads the start once, opens that section and the editor of that app. `Page` stays an enum. A new activity of the Hub has no start: the Device Page opens on its first section.
+- "App profile" calls `openDeviceSection(AppProfiles, package)`.
 - The Device Page gains the section "App profiles", after "Commands", with the glyph `Sliders`. It lists each profile by the label of its app, or by its package when the app is not installed, in the order of the Library (`apps/AppLists.kt`), with its summary. Confirm opens the editor in the content side of the page. Back in the editor shows the list.
 - With no profile, the section shows the text `profiles_empty`.
 
@@ -215,6 +229,7 @@ Rejected: an editor for each surface. One model and one composable serve the Ove
 | Key | English | Italian |
 |---|---|---|
 | `profile_edit` | Edit profile | Modifica profilo |
+| `profile_refresh_rate` | Refresh rate | Frequenza |
 | `profile_app` | App profile | Profilo app |
 | `profile_summary` | Profile: %1$s | Profilo: %1$s |
 | `profile_fan` | fan %1$s | ventola %1$s |
@@ -254,5 +269,4 @@ The rules of the checks of phase 3 hold. Rules for this change:
 
 ## Open Questions
 
-- The look of the editor: the owner picks it in task 3.1.
-- What an app sees at a style change: task 1.2.
+- None. The owner session checks the controller style with a real emulator.

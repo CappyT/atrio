@@ -84,6 +84,13 @@ The editor SHALL show the name of the app and one row for each value of the prof
 - **WHEN** the owner removes the profile of Dolphin in the editor while Dolphin is in the front
 - **THEN** the profile is gone, and the device holds the values of before Dolphin
 
+### Requirement: Speed of the custom fan mode in the editor
+The row of the speed of the custom fan mode SHALL show only while the fan mode row is the custom mode, and SHALL then hold a speed.
+
+#### Scenario: Custom fan mode
+- **WHEN** the owner sets the fan mode row of the editor to the custom mode
+- **THEN** the speed row shows with a speed, and it has no "do not change"
+
 ### Requirement: No profile without the Overlay service
 Atrio SHALL apply profiles only while the Overlay service is on. The editor SHALL say so when the service is off. When the service goes off while a profile is active, Atrio SHALL give the values of before back.
 

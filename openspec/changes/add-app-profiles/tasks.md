@@ -32,13 +32,13 @@ Commands:
 - [x] 1.1 `logic` Needs: none. Writes: `docs/device/game-assistant.md`, `D/probe/**`, `app/src/debug/AndroidManifest.xml`.
   - Measure what Game Assistant writes per app, and read its table.
   - Check: `docs/device/game-assistant.md`, section "Per-app table", holds the results with their date and evidence.
-- [ ] 1.2 `logic` Needs: none. Writes: `docs/device/handheld-settings.md`, `D/probe/**`.
+- [x] 1.2 `logic` Needs: none. Writes: `docs/device/handheld-settings.md`, `D/probe/**`.
   - With the stand-in game in front, send A from the controller node, then write the other controller style through the Root Helper, then send A again. Record the key code and the device id that the stand-in game logs for each A, the time from the write to the new device, and whether the stand-in game gets each key.
   - Do the same with a write of the trigger mode, with a trigger press from the controller node.
   - Check:
     - `docs/device/handheld-settings.md` holds each result with its date and its evidence file.
     - The script ends with the start values of the keys of the design section "Checks", and the build of the owner installed.
-- [ ] 1.3 `design` Needs: 1.2. Writes: `openspec/changes/add-app-profiles/**`.
+- [x] 1.3 `design` Needs: 1.2. Writes: `openspec/changes/add-app-profiles/**`.
   - Write the result of 1.2 into the design section "Measurements before the wiring" and the risks.
   - Check: `openspec validate add-app-profiles --strict` passes.
 
@@ -48,9 +48,9 @@ Commands:
   - Write the model of the design section "Profile model", the codec of the section "Codec", and the rule of the section "Rule of apply and release", with the signatures of the design.
   - Check:
     - A JVM test passes for each row of the table of the section "Rule of apply and release", and for a first match where two rows could match.
-    - JVM tests pass for the release after a switch between two profiles, a removal while the app is in front, `Stop` with and without an active package, and a value missing from `device`.
+    - JVM tests pass for the release after a switch between two profiles, a removal while the app is in front, `Edited` for an app with no profile and no active package, `Stop` with and without an active package, `Front(Hub, false)` after a live return, and a value missing from `device`.
     - JVM tests pass for the validity of a profile: empty, fan speed with the custom fan mode, fan speed with another fan mode.
-    - JVM tests pass for the codec: each value, an unknown name, a number that its value does not take, a profile that is not valid after the drop, a state with a fan speed and no custom fan mode, and a round trip of a profile and of a state.
+    - JVM tests pass for the codec: each value, an unknown name, a number that its value does not take, a refresh rate of 90, a profile that is not valid after the drop, a state with a fan speed and no custom fan mode, and a round trip of a profile and of a state.
 - [ ] 2.2 `logic` Needs: 2.1. Writes: `M/store/**`, `T/store/**`, `M/SettingOption.kt`, `T/SettingOptionTest.kt`.
   - Add the two fields of the design section "Store" to `HubState` and `HubStore`, `HubStore.updateNow`, and the keys of `atrio.set`. `atrio.set` checks a profile text with `ProfileCodec.profile`.
   - Check:
@@ -59,42 +59,43 @@ Commands:
 - [ ] 2.3 `logic` Needs: 2.1. Writes: `M/profiles/ProfileEditorModel.kt`, `M/profiles/ProfileSummary.kt`, `T/profiles/ProfileEditorModelTest.kt`, `T/profiles/ProfileSummaryTest.kt`, `R/values/strings_profiles.xml`, `R/values-it/strings_profiles.xml`.
   - Write the model of the design section "Editor", the summary of the section "Session panel", and the strings of the section "Strings".
   - Check:
-    - JVM tests pass for the start values with and without a profile, a start value that the choices do not hold, the fan speed row that shows only with the custom fan mode, the save that is disabled with every row on "Do not change", and the moves of the focus.
+    - JVM tests pass for the start values with and without a profile, a start value that the choices do not hold, the fan speed row that shows only with the custom fan mode and always holds a speed, the save that is disabled with every row on "Do not change", and the moves of the focus.
     - JVM tests pass for the summary with a fake text function: one value, six values, and the fan speed.
 
 ## 3. Design and surfaces
 
-- [ ] 3.1 `UI` Needs: none. Writes: `docs/design/mock.html`, `docs/design/screens/**`, `docs/design/README.md`.
+- [x] 3.1 `UI` Needs: none. Writes: `docs/design/mock.html`, `docs/design/screens/**`, `docs/design/README.md`.
   - Draw two variants of the editor in the Overlay, in place of the session panel, over the game background of the Overlay screen: one with one row per value and the value on the right, as in the Device Panel; one with the label above the value. Draw the section "App profiles" of the Device Page with a list and with the editor open. Draw the session panel with the summary of a profile and the row "Edit profile", with the glyph `Sliders`.
   - Render each to `docs/design/screens/7-profile-<n>.png` with `google-chrome --headless`. The owner picks the variant in the main session.
   - Then write the sizes of the picked variant and the glyph `Sliders` in `docs/design/README.md`.
   - Check: each render fits 1920 x 1080 with the performance bar, and the README holds the sizes of the picked variant.
 - [ ] 3.2 `UI` Needs: 2.3, 3.1. Writes: `M/profiles/ProfileEditor.kt`, `M/design/Glyphs.kt`, `D/profiles/**`, `app/src/debug/AndroidManifest.xml`.
-  - Build the editor composable of the picked variant, the glyph `Sliders`, and a debug gallery activity that shows the editor with a profile, with no profile, with the custom fan mode, and with the service off.
+  - Build the editor composable of variant A, the glyph `Sliders`, and a debug gallery activity that shows the editor with a profile, with no profile, with the custom fan mode, and with the service off.
   - Check:
     - `./gw :app:testDebugUnitTest :app:assembleDebug` passes, and the import test passes.
     - On the device, a screenshot of the gallery matches the README sizes within 2 px.
 
 ## 4. Wiring
 
-- [ ] 4.1 `logic` Needs: 1.3, 2.1, 2.2. Writes: `M/ProfileDriver.kt`, `M/OverlayService.kt`, `M/ProcessWide.kt`, `M/HomeActivity.kt`, `M/Hub.kt`, `M/overlay/ReturnTarget.kt`, `T/ProfileDriverTest.kt`, `T/ImportTableTest.kt`, `T/overlay/ReturnTargetTest.kt`.
-  - Wire `ProfileDriver` of the design section "Driver" in the Overlay service, the live return of the section "Live return", and `profiles` in the import table with the imports of the section "Packages".
+- [ ] 4.1 `logic` Needs: 2.1, 2.2. Writes: `M/ProfileDriver.kt`, `M/OverlayService.kt`, `M/ProcessWide.kt`, `M/HomeActivity.kt`, `M/Hub.kt`, `M/overlay/ReturnTarget.kt`, `T/ProfileDriverTest.kt`, `T/ImportTableTest.kt`, `T/overlay/ReturnTargetTest.kt`.
+  - Wire `ProfileDriver` of the design section "Driver" with its three methods, `ProcessWide.profileDriver`, the attach and the detach in the Overlay service, the live return of the section "Live return", and `profiles` in the import table with the imports of the section "Packages".
   - Check:
-    - JVM tests pass for the driver with a fake front, a fake store and fake writes: each event, the read before each write, the wait after a performance write, a failed write, an exception in a write, and a start with a saved state.
+    - JVM tests pass for the driver with a fake front, a fake store and fake writes: each event, the read before each write, the wait after a performance write, a failed write, an exception in a write, a value that its function does not take, a start with a saved state, `edited` with no service attached, and `detach` while an apply runs (no write after the release).
     - JVM tests pass for the live return: set, an app in front, a `HOME` intent, a close with no return, and a new `HomeActivity`.
     - On the device, a profile of the stand-in game with the High Performance mode and the Sport fan mode, set with `atrio.set`, applies within 2 s after the stand-in game is in front, and the values of before return within 2 s after a short Home press.
     - On the device, a change of the fan mode in the Overlay over the stand-in game stays until Home, then the values of before return.
     - On the device, the Device Page opened from the Overlay and B keep the profile: the performance mode does not change in between (`settings get` each 100 ms).
+    - On the device, the Device Page opened from the Overlay and a Home press give the values of before.
     - On the device, the service turned off during a profile gives the values of before.
 - [ ] 4.2 `UI` Needs: 3.2, 4.1. Writes: `M/overlay/OverlayModel.kt`, `M/overlay/OverlayScreen.kt`, `M/overlay/SessionPanel.kt`, `T/overlay/**`, `M/OverlayHost.kt`, `M/OverlayController.kt`, `T/OverlayControllerTest.kt`, `R/values/strings_overlay.xml`, `R/values-it/strings_overlay.xml`.
   - Wire the session panel of the design section "Session panel": the summary, the row "Edit profile", and the editor in place of the panel.
   - Check:
     - JVM tests pass for the rows, the editor mode of `OverlayModel`, the focus after back from the editor, and `Home` and `Library` with the editor open.
     - On the device, the editor opens over the stand-in game, a save of the High Performance mode applies it, and B shows the session panel with the summary.
-- [ ] 4.3 `UI` Needs: 3.2, 4.1. Writes: `M/Page.kt`, `M/PageStack.kt`, `M/Hub.kt`, `M/HomeActivity.kt`, `M/devicepage/**`, `T/devicepage/**`, `M/home/**`, `T/home/**`, `M/library/**`, `T/library/**`, `T/PageStackTest.kt`, `R/values/strings_devicepage.xml`, `R/values-it/strings_devicepage.xml`, `R/values/strings_home.xml`, `R/values-it/strings_home.xml`, `R/values/strings_library.xml`, `R/values-it/strings_library.xml`.
-  - Wire the Hub of the design section "Hub": the row "App profile" in both options panels, the start of `Page.Device`, the section "App profiles" of the Device Page, and the editor in the content side of the page.
+- [ ] 4.3 `UI` Needs: 3.2, 4.1. Writes: `M/Hub.kt`, `M/HomeActivity.kt`, `M/devicepage/**`, `T/devicepage/**`, `M/home/**`, `T/home/**`, `M/library/**`, `T/library/**`, `T/PageStackTest.kt`, `R/values/strings_devicepage.xml`, `R/values-it/strings_devicepage.xml`, `R/values/strings_home.xml`, `R/values-it/strings_home.xml`, `R/values/strings_library.xml`, `R/values-it/strings_library.xml`.
+  - Wire the Hub of the design section "Hub": the row "App profile" in both options panels, `openDeviceSection`, the section "App profiles" of the Device Page, and the editor in the content side of the page.
   - Check:
-    - JVM tests pass for the rows of both options panels, the start of `Page.Device`, the list of the section in the order of the Library, a profile of an app that is not installed, and the empty text.
+    - JVM tests pass for the rows of both options panels, the start read once by the Device Page, the list of the section in the order of the Library, a profile of an app that is not installed, and the empty text.
     - On the device, "App profile" on a Library app opens the editor of that app, and a save shows the profile in the section.
 
 ## 5. Integration
