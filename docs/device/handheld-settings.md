@@ -116,7 +116,29 @@ Classes: `ControllerStylePreference`, `ControllerStyleTileService`, `ExternalGam
 - On the broadcast `action_external_game_pad_connect_status` with `hasTargetDevice` true, the app applies style 2 and keeps `temp_abxy_layout_mode` as it is. When the extra is false, it applies the stored style again.
 - Default of `temp_abxy_layout_mode`: 1 in the System UI, and 0 or 1 in Handheld Settings by a product check. The device holds 1 (measured).
 - `trigger_input_mode`: int, 0 Analog, 1 Digital, 2 Both. Default 2. The Handheld Settings screen is a dialog that writes the key. Codes 32 and 33 of the Controller Driver apply it, as in the table above.
-- The Controller Driver applies a style within 650 ms of the three writes: `persist.sys.gamepad.type` changes and the input device is replaced by a new one, with a new id. Style 0 names the device `Xbox Wireless Controller`, style 1 names it `Retroid Pocket Controller` (measured 2026-12-17, see [device facts](device-facts.md#write-paths)). Not measured: whether the order of the writes matters.
+- The Controller Driver applies a style within 650 ms of the three writes: `persist.sys.gamepad.type` changes and the input device is replaced by a new one, with a new id. Style 0 names the device `Xbox Wireless Controller`, style 1 names it `Retroid Pocket Controller` (measured 2026-12-17, see [device facts](device-facts.md#write-paths)). Not measured: whether the order of the writes matters. What an app sees at the replacement is in the section "What an app sees at a write of the style or the trigger mode".
+
+## What an app sees at a write of the style or the trigger mode
+
+Measured 2026-12-21 with the stand-in game in front. Each key came from the controller node with `sendevent`, and the stand-in game logged it with the tag `AtrioStandIn`. Script: `.scratch/checks/p4-1.2/measure.sh`. The writes are the exact phase 2 commands (`DeviceFunctionTable.ControllerStyle` and `TriggerMode`), run as root through the Root Helper.
+
+| Step | Result | Evidence |
+|---|---|---|
+| A at the start style (Retro) | `key code=96 source=0x501 dev=21`, press and release | `.scratch/checks/p4-1.2/measure-standin.txt`, `measure.log` |
+| Write of the Xbox style (script from 525.151 to 525.204, 53 ms) | `persist.sys.gamepad.type` 0 -> 1 and the name `Retroid Pocket Controller` -> `Xbox Wireless Controller` at the first sample, 62 ms after the start of the script. The node stays `/dev/input/event7` | `.scratch/checks/p4-1.2/measure-devsampler.txt` |
+| A after the write (Xbox) | `key code=96 source=0x501 dev=22`: same code, same source, new device id | `measure-standin.txt` |
+| Write of the Retro style back | `persist.sys.gamepad.type` 1 -> 0 at +17 ms, the name `Retroid Pocket Controller` at +72 ms. Node `event7` again | `measure-devsampler.txt` |
+| A after the put back (Retro) | `key code=96 dev=23`. A final check at the end of the script gave `code=96 dev=23` again | `measure-standin.txt` |
+| Write of `trigger_input_mode` 0, 1 and 2 | No change of the device list, of `persist.sys.gamepad.type` or of the device id (23 before and after each write) | `measure-devsampler.txt`, `measure.log` |
+| Trigger key `BTN_TL2` (312) at the default (key absent), 0, 1 and 2 | `key code=104 source=0x501 dev=23` in all four states | `measure-standin.txt` |
+| Trigger axis `ABS_BRAKE` (10) at the same four states | `motion source=0x1000010 dev=23` in all four states | `measure-standin.txt` |
+
+- A style write replaces the controller input device: the id changes (21, 22, 23 in this run) and the name follows the style. The replacement is done 72 ms after the start of the script at the latest. The sampler gives no finer value: it printed only the changes of the list, and it saw no moment without a controller. A trigger mode write replaces nothing.
+- The stand-in game got every key after each write, 1 s after the press or earlier (lag 2 to 3 ms). The log of the stand-in game holds no `focus`, `pause`, `resume` or `create` line between the writes, and the focused window was the stand-in game 3 s after each write. The game gets no event for the device change: only the `dev=` value of the next key shows it.
+- The key code of A is 96 (`KEYCODE_BUTTON_A`) in both styles, because `sendevent` injects into the node and the layout of the style is applied before the node. The measure does not show what a real A button gives in the Xbox style. The owner checks that with a real emulator in the owner session (design.md of `add-app-profiles`).
+- The trigger measure shows only that a write of the mode changes nothing that an app sees from the node. The effect of the mode on a real trigger press (analog axis, digital key or both) is not measured: an injected event does not pass the Controller Driver.
+- The Overlay service of Atrio was on during the run (debug build, as in the build of the owner), and it did not block any key.
+- End state of the device after the script: the keys of the start (`temp_abxy_layout_mode=1`, `flip_button_layout=0`, `no_create_gamepad_button_layout=0`, `trigger_input_mode` absent, `persist.sys.gamepad.type=0`), the build of the owner, Atrio as home role holder, the Overlay service bound, the screen off (`measure.log`, last lines).
 
 ## Screens that the Hub can open
 
