@@ -168,6 +168,7 @@ object Sizes {
     val ValueArrow = 16.dp
     val ValueArrowGap = 8.dp
     const val ValueArrowAlpha = 0.7f
+    const val MutedValueAlpha = 0.7f
     val ValueGlyph = 20.dp
     val ValueGlyphGap = 8.dp
 

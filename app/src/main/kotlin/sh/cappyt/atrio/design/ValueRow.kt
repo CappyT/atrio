@@ -33,9 +33,10 @@ fun ValueRow(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    muted: Boolean = false,
 ) {
     val focus = progress(focused)
-    val color = blend(Palette.Paper, Palette.Ink, focus)
+    val color = blend(Palette.Paper, Palette.Ink, focus).let { if (muted) it.copy(alpha = Sizes.MutedValueAlpha) else it }
     val arrow = color.copy(alpha = Sizes.ValueArrowAlpha)
     Row(
         modifier

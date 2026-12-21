@@ -120,6 +120,7 @@ fun ProfileEditor(
                         onPrevious = { onChange(index, -1) },
                         onNext = { onChange(index, 1) },
                         modifier = modifier,
+                        muted = kind.index == kind.choices.lastIndex,
                     )
                     is EditorRowKind.Slider -> SliderRow(
                         label = row.label,
