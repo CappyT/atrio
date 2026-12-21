@@ -85,6 +85,8 @@ adb shell settings put secure enabled_accessibility_services '<the list without 
 adb shell settings put system prevent_press_home_accidentally 1
 ```
 
+Before you install a build of phase 3 over a build with App Profiles, go home, so no profile is active and the device holds the values of before. The build of phase 3 removes every store key that it does not know at its first write, so the profiles are lost.
+
 ## Give the home role back to Atrio
 
 ```sh
@@ -156,6 +158,32 @@ Store fields of this phase:
 
 While the service is on, `am force-stop sh.cappyt.atrio` and `am kill` do not end the process of Atrio. To restart it, write the list without the service, run `am force-stop sh.cappyt.atrio`, write the list with the service again, and start the Hub.
 
+## App Profiles
+
+An App Profile holds values for one app: the performance mode, the fan mode with the speed of the custom mode, the refresh rate, the controller style and the trigger mode. Each value can be "Non cambiare". Brightness and volume are never in a profile.
+
+- When an app with a profile comes in front, Atrio remembers the values that the device holds, then writes the values of the profile that differ. It writes the controller style first, and waits 300 ms after a performance write before the fan.
+- When the app leaves for the Hub or for an app with no profile, the values of before return. From one app with a profile to another, the second profile applies over the values of before.
+- A change that the owner makes during a profile lasts until the app leaves. Only the editor changes a profile.
+- The Device Page opened from the Overlay keeps the profile until the app is in front again.
+- Profiles need the Overlay service. When the service goes off, the values of before return.
+- A profile belongs to the Android package: RetroArch has one profile for every core.
+
+The editor shows each value with "Non cambiare". The speed row shows only with the custom fan mode. Three ways open it:
+
+- "Modifica profilo" in the session panel of the Overlay, for the app in front. The session panel names the profile under the app.
+- "Profilo app" in the options of an app on the home screen or in the Library.
+- The section "Profili app" of the Device Page, which lists every profile.
+
+A new profile starts at the values that the device holds. Set a row to "Non cambiare" to leave that value alone.
+
+Store fields of this phase:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `profiles` | empty | One key `profile:<package>` for each profile, with the codec text, for example `performance=2;fan_mode=5` |
+| `profileState` | none | The key `profile_state`: the active package and the values of before |
+
 ## Controls
 
 | Button | Home screen | Library | Settings | Device Page | Device Panel | Overlay |
@@ -214,7 +242,7 @@ Debug options. The debug build reads these extras of the start intent. The relea
 | `atrio.time` | `HH:mm` | Fixes the clock |
 | `atrio.page` | `home`, `library`, `settings` or `device` | Opens that page |
 | `atrio.panel` | `open` | Opens the Device Panel over the home screen or the Library. It does nothing over another page |
-| `atrio.set` | `key=value` | Writes a setting. Keys: `backdrop`, `icon_pack`, `sounds`, `haptics`, `setup_done`, `pinned`, `hidden`, `readings_over_apps`, `home_protection` (`true`, `false` or `null`), `overlay_setup_done` |
+| `atrio.set` | `key=value` | Writes a setting. Keys: `backdrop`, `icon_pack`, `sounds`, `haptics`, `setup_done`, `pinned`, `hidden`, `readings_over_apps`, `home_protection` (`true`, `false` or `null`), `overlay_setup_done`, `profile:<package>` (codec text or `null`), `profile_state` (`null` only) |
 
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -229,7 +257,7 @@ adb logcat -s AtrioInput
 
 ## Where things are
 
-- `openspec/`: the specs and the archived changes of phases 1, 2 and 3.
+- `openspec/`: the specs, the change in progress `add-app-profiles`, and the archived changes of phases 1, 2 and 3.
 - `docs/`: the roadmap, the design reference and renders, the device facts, and the ADRs.
 - `GLOSSARY.md`: the terms of the project.
 - `app/`: the Android module.
