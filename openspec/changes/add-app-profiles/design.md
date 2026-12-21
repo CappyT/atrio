@@ -168,6 +168,7 @@ class ProfileDriver(
     store: HubStore,
     functions: DeviceFunctions,
     scope: CoroutineScope,
+    text: (Int) -> String,
     afterPerformance: Duration = 300.milliseconds,
 ) {
     fun attach(fronts: Flow<ProfileEvent.Front>, say: (String) -> Unit)  // the service, at connect
@@ -177,6 +178,10 @@ class ProfileDriver(
 }
 ```
 
+- `text` turns the string resource of `failedWriteText` into its text: the driver holds no Context.
+- The service sends its `Front` events to the driver through an unlimited channel, so no event between the connect and the attach is lost.
+- `edited` does nothing while the driver has no front yet.
+- A service that comes on while an app is already in front sends no `Front` event: the profile of that app applies at its next window change.
 - `ProcessWide.profileDriver(context)` builds it once, with `ProcessWide.store`, a `DeviceFunctions` on the client `root` with the highest refresh rate of the display, and `ProcessWide.scope`. A JVM test builds it with fakes.
 
 - It owns one `DeviceFunctions` on the client `root`. It writes each value with the `FunctionControl.write` of phase 2, which checks the exit code, the output and a read-back. The refresh rate function comes from that instance, with the highest rate of the display.
@@ -203,7 +208,7 @@ Rejected: raw `DeviceFunction.command` calls. They skip the checks of `FunctionC
 - `PendingReturn` of phase 3 gains `live: StateFlow<Boolean>`.
 - The service sets it true together with the return target.
 - It turns false after the `Front` event of the next App front (the service clears it, section "Driver"), at a `HOME` intent, and when the Device Page closes with no return.
-- A new `HomeActivity` with no pending target sets it false.
+- A new `HomeActivity` with no pending target sets it false (`PendingReturn.activityCreated`). `ReturnTarget` calls `PendingReturn.endLive` when it clears, and when the page closes with no return.
 - So Back on the Device Page keeps it true until the app is in front again: the profile is not released in between.
 
 ### Editor

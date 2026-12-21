@@ -78,7 +78,7 @@ Commands:
 
 ## 4. Wiring
 
-- [ ] 4.1 `logic` Needs: 2.1, 2.2. Writes: `M/ProfileDriver.kt`, `M/OverlayService.kt`, `M/ProcessWide.kt`, `M/HomeActivity.kt`, `M/Hub.kt`, `M/overlay/ReturnTarget.kt`, `T/ProfileDriverTest.kt`, `T/ImportTableTest.kt`, `T/overlay/ReturnTargetTest.kt`.
+- [x] 4.1 `logic` Needs: 2.1, 2.2. Writes: `M/ProfileDriver.kt`, `M/OverlayService.kt`, `M/ProcessWide.kt`, `M/HomeActivity.kt`, `M/Hub.kt`, `M/overlay/ReturnTarget.kt`, `T/ProfileDriverTest.kt`, `T/ImportTableTest.kt`, `T/overlay/ReturnTargetTest.kt`.
   - Wire `ProfileDriver` of the design section "Driver" with its three methods, `ProcessWide.profileDriver`, the attach and the detach in the Overlay service, the live return of the section "Live return", and `profiles` in the import table with the imports of the section "Packages".
   - Check:
     - JVM tests pass for the driver with a fake event flow, a fake store, fake writes and a fake `say`: each event, the read before each write, the write order, the wait after a performance write, a failed write and its text, an exception in a write, a value that its function does not take, a start with a saved state, `edited` with no service attached, and `detach` while an apply runs (no write after the release).
