@@ -18,3 +18,5 @@ Capabilities: overlay and hub-settings not met before the fixes (R1, R2a); the o
 ## Resolution
 
 The main session accepted all eight findings. The design sections "Overlay service", "Setup step" and "Device Page from the Overlay and back" hold the new rules (commit 32c0297). Task 5.3 fixes them, each with a test that fails before the fix.
+
+Task 5.3 fixed all eight findings in commit bd36b81. Each fix has a JVM test that failed before it (R3, R6, R7, R8: the helper class did not exist) and passes after it. R3 gets its device check in task 5.4.

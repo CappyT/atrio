@@ -200,7 +200,7 @@ Commands:
   - Independent code review of the change against its specs and design.
   - Check:
     - The review report lists each finding with its file, its severity and a failure scenario.
-- [ ] 5.3 `logic` Needs: 5.2. Writes: the paths that the main session lists for each accepted finding.
+- [x] 5.3 `logic` Needs: 5.2. Writes: the paths that the main session lists for each accepted finding.
   - Fix the findings of 5.2 that the main session accepts.
   - Check:
     - Each accepted finding has a test or a device check that fails before the fix and passes after it.
