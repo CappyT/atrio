@@ -17,3 +17,5 @@ Reviewer: independent agent, model opus, effort xhigh, in its own worktree on c5
 
 - Accepted and fixed in task 5.3: P1, P2, P3, P6, P7, P8. The design sections "Rule of apply and release", "Driver", "Live return" and "Editor" and the requirement "Apply when the app comes to the front" hold the new rules.
 - Declined: P4 (the spec says the speed row holds a speed with the custom mode), P5 (the design accepts the snap to a step of 5).
+
+Task 5.3 fixed P1, P2, P3, P6, P7 and P8 in commit bc6418f. P1, P2 and P3 have tests that failed before. P6 has a test of the rule; the race itself is between two threads and is checked by reading. P7 has tests of the parse and of the first event; the read in `OverlayService` and the P8 dispatch are glue with no JVM test, and task 5.4 runs them on the device.

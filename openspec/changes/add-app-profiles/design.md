@@ -98,14 +98,14 @@ data class AppProfile(val values: Map<ProfileValue, Int>)
 object ProfileCodec {
     fun profile(text: String): AppProfile?
     fun text(profile: AppProfile): String
-    fun state(text: String): ProfileState?
+    fun state(text: String, profiles: Map<String, AppProfile> = emptyMap()): ProfileState?
     fun text(state: ProfileState): String
 }
 ```
 
 - A profile is `performance=2;fan_mode=5`: the names of `ProfileValue` in snake case, then `=` and the number.
 - A pair with an unknown name, or a number that its value does not take, is dropped. The codec does not know the rates of the display: it takes any refresh rate from 1 to 1000, and the driver drops a rate that the display does not have. A profile that is then not valid gives null, and the store drops it.
-- A state is `active=<package>;`, the values of before with the prefix `before.`, and the values that the active profile set as `applied=` with the names joined by `,`, for example `active=org.dolphinemu;before.performance=0;before.fan_mode=1;applied=performance`. A state with no `applied` takes the values of the profile of the active package. The values of before follow no validity rule: they may hold a fan speed with any fan mode.
+- A state is `active=<package>;`, the values of before with the prefix `before.`, and the values that the active profile set as `applied=` with the names joined by `,`, for example `active=org.dolphinemu;before.performance=0;before.fan_mode=1;applied=performance`. A state with no `applied` takes the values of the profile of the active package, from the profiles that the driver passes. `applied` holds only the values that P set and that the values of before hold. The values of before follow no validity rule: they may hold a fan speed with any fan mode.
 
 ### Rule of apply and release
 

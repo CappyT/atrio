@@ -108,7 +108,7 @@ Commands:
 - [x] 5.2 `logic` Needs: 4.1, 4.2, 4.3. Writes: `openspec/changes/add-app-profiles/review/**`.
   - Independent code review of the change against its specs and design.
   - Check: the report lists each finding with its file, its severity and a failure scenario.
-- [ ] 5.3 `logic` Needs: 5.2. Writes: the paths that the main session lists for each accepted finding.
+- [x] 5.3 `logic` Needs: 5.2. Writes: the paths that the main session lists for each accepted finding.
   - Fix the findings of 5.2 that the main session accepts.
   - Check: each accepted finding has a test that fails before the fix, and the JVM tests and the three builds pass.
 - [ ] 5.4 `logic` Needs: 5.1, 5.3. Writes: `openspec/changes/add-app-profiles/verification.md`.
