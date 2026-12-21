@@ -53,15 +53,15 @@ sealed interface EditorRowKind {
     class Button(val enabled: Boolean) : EditorRowKind
 }
 
-class EditorRow(val label: String, val kind: EditorRowKind)
+class EditorRowView(val label: String, val kind: EditorRowKind)
 
 /** The state of the editor. [focused] is an index of [rows]. [serviceNotice] shows above the rows while [serviceOn] is false. */
-class ProfileEditorState(
+class ProfileEditorView(
     val appLabel: String,
     val tag: String,
     val serviceOn: Boolean,
     val serviceNotice: String,
-    val rows: List<EditorRow>,
+    val rows: List<EditorRowView>,
     val focused: Int,
     val confirmText: String,
     val backText: String,
@@ -77,7 +77,7 @@ private val RingBleed = Sizes.RowRingGap + Sizes.RowRingWidth
  */
 @Composable
 fun ProfileEditor(
-    state: ProfileEditorState,
+    state: ProfileEditorView,
     legendEntry: @Composable (Action, String) -> LegendEntry,
     onChange: (row: Int, step: Int) -> Unit,
     onConfirm: (row: Int) -> Unit,
@@ -149,7 +149,7 @@ fun ProfileEditor(
 /** The editor in the frame of the Overlay: 348 dp wide, on the height that the caller gives. */
 @Composable
 fun ProfileEditorPanel(
-    state: ProfileEditorState,
+    state: ProfileEditorView,
     legendEntry: @Composable (Action, String) -> LegendEntry,
     onChange: (row: Int, step: Int) -> Unit,
     onConfirm: (row: Int) -> Unit,

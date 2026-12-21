@@ -114,10 +114,10 @@ class ProfileEditorGalleryActivity : ComponentActivity() {
         values = next
     }
 
-    private fun state(): ProfileEditorState {
+    private fun state(): ProfileEditorView {
         val rows = rows()
         val kept = Id.entries.filter { it.choices.isNotEmpty() }.all { values[it.ordinal] == it.choices.lastIndex }
-        return ProfileEditorState(
+        return ProfileEditorView(
             appLabel = "Dolphin",
             tag = "Profilo app",
             serviceOn = case != 3,
@@ -129,7 +129,7 @@ class ProfileEditorGalleryActivity : ComponentActivity() {
                     Id.Remove -> EditorRowKind.Button(enabled = true)
                     else -> EditorRowKind.Segment(id.choices, values[id.ordinal])
                 }
-                EditorRow(id.label, kind)
+                EditorRowView(id.label, kind)
             },
             focused = focus,
             confirmText = "Conferma",
