@@ -5,12 +5,15 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.database.sqlite.SQLiteDatabase
 import android.os.Binder
 import android.os.IBinder
 import android.os.Parcel
 import android.os.Process
 import android.os.SystemClock
+import android.util.Base64
 import android.util.Log
+import java.io.File
 
 /**
  * Probe of the Controller Driver listener for the input id `HOME`. It runs in its own process, so a script ends it with
@@ -21,7 +24,10 @@ import android.util.Log
  * and kills the process. `INJECT` sends one press or release of the extra `code` (a Linux key code, default 102) with the
  * extra `value` (1 or 0) through the driver call `injectEvents`. The listener consumes only while the bit 2 of
  * `Settings.Global` `atrio_probe_consume` is set. `ROOT` runs the string extra `cmd` through the Root Helper as a script
- * file and logs the first line of the reply.
+ * file and logs the first line of the reply. `SQL` runs the statements of the extra `b64` (Base64 text, one statement per
+ * line) on the database file `cache/<path>` of Atrio with the platform `SQLiteDatabase`, opened read-write only with the
+ * extra `write` true. It writes the result to `cache/<out>`. The column `package_name` shows as `<pkg-N>`, except for the
+ * stand-in game.
  */
 class ControllerProbeService : Service() {
     private var driver: IBinder? = null
@@ -71,6 +77,7 @@ class ControllerProbeService : Service() {
                 withDriver { inject(code, value) }
             }
             ROOT -> root(intent.getStringExtra("cmd") ?: "")
+            SQL -> sql(intent)
             STOP -> {
                 if (driver != null) unregister()
                 Log.i(ProbeKeys.TAG, "controller probe stops")
@@ -173,6 +180,46 @@ class ControllerProbeService : Service() {
         }
     }
 
+    private fun sql(intent: Intent) {
+        val path = File(cacheDir, intent.getStringExtra("path") ?: "gaconfigs.db")
+        val out = File(cacheDir, intent.getStringExtra("out") ?: "sql.out")
+        val write = intent.getBooleanExtra("write", false)
+        val statements = String(Base64.decode(intent.getStringExtra("b64") ?: "", Base64.DEFAULT)).lines().filter { it.isNotBlank() }
+        val text = StringBuilder()
+        val started = System.nanoTime()
+        try {
+            val mode = if (write) SQLiteDatabase.OPEN_READWRITE else SQLiteDatabase.OPEN_READONLY
+            SQLiteDatabase.openDatabase(path.path, null, mode).use { db ->
+                for (statement in statements) {
+                    text.append("# ").append(statement).append('\n')
+                    val head = statement.trimStart().uppercase()
+                    if (head.startsWith("SELECT") || head.startsWith("PRAGMA")) {
+                        db.rawQuery(statement, null).use { cursor ->
+                            text.append(cursor.columnNames.joinToString("\t")).append('\n')
+                            var rows = 0
+                            while (cursor.moveToNext()) {
+                                rows++
+                                text.append((0 until cursor.columnCount).joinToString("\t") { i ->
+                                    val value = if (cursor.isNull(i)) "NULL" else cursor.getString(i)
+                                    if (cursor.getColumnName(i) == "package_name" && value != STAND_IN) "<pkg-$rows>" else value
+                                }).append('\n')
+                            }
+                            text.append("rows=").append(rows).append('\n')
+                        }
+                    } else {
+                        db.execSQL(statement)
+                        text.append("ok\n")
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            text.append("error: ").append(e).append('\n')
+        }
+        text.append("ms=").append((System.nanoTime() - started) / 1_000_000).append('\n')
+        out.writeText(text.toString())
+        Log.i(ProbeKeys.TAG, "sql done, result in ${out.name}")
+    }
+
     /** The parcel layout of `com.ro.mapping.base.protocol.InputEvent`, with only `code` and `value` set. */
     private class InjectedEvent(private val code: Int, private val value: Int) : android.os.Parcelable {
         override fun describeContents() = 0
@@ -204,6 +251,8 @@ class ControllerProbeService : Service() {
         const val UNREGISTER = "sh.cappyt.atrio.probe.UNREGISTER"
         const val INJECT = "sh.cappyt.atrio.probe.INJECT"
         const val ROOT = "sh.cappyt.atrio.probe.ROOT"
+        const val SQL = "sh.cappyt.atrio.probe.SQL"
+        const val STAND_IN = "sh.cappyt.atrio.test"
         const val STOP = "sh.cappyt.atrio.probe.STOP"
     }
 }
