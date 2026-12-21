@@ -77,6 +77,14 @@ adb uninstall sh.cappyt.atrio
 
 Quickstep stays enabled in every phase.
 
+Before you install a build of phase 2 or 1 over a build with the Overlay, take the Overlay service out of the list and give the Home protection back to the vendor. The first command writes the list without `sh.cappyt.atrio/.OverlayService`: read the list first and keep every other service. Run the second command only when the Home protection of Atrio was on.
+
+```sh
+adb shell settings get secure enabled_accessibility_services
+adb shell settings put secure enabled_accessibility_services '<the list without sh.cappyt.atrio/.OverlayService>'
+adb shell settings put system prevent_press_home_accidentally 1
+```
+
 ## Give the home role back to Atrio
 
 ```sh
@@ -103,18 +111,64 @@ A Command Tile runs a shell command that the owner writes in the Commands sectio
 - A run starts only when the owner confirms the tile. The row of the tile shows the last result, and the editor shows the last output (4000 characters at most).
 - A command can have several lines, and has no length limit.
 
+## Overlay
+
+The Overlay is a layer over the app in front. A long press of the Home button opens it. It does not open over the Hub or the lock screen.
+
+- The readings bar sits at the top left. The session panel sits at the bottom left, and the Device Panel at the right.
+- The session panel has four rows: Resume, Screenshot, Record and Close app.
+- Screenshot saves a PNG to `Pictures/Screenshots`, with no part of the Overlay in it.
+- Record saves an MP4 with the sound of the apps to `Movies/Atrio`. The file has no frame of the Overlay. Record again, or the action of the notification, stops it. A screen off or less than 500 MB free also stops it.
+- Close app stops the app at the first confirm and shows the home screen.
+- X in the Device Panel opens the Device Page. B on that page brings the app back to the front.
+
+The app below the Overlay loses the focus and gets no key. A game that pauses on a focus loss pauses.
+
+## Readings bar
+
+The readings bar shows the frame rate, the CPU load, the memory in use, the temperature, the power and the clock. During a recording it starts with a red mark and the time of the recording. The switch "Readings over apps" in the Overlay section of the settings keeps the bar over each app while the Overlay is closed. The bar takes no touch and no key.
+
+## Home button and Home protection
+
+- A short press of Home over an app shows the home screen.
+- With the Home protection on, the first short press shows "Press Home again to go home", and a second press within 2 s goes home.
+- The switch "Home protection" in the Overlay section of the settings turns it on and off.
+- The vendor setting `prevent_press_home_accidentally` swallows the first press before Android, so the long press would never arrive. While the Overlay service is on, Atrio keeps the value of that setting as its own Home protection, and holds the setting at 0. When the service goes off, Atrio gives the value back.
+
+## Overlay service and setup
+
+The Overlay needs the accessibility service `sh.cappyt.atrio/.OverlayService`. It takes the Home button from the key filter and draws the Overlay, the readings bar and the messages.
+
+At each start, after the home role step, the Hub runs these steps through the Root Helper until they all succeed once:
+
+1. It adds `sh.cappyt.atrio/.OverlayService` to `enabled_accessibility_services`, and keeps every other service. It sets `accessibility_enabled` to 1.
+2. It grants `RECORD_AUDIO` and `POST_NOTIFICATIONS`, and runs `appops set sh.cappyt.atrio PROJECT_MEDIA allow`, so a recording starts with no system dialog.
+
+The row "Overlay service" of the settings shows whether the service is on. Its action "Turn on" writes the list again.
+
+Store fields of this phase:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `readingsOverApps` | false | The readings bar shows over apps |
+| `homeProtection` | none | The Home protection of Atrio. None until the service read the vendor setting |
+| `overlaySetupDone` | false | The setup steps above succeeded |
+
+While the service is on, `am force-stop sh.cappyt.atrio` and `am kill` do not end the process of Atrio. To restart it, write the list without the service, run `am force-stop sh.cappyt.atrio`, write the list with the service again, and start the Hub.
+
 ## Controls
 
-| Button | Home screen | Library | Settings | Device Page | Device Panel |
-|---|---|---|---|---|---|
-| D-pad, left stick | Move focus | Move focus | Move focus | Move focus, change a value | Move focus, change a value |
-| A | Start the app, or open the Library | Start the app | Open the section, change the row | Open the section, change the row | Switch a function tile, run a Command Tile |
-| B, Back | Close the panel or cancel move mode | Close the options panel, or return to the home screen | Return to the menu, then close the page | Return to the menu, then close the page | Close the panel |
-| X | Options panel of an app. On the Library plate: the settings of Atrio | Options panel | Remove the image on an app row | None | Open the Device Page |
-| Y | Open the Device Panel | Open the Device Panel | None | None | Close the panel |
-| R1 | Open the Library | None | None | None | None |
-| L1 | Reset to the first Pinned App | Return to the home screen | Return to the home screen | Return to the home screen | None |
-| Start | Open the settings | Open the settings | None | Open the settings | None |
+| Button | Home screen | Library | Settings | Device Page | Device Panel | Overlay |
+|---|---|---|---|---|---|---|
+| D-pad, left stick | Move focus | Move focus | Move focus | Move focus, change a value | Move focus, change a value | Move focus in the panel in focus, change a value of the Device Panel |
+| A | Start the app, or open the Library | Start the app | Open the section, change the row | Open the section, change the row | Switch a function tile, run a Command Tile | Run the session row, or the action of the Device Panel |
+| B, Back | Close the panel or cancel move mode | Close the options panel, or return to the home screen | Return to the menu, then close the page | Return to the menu, then close the page | Close the panel | Close the Overlay |
+| X | Options panel of an app. On the Library plate: the settings of Atrio | Options panel | Remove the image on an app row | None | Open the Device Page | With the Device Panel in focus: open the Device Page |
+| Y | Open the Device Panel | Open the Device Panel | None | None | Close the panel | Close the Overlay |
+| R1 | Open the Library | None | None | None | None | Focus to the Device Panel |
+| L1 | Reset to the first Pinned App | Return to the home screen | Return to the home screen | Return to the home screen | None | Focus to the session panel |
+| Start | Open the settings | Open the settings | None | Open the settings | None | None |
+| Home | Nothing more | Return to the home screen | Return to the home screen | Return to the home screen | None | Close the Overlay and show the home screen |
 
 On the Library, the options panel of an app lists "Pin to Home", "Hide" and "App info". A long press on a plate opens it too.
 
@@ -145,6 +199,14 @@ Instrumented tests, on the device, with the debug build. `connectedDebugAndroidT
 ./gw :app:connectedDebugAndroidTest
 ```
 
+The test APK holds the stand-in game `sh.cappyt.atrio.standin.StandInGame`. A device check of the Overlay uses it in place of a game of the owner. It draws a moving square, logs each key, motion and focus event with the tag `AtrioStandIn`, plays a 1 kHz tone with the string extra `tone=on`, and shows the string extra `label`. Remove the test APK at the end of a check: it puts an entry in the Library.
+
+```sh
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am start -n sh.cappyt.atrio.test/sh.cappyt.atrio.standin.StandInGame --es label 'check'
+adb uninstall sh.cappyt.atrio.test
+```
+
 Debug options. The debug build reads these extras of the start intent. The release build ignores them.
 
 | Extra | Value | Effect |
@@ -152,7 +214,7 @@ Debug options. The debug build reads these extras of the start intent. The relea
 | `atrio.time` | `HH:mm` | Fixes the clock |
 | `atrio.page` | `home`, `library`, `settings` or `device` | Opens that page |
 | `atrio.panel` | `open` | Opens the Device Panel over the home screen or the Library. It does nothing over another page |
-| `atrio.set` | `key=value` | Writes a setting. Keys: `backdrop`, `icon_pack`, `sounds`, `haptics`, `setup_done`, `pinned`, `hidden` |
+| `atrio.set` | `key=value` | Writes a setting. Keys: `backdrop`, `icon_pack`, `sounds`, `haptics`, `setup_done`, `pinned`, `hidden`, `readings_over_apps`, `home_protection` (`true`, `false` or `null`), `overlay_setup_done` |
 
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -167,7 +229,7 @@ adb logcat -s AtrioInput
 
 ## Where things are
 
-- `openspec/`: the specs and the changes in progress, `add-home-hub` and `add-device-panel`.
+- `openspec/`: the specs, the change in progress `add-overlay`, and the archived changes of phases 1 and 2.
 - `docs/`: the roadmap, the design reference and renders, the device facts, and the ADRs.
 - `GLOSSARY.md`: the terms of the project.
 - `app/`: the Android module.
@@ -176,3 +238,5 @@ adb logcat -s AtrioInput
 ## Privacy
 
 Atrio requests no network permission. The Gradle task `checkNoInternetPermission` fails the build when the merged manifest of the debug or the release build requests it.
+
+A recording holds the sound of the apps and never the microphone. The `RECORD_AUDIO` permission is the permission that Android asks for the capture of app sound. Screenshots and recordings stay in the shared storage of the device.

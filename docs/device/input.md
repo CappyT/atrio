@@ -12,10 +12,10 @@ The owner pressed the buttons on 2026-12-18 in the Retro and the Xbox style, wit
 |---|---|---|---|
 | A | `BUTTON_A` (96) | `BUTTON_B` (97) | `BUTTON_A`: Confirm |
 | B | `BUTTON_B` (97) | `BUTTON_A` (96) | `BUTTON_B`: Back |
-| X | `BUTTON_X` (99) | `BUTTON_Y` (100) | `BUTTON_X`: Options panel, or the Device Page from the Device Panel |
-| Y | `BUTTON_Y` (100) | `BUTTON_X` (99) | `BUTTON_Y`: Device Panel (home screen, Library) |
-| L1 | `BUTTON_L1` (102) | `BUTTON_L1` (102) | Home screen |
-| R1 | `BUTTON_R1` (103) | `BUTTON_R1` (103) | Library |
+| X | `BUTTON_X` (99) | `BUTTON_Y` (100) | `BUTTON_X`: Options panel, or the Device Page from the Device Panel and from the Device Panel of the Overlay |
+| Y | `BUTTON_Y` (100) | `BUTTON_X` (99) | `BUTTON_Y`: Device Panel (home screen, Library). In the Overlay: close the Overlay |
+| L1 | `BUTTON_L1` (102) | `BUTTON_L1` (102) | Home screen. In the Overlay: focus to the session panel |
+| R1 | `BUTTON_R1` (103) | `BUTTON_R1` (103) | Library. In the Overlay: focus to the Device Panel |
 | L2 | `BUTTON_L2` (104) | `BUTTON_L2` (104) | None |
 | R2 | `BUTTON_R2` (105) | `BUTTON_R2` (105) | None |
 | L3, click of the left stick | `BUTTON_THUMBL` (106) | Not pressed | None: Atrio takes the code |
@@ -25,6 +25,7 @@ The owner pressed the buttons on 2026-12-18 in the Retro and the Xbox style, wit
 | M1 | `BUTTON_C` (98) | `BUTTON_C` (98) | None |
 | M2 | `BUTTON_Z` (101) | `BUTTON_Z` (101) | None |
 | Volume up, volume down | `VOLUME_UP` (24), `VOLUME_DOWN` (25), from a keyboard source | The same | None: the system changes the volume |
+| Home | `MOVE_HOME` (122), from the controller node, after the Controller Driver (measured 2026-12-21) | The same | Over an app: a long press opens the Overlay, a short press goes home (with the Home protection of Atrio). In the Overlay: close it and go home |
 | D-pad | No key code: a motion event moves the focus | The same | Move |
 | Left stick | No key code: a motion event moves the focus | The same | Move |
 | Right stick | No key code | The same | None: Atrio reads no axis of the right stick |
