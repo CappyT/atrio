@@ -47,7 +47,8 @@ class OverlayController(
     private var readingsOverApps = false
     private var appInFront = false
     private var unlocked = false
-    private var barShown = false
+    var barShown = false
+        private set
 
     /** True when the service consumes the Home event. [eventAt] is the time of the event in the clock of [now]. */
     fun homeKey(down: Boolean, eventAt: Long): Boolean {

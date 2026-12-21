@@ -3,6 +3,8 @@ package sh.cappyt.atrio
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.graphics.PixelFormat
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -32,17 +34,22 @@ import sh.cappyt.atrio.design.Message
 import sh.cappyt.atrio.design.ReadingsBar
 import sh.cappyt.atrio.design.Sizes
 import sh.cappyt.atrio.overlay.OverlayScreen
+import sh.cappyt.atrio.overlay.recordClock
 import sh.cappyt.atrio.overlay.rememberBarTexts
 import sh.cappyt.atrio.panel.DevicePanel
 
 private val MessageTop = 16.dp
 private val MessageMaxWidth = 380.dp
 
-/** The three windows of the service, all of type `TYPE_ACCESSIBILITY_OVERLAY`, each with one `ComposeView`. */
+/**
+ * The three windows of the service, all of type `TYPE_ACCESSIBILITY_OVERLAY`, each with one `ComposeView`.
+ * [onOverlayGone] runs when the Overlay window is removed: the close animation and the focus hold are over.
+ */
 internal class OverlayWindows(
     private val service: AccessibilityService,
     private val host: OverlayHost,
     private val input: InputAdapter,
+    private val onOverlayGone: () -> Unit,
 ) {
     private val manager = service.getSystemService(WindowManager::class.java)
     private val owner = ViewOwner()
@@ -51,24 +58,30 @@ internal class OverlayWindows(
     private var bar: View? = null
     private var messageView: View? = null
     private var messageText by mutableStateOf("")
+    private val main = Handler(Looper.getMainLooper())
+    private val holdEnded: Runnable = Runnable { hold.timerEnded() }
+    private val hold: FocusHold = FocusHold({ main.postDelayed(holdEnded, it) }, { main.removeCallbacks(holdEnded) }, ::focusReleased)
+    private var fadeEnded = false
 
     fun addOverlay() {
         removeOverlay()
-        val view = OverlayView(service, input)
+        val view = OverlayView(service, input, hold)
         view.attach()
+        fadeEnded = false
         view.content.setContent {
             val readings by host.readings.collectAsState()
+            val recorded by host.recordedMillis.collectAsState()
             OverlayScreen(
                 state = host.state,
                 appLabel = host.appLabel,
                 readings = readings,
-                recordedMillis = null,
+                recordedMillis = recorded,
                 legendEntry = { action, text -> host.legendEntry(action, text) },
                 onRun = host::tap,
                 onClose = host::tapOutside,
                 devicePanel = { inFocus, focusKey -> DevicePanel(host, inFocus, focusKey) },
                 open = host.isOpen,
-                onClosed = { if (overlay === view) removeOverlay() },
+                onClosed = { if (overlay === view) fadeEnded() },
             )
         }
         manager.addView(view, overlayParams())
@@ -76,24 +89,47 @@ internal class OverlayWindows(
         view.post { view.hideBars() }
     }
 
-    /** The app takes the focus and the touch at once, and the window stays until its close ends. */
+    /**
+     * The app gets the touch at once. It gets the focus when the key that closed the Overlay is up, or after 300 ms.
+     * The window stays until its close animation and that hold end.
+     */
     fun fadeOverlay() {
         val view = overlay ?: return
-        val params = view.layoutParams as WindowManager.LayoutParams
-        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        manager.updateViewLayout(view, params)
+        addFlags(view, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+        hold.closing()
     }
 
     fun removeOverlay() {
-        overlay?.let(::remove)
+        hold.reset()
+        val view = overlay ?: return
         overlay = null
+        remove(view)
+        onOverlayGone()
+    }
+
+    private fun fadeEnded() {
+        fadeEnded = true
+        if (!hold.holding) removeOverlay()
+    }
+
+    private fun focusReleased() {
+        val view = overlay ?: return
+        if (fadeEnded) removeOverlay() else addFlags(view, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+    }
+
+    private fun addFlags(view: View, flags: Int) {
+        if (!view.isAttachedToWindow) return
+        val params = view.layoutParams as WindowManager.LayoutParams
+        params.flags = params.flags or flags
+        manager.updateViewLayout(view, params)
     }
 
     fun addBar() {
         removeBar()
         val view = wrapping {
             val readings by host.readings.collectAsState()
-            ReadingsBar(rememberBarTexts(readings))
+            val recorded by host.recordedMillis.collectAsState()
+            ReadingsBar(rememberBarTexts(readings), recordTime = recorded?.let(::recordClock))
         }
         val params = passive(WindowManager.LayoutParams.WRAP_CONTENT, "AtrioBar").apply {
             gravity = Gravity.TOP or Gravity.START
@@ -188,11 +224,17 @@ private class WrapRoot(context: Context, private val limit: Int) : FrameLayout(c
 }
 
 /** The root of the Overlay window. It gives each key and each gamepad motion event to [input] and keeps them from the app. */
-private class OverlayView(context: Context, private val input: InputAdapter) : FrameLayout(context) {
+private class OverlayView(
+    context: Context,
+    private val input: InputAdapter,
+    private val hold: FocusHold,
+) : FrameLayout(context) {
     val content = ComposeView(context).also { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) hold.keyDown(event.keyCode)
         input.key(event)
+        if (event.action == KeyEvent.ACTION_UP) hold.keyUp(event.keyCode)
         return true
     }
 

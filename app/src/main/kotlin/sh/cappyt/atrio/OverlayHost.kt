@@ -15,8 +15,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import sh.cappyt.atrio.capture.RecordState
+import sh.cappyt.atrio.capture.Recorder
 import sh.cappyt.atrio.commands.CommandTile
 import sh.cappyt.atrio.commands.RunRequest
 import sh.cappyt.atrio.design.LegendEntry
@@ -39,6 +42,7 @@ import sh.cappyt.atrio.store.HubStore
 /**
  * The host of the Device Panel in the Overlay, as [Hub] is for the home screen. Its parts run only while the Overlay
  * is open, except the readings while the bar window shows. [requestClose] asks the service to close the Overlay.
+ * [runRow] runs a row of the session panel, the close included. [recorder] gives the time of the recording.
  */
 class OverlayHost(
     context: Context,
@@ -46,6 +50,8 @@ class OverlayHost(
     private val message: MessageTimer,
     private val scope: CoroutineScope,
     private val requestClose: () -> Unit,
+    private val runRow: (SessionRow) -> Unit,
+    recorder: Recorder,
 ) : PanelHost, AutoCloseable {
     private val appContext = context.applicationContext
     private val vendor = VendorSettings(appContext.contentResolver)
@@ -67,6 +73,11 @@ class OverlayHost(
     override val volumeLevel: StateFlow<Int> = overlayOpen
         .flatMapLatest { if (it) volume.changes() else emptyFlow() }
         .stateIn(scope, SharingStarted.Eagerly, volume.read())
+
+    /** The recorded time in milliseconds while a recording runs, else null. */
+    val recordedMillis: StateFlow<Long?> = recorder.state
+        .map { (it as? RecordState.Recording)?.recordedMillis }
+        .stateIn(scope, SharingStarted.Eagerly, null)
 
     /** The focus of the two panels. */
     var state by mutableStateOf(OverlayState())
@@ -126,7 +137,7 @@ class OverlayHost(
             null -> Unit
             // The Device Page and its return target belong to task 4.3: until then the Overlay only closes.
             OverlayEffect.Close, OverlayEffect.CloseAndOpenDevicePage -> requestClose()
-            is OverlayEffect.Run -> run(effect.row)
+            is OverlayEffect.Run -> runRow(effect.row)
         }
     }
 
@@ -135,7 +146,7 @@ class OverlayHost(
         if (!isOpen) return
         state = state.copy(panel = OverlayPanel.Session, row = row)
         report(if (row == SessionRow.Resume) Outcome.Closed else Outcome.Confirmed)
-        run(row)
+        runRow(row)
     }
 
     /** A tap on the veil outside the two panels. */
@@ -143,11 +154,6 @@ class OverlayHost(
         if (!isOpen) return
         report(Outcome.Closed)
         requestClose()
-    }
-
-    // The other rows are the session actions of task 4.2.
-    private fun run(row: SessionRow) {
-        if (row == SessionRow.Resume) requestClose()
     }
 
     override fun report(outcome: Outcome) = feedback.play(outcome)

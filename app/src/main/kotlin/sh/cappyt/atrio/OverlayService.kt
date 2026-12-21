@@ -8,16 +8,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.Display
 import android.view.KeyEvent
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat
+import java.time.LocalDateTime
+import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -25,9 +29,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import sh.cappyt.atrio.capture.RecordState
+import sh.cappyt.atrio.capture.Recorder
 import sh.cappyt.atrio.device.HomeHandover
 import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSettings
@@ -38,6 +49,7 @@ import sh.cappyt.atrio.overlay.HomePress
 
 private const val KEYCODE_MOVE_HOME = 122
 private const val TAKE_TRIES = 3
+private const val OVERLAY_GONE_LIMIT_MILLIS = 1_000L
 
 /**
  * The accessibility service of Atrio. Its key filter takes the Home button over an app, and it draws the Overlay, the
@@ -111,9 +123,21 @@ class OverlayService : AccessibilityService() {
             homeProtection = { store.state.value.homeProtection },
             now = SystemClock::uptimeMillis,
         )
-        private val host = OverlayHost(this@OverlayService, store, message, work, controller::close)
+        private val recorder = Recorder.get(this@OverlayService)
+        private val overlayPresent = MutableStateFlow(false)
+        private val sessions = SessionRunner(
+            scope = scope,
+            front = { front },
+            closeOverlay = controller::close,
+            isRecording = { recorder.state.value is RecordState.Recording },
+            startRecording = ::startRecording,
+            stopRecording = recorder::stop,
+            screenshot = ::screenshot,
+            closeApp = ::closeFront,
+        )
+        private val host = OverlayHost(this@OverlayService, store, message, work, controller::close, { sessions.run(it) }, recorder)
         private val input = InputAdapter(scope, SystemClock::uptimeMillis, host::act)
-        private val windows = OverlayWindows(this@OverlayService, host, input)
+        private val windows = OverlayWindows(this@OverlayService, host, input, ::overlayGone)
         private val handover = HomeHandover(
             readKey = { vendor.readInt(VendorKeys.HomeProtection) },
             runRoot = ProcessWide.root::run,
@@ -141,6 +165,12 @@ class OverlayService : AccessibilityService() {
                 store.state.map { it.readingsOverApps }.distinctUntilChanged().collect(controller::setReadingsOverApps)
             }
             scope.launch { message.text.collect(windows::showMessage) }
+            scope.launch {
+                recorder.events.collect { event ->
+                    recordMessage(event)?.let { message.say(getString(it)) }
+                }
+            }
+            work.launch { recorder.deletePending() }
             work.launch {
                 takeProtection()
                 vendor.observeInt(VendorKeys.HomeProtection).collect { if (it == 1) takeProtection() }
@@ -188,6 +218,9 @@ class OverlayService : AccessibilityService() {
 
         override fun addOverlayWindow() {
             host.onOverlayOpened((front as? Front.App)?.label.orEmpty())
+            overlayPresent.value = true
+            // The pause comes before the window: the file ends at the open and holds no frame of the Overlay.
+            recorder.setPaused(true)
             windows.addOverlay()
         }
 
@@ -210,6 +243,60 @@ class OverlayService : AccessibilityService() {
             windows.removeBar()
             host.setBarShown(false)
         }
+
+        /** The Overlay window is gone: its close and its focus hold are over, so a recording runs again. */
+        private fun overlayGone() {
+            overlayPresent.value = false
+            if (!controller.overlayOpen) recorder.setPaused(false)
+        }
+
+        private fun startRecording() {
+            recorder.start()
+            if (overlayPresent.value) recorder.setPaused(true)
+        }
+
+        private suspend fun screenshot(app: Front.App) {
+            if (withTimeoutOrNull(OVERLAY_GONE_LIMIT_MILLIS) { overlayPresent.first { !it } } == null) windows.removeOverlay()
+            val name = screenshotName(LocalDateTime.now(), app.packageName)
+            val saved = screenshotRun(
+                hide = {
+                    windows.removeBar()
+                    windows.showMessage(null)
+                },
+                show = {
+                    if (controller.barShown) windows.addBar()
+                    windows.showMessage(message.text.value)
+                },
+                capture = ::capture,
+                save = { shot ->
+                    withContext(Dispatchers.IO) { saveScreenshot(contentResolver, shot, name) }.also { shot.recycle() }
+                },
+            )
+            if (!saved) message.say(getString(R.string.overlay_screenshot_failed))
+        }
+
+        private suspend fun capture(): Bitmap? = suspendCancellableCoroutine { continuation ->
+            val callback = object : TakeScreenshotCallback {
+                override fun onSuccess(result: ScreenshotResult) {
+                    val buffer = result.hardwareBuffer
+                    val hardware = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace)
+                    val copy = hardware?.copy(Bitmap.Config.ARGB_8888, false)
+                    hardware?.recycle()
+                    buffer.close()
+                    continuation.resume(copy)
+                }
+
+                override fun onFailure(errorCode: Int) = continuation.resume(null)
+            }
+            takeScreenshot(Display.DEFAULT_DISPLAY, ContextCompat.getMainExecutor(this@OverlayService), callback)
+        }
+
+        private suspend fun closeFront(app: Front.App) = closeApp(
+            app = app,
+            runRoot = ProcessWide.root::run,
+            goHome = ::goHome,
+            notClosed = { label -> message.say(getString(R.string.overlay_not_closed, label)) },
+        )
 
         override fun goHome() {
             main.post { performGlobalAction(GLOBAL_ACTION_HOME) }

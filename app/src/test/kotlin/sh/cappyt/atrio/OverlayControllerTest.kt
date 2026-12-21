@@ -153,8 +153,10 @@ class OverlayControllerTest {
         controller.setReadingsOverApps(true)
         controller.setAppInFront(true)
         assertEquals(emptyList(), system.take())
+        assertFalse(controller.barShown)
         controller.setUnlocked(true)
         assertEquals(listOf("bar+"), system.take())
+        assertTrue(controller.barShown)
     }
 
     @Test
