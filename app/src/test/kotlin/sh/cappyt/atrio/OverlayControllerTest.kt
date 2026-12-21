@@ -31,6 +31,12 @@ private class FakeSystem : OverlaySystem {
     override fun startLongPressTimer(millis: Long) { calls += "timer $millis" }
 
     override fun cancelLongPressTimer() { calls += "timer-cancel" }
+
+    override fun acquireFeedback() { calls += "feedback+" }
+
+    override fun releaseFeedback() { calls += "feedback-" }
+
+    override fun reportClose() { calls += "close-sound" }
 }
 
 class OverlayControllerTest {
@@ -50,7 +56,7 @@ class OverlayControllerTest {
     @Test
     fun aLongPressOverAnAppOpensTheOverlay() {
         assertTrue(down())
-        assertEquals(listOf("timer 400"), system.take())
+        assertEquals(listOf("feedback+", "timer 400"), system.take())
         time += 400
         controller.longPressTimerEnded()
         assertEquals(listOf("overlay+"), system.take())
@@ -66,7 +72,7 @@ class OverlayControllerTest {
         system.take()
         time += 100
         assertTrue(up())
-        assertEquals(listOf("timer-cancel", "warning-clear", "home"), system.take())
+        assertEquals(listOf("timer-cancel", "warning-clear", "home", "feedback-"), system.take())
         assertFalse(controller.overlayOpen)
     }
 
@@ -75,11 +81,11 @@ class OverlayControllerTest {
         protection = true
         down()
         up()
-        assertEquals(listOf("timer 400", "timer-cancel", "warn 2000"), system.take())
+        assertEquals(listOf("feedback+", "timer 400", "timer-cancel", "warn 2000", "feedback-"), system.take())
         time += 1_500
         down()
         up()
-        assertEquals(listOf("timer 400", "timer-cancel", "warning-clear", "home"), system.take())
+        assertEquals(listOf("feedback+", "timer 400", "timer-cancel", "warning-clear", "home", "feedback-"), system.take())
     }
 
     @Test
@@ -91,7 +97,7 @@ class OverlayControllerTest {
         time += 2_000
         down()
         up()
-        assertEquals(listOf("timer 400", "timer-cancel", "warn 2000"), system.take())
+        assertEquals(listOf("feedback+", "timer 400", "timer-cancel", "warn 2000", "feedback-"), system.take())
     }
 
     @Test
@@ -101,7 +107,7 @@ class OverlayControllerTest {
         time += 400
         controller.longPressTimerEnded()
         up()
-        assertEquals(listOf("timer 400", "overlay+", "timer-cancel"), system.take())
+        assertEquals(listOf("feedback+", "timer 400", "overlay+", "timer-cancel"), system.take())
     }
 
     @Test
@@ -115,7 +121,7 @@ class OverlayControllerTest {
         assertTrue(down())
         assertEquals(emptyList(), system.take())
         assertTrue(up())
-        assertEquals(listOf("timer-cancel", "overlay-fade", "warning-clear", "home"), system.take())
+        assertEquals(listOf("timer-cancel", "close-sound", "feedback-", "overlay-fade", "warning-clear", "home"), system.take())
         assertFalse(controller.overlayOpen)
     }
 
@@ -143,6 +149,76 @@ class OverlayControllerTest {
         controller.longPressTimerEnded()
         assertEquals(emptyList(), system.take())
         assertFalse(controller.overlayOpen)
+    }
+
+    private fun balance() = system.calls.count { it == "feedback+" } - system.calls.count { it == "feedback-" }
+
+    @Test
+    fun theHomeButtonCloseGivesTheFeedbackOfBackBeforeTheFade() {
+        down()
+        time += 400
+        controller.longPressTimerEnded()
+        up()
+        system.take()
+        down()
+        up()
+        val calls = system.take()
+        assertEquals(1, calls.count { it == "close-sound" })
+        assertTrue(calls.indexOf("close-sound") < calls.indexOf("overlay-fade"), "calls $calls")
+    }
+
+    @Test
+    fun theTracksBuildAtTheDownAndGoWithAPressThatOpensNothing() {
+        down()
+        assertEquals(1, balance())
+        up()
+        assertEquals(0, balance())
+    }
+
+    @Test
+    fun theTracksStayThroughTheOpenAndGoAtTheClose() {
+        down()
+        time += 400
+        controller.longPressTimerEnded()
+        up()
+        assertEquals(1, balance())
+        controller.close()
+        assertEquals(0, balance())
+        controller.overlayGone()
+        controller.close()
+        assertEquals(0, balance())
+    }
+
+    @Test
+    fun theTracksGoWhenTheScreenGoesOffDuringAPressAndDuringTheOverlay() {
+        down()
+        controller.screenOff()
+        assertEquals(0, balance())
+        system.take()
+        down()
+        time += 400
+        controller.longPressTimerEnded()
+        assertEquals(1, balance())
+        controller.screenOff()
+        assertEquals(0, balance())
+    }
+
+    @Test
+    fun theTracksGoWhenTheServiceStops() {
+        down()
+        controller.stop()
+        assertEquals(0, balance())
+    }
+
+    @Test
+    fun theTracksStayBalancedThroughTheHomeButtonClose() {
+        down()
+        time += 400
+        controller.longPressTimerEnded()
+        up()
+        down()
+        up()
+        assertEquals(0, balance())
     }
 
     private fun barOn() {
@@ -182,9 +258,9 @@ class OverlayControllerTest {
         down()
         time += 400
         controller.longPressTimerEnded()
-        assertEquals(listOf("timer 400", "overlay+", "bar-"), system.take())
+        assertEquals(listOf("feedback+", "timer 400", "overlay+", "bar-"), system.take())
         controller.close()
-        assertEquals(listOf("bar+", "overlay-fade"), system.take())
+        assertEquals(listOf("bar+", "feedback-", "overlay-fade"), system.take())
     }
 
     @Test
@@ -195,7 +271,7 @@ class OverlayControllerTest {
         controller.longPressTimerEnded()
         system.take()
         controller.screenOff()
-        assertEquals(listOf("timer-cancel", "overlay-"), system.take())
+        assertEquals(listOf("timer-cancel", "feedback-", "overlay-"), system.take())
         assertFalse(controller.overlayOpen)
         controller.setUnlocked(true)
         assertEquals(listOf("bar+"), system.take())

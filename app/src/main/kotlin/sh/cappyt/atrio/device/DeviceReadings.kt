@@ -69,28 +69,23 @@ class DeviceReadings(
         { transform -> current.update(transform) },
         readTemperature, interval, readFan, readPower, barInterval, readMemory, readRoot, clock,
     )
-    private var running: Job? = null
+    private val loops = ReadingLoops(scope, polled) {
+        launch { batteryChanges().collect { b -> current.update { it.copy(battery = b) } } }
+        launch {
+            vendor.observeInt(VendorKeys.FanMode).collect { v ->
+                current.update { it.copy(fanMode = v?.let(VendorModes.Fan::of)) }
+            }
+        }
+        launch {
+            vendor.observeInt(VendorKeys.PerformanceMode).collect { v ->
+                current.update { it.copy(performanceMode = v?.let(VendorModes.Performance::of)) }
+            }
+        }
+    }
 
     val state: StateFlow<DeviceState> = current
 
-    @Synchronized
-    fun start() {
-        if (running != null) return
-        running = scope.launch {
-            launch { batteryChanges().collect { b -> current.update { it.copy(battery = b) } } }
-            launch {
-                vendor.observeInt(VendorKeys.FanMode).collect { v ->
-                    current.update { it.copy(fanMode = v?.let(VendorModes.Fan::of)) }
-                }
-            }
-            launch {
-                vendor.observeInt(VendorKeys.PerformanceMode).collect { v ->
-                    current.update { it.copy(performanceMode = v?.let(VendorModes.Performance::of)) }
-                }
-            }
-            polled.run()
-        }
-    }
+    fun start() = loops.start(observe = true)
 
     /** Turns the fan speed and the power on or off. Off hides both values. */
     fun setFunctionReadings(on: Boolean) = polled.setFunctionReadings(on)
@@ -98,11 +93,13 @@ class DeviceReadings(
     /** Turns the readings of the bar on or off. Off hides the frame rate, the CPU load and the memory. */
     fun setBarReadings(on: Boolean) = polled.setBarReadings(on)
 
-    @Synchronized
-    fun stop() {
-        running?.cancel()
-        running = null
-    }
+    fun stop() = loops.stop()
+
+    /**
+     * Runs the readings that [open] (the Overlay) and [barShown] ask for. The bar alone runs the bar readings: the
+     * battery, the fan mode and the performance mode are read only while [open].
+     */
+    fun sync(open: Boolean, barShown: Boolean) = loops.sync(open, barShown)
 
     private fun batteryChanges(): Flow<Battery?> = callbackFlow {
         val receiver = object : BroadcastReceiver() {
@@ -120,6 +117,42 @@ class DeviceReadings(
         intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1),
         intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1) == BatteryManager.BATTERY_STATUS_CHARGING,
     )
+}
+
+/** The two loops of [DeviceReadings]: the timers of [polled], and the event sources that [observers] launches. */
+internal class ReadingLoops(
+    private val scope: CoroutineScope,
+    private val polled: PolledReadings,
+    private val observers: suspend CoroutineScope.() -> Unit,
+) {
+    private var running: Job? = null
+    private var observing: Job? = null
+
+    @Synchronized
+    fun start(observe: Boolean) {
+        if (running == null) running = scope.launch { polled.run() }
+        if (observe) {
+            if (observing == null) observing = scope.launch(block = observers)
+        } else {
+            observing?.cancel()
+            observing = null
+        }
+    }
+
+    @Synchronized
+    fun stop() {
+        running?.cancel()
+        running = null
+        observing?.cancel()
+        observing = null
+    }
+
+    fun sync(open: Boolean, barShown: Boolean) {
+        val on = open || barShown
+        if (on) start(observe = open) else stop()
+        polled.setBarReadings(on)
+        polled.setFunctionReadings(open)
+    }
 }
 
 /** The readings that a timer drives. [update] applies a change to the [DeviceState]. */

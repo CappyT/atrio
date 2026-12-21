@@ -40,6 +40,12 @@ class ReviewOverlayWiringTest {
             timerPending = false
             calls += "timer-cancel"
         }
+
+        override fun acquireFeedback() { calls += "feedback+" }
+
+        override fun releaseFeedback() { calls += "feedback-" }
+
+        override fun reportClose() { calls += "close-sound" }
     }
 
     private val system = Recorded()
@@ -101,7 +107,7 @@ class ReviewOverlayWiringTest {
         system.calls.clear()
         controller.setUnlocked(true)
         assertTrue(controller.homeKey(true, time))
-        assertEquals(listOf("timer"), system.calls)
+        assertEquals(listOf("feedback+", "timer"), system.calls)
     }
 
     @Test

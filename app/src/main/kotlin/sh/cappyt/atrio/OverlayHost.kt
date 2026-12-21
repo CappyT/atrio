@@ -100,7 +100,6 @@ class OverlayHost(
         appLabel = label
         isOpen = true
         overlayOpen.value = true
-        feedback.acquire()
         feedback.pageOpen()
         functions.start()
         syncReadings()
@@ -121,10 +120,14 @@ class OverlayHost(
         overlayOpen.value = false
         messages?.cancel()
         messages = null
-        feedback.release()
         functions.stop()
         syncReadings()
     }
+
+    /** The tracks of the sounds build while the Home press waits for the Overlay, so the open sound is ready. */
+    fun acquireFeedback() = feedback.acquire()
+
+    fun releaseFeedback() = feedback.release()
 
     /** The bar window shows or goes. The bar readings run while it shows. */
     fun setBarShown(shown: Boolean) {
@@ -189,9 +192,6 @@ class OverlayHost(
     }
 
     private fun syncReadings() {
-        val on = isOpen || barShown
-        if (on) deviceReadings.start() else deviceReadings.stop()
-        deviceReadings.setBarReadings(on)
-        deviceReadings.setFunctionReadings(isOpen)
+        deviceReadings.sync(isOpen, barShown)
     }
 }

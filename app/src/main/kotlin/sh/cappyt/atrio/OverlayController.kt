@@ -27,6 +27,14 @@ interface OverlaySystem {
     fun startLongPressTimer(millis: Long)
 
     fun cancelLongPressTimer()
+
+    /** Builds the sound tracks. Each call is matched by one [releaseFeedback]. */
+    fun acquireFeedback()
+
+    fun releaseFeedback()
+
+    /** The sound and the haptic of `Back`, for a close that no key of the Overlay asked for. */
+    fun reportClose()
 }
 
 /**
@@ -48,6 +56,7 @@ class OverlayController(
     private var appInFront = false
     private var unlocked = false
     private var windowPresent = false
+    private var feedbackHeld = false
     var barShown = false
         private set
 
@@ -60,6 +69,7 @@ class OverlayController(
             press.up(now())
         }
         run(result.effect)
+        if (!down && !overlayOpen) releaseFeedback()
         return result.answer == KeyAnswer.Consume
     }
 
@@ -72,6 +82,7 @@ class OverlayController(
         overlayOpen = false
         // The bar window comes first: the bar readings then keep running through the close.
         syncBar()
+        releaseFeedback()
         system.fadeOverlayWindow()
     }
 
@@ -87,6 +98,7 @@ class OverlayController(
     fun screenOff() {
         system.cancelLongPressTimer()
         press.cancel()
+        releaseFeedback()
         unlocked = false
         closeAtOnce()
         syncBar()
@@ -95,6 +107,7 @@ class OverlayController(
     /** The service disconnects: no window stays. */
     fun stop() {
         system.cancelLongPressTimer()
+        releaseFeedback()
         closeAtOnce()
         unlocked = false
         appInFront = false
@@ -119,10 +132,14 @@ class OverlayController(
     private fun run(effect: HomeEffect) {
         when (effect) {
             HomeEffect.None -> Unit
-            is HomeEffect.StartTimer -> system.startLongPressTimer(effect.millis)
+            is HomeEffect.StartTimer -> {
+                acquireFeedback()
+                system.startLongPressTimer(effect.millis)
+            }
             HomeEffect.OpenOverlay -> open()
             HomeEffect.GoHome -> goHome()
             HomeEffect.CloseOverlayAndGoHome -> {
+                system.reportClose()
                 close()
                 goHome()
             }
@@ -138,6 +155,18 @@ class OverlayController(
         syncBar()
     }
 
+    private fun acquireFeedback() {
+        if (feedbackHeld) return
+        feedbackHeld = true
+        system.acquireFeedback()
+    }
+
+    private fun releaseFeedback() {
+        if (!feedbackHeld) return
+        feedbackHeld = false
+        system.releaseFeedback()
+    }
+
     private fun goHome() {
         system.clearWarning()
         system.goHome()
@@ -147,6 +176,7 @@ class OverlayController(
         if (!windowPresent) return
         overlayOpen = false
         windowPresent = false
+        releaseFeedback()
         system.removeOverlayWindow()
     }
 

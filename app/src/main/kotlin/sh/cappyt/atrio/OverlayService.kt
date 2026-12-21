@@ -46,6 +46,7 @@ import sh.cappyt.atrio.overlay.ACTION_DEVICE_PAGE
 import sh.cappyt.atrio.overlay.Foreground
 import sh.cappyt.atrio.overlay.Front
 import sh.cappyt.atrio.overlay.FrontApp
+import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.overlay.HomePress
 import sh.cappyt.atrio.overlay.TopTaskCommand
 import sh.cappyt.atrio.overlay.TopTaskLimitMillis
@@ -215,6 +216,12 @@ class OverlayService : AccessibilityService() {
             front is Front.App -> Foreground.App
             else -> Foreground.Nothing
         }
+
+        override fun acquireFeedback() = host.acquireFeedback()
+
+        override fun releaseFeedback() = host.releaseFeedback()
+
+        override fun reportClose() = host.report(Outcome.Closed)
 
         override fun addOverlayWindow() {
             host.onOverlayOpened((front as? Front.App)?.label.orEmpty())
