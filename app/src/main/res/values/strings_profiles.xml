@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_refresh_rate">Refresh rate</string>
+    <string name="profile_app">App profile</string>
+    <string name="profile_summary">Profile: %1$s</string>
+    <string name="profile_fan">fan %1$s</string>
+    <string name="profile_triggers">triggers %1$s</string>
+    <string name="profile_keep">Do not change</string>
+    <string name="profile_save">Save profile</string>
+    <string name="profile_remove">Remove profile</string>
+    <string name="profile_needs_service">Profiles need the Overlay service</string>
+    <string name="profiles_section">App profiles</string>
+    <string name="profiles_empty">No profile yet. Make one from the options of an app, or from the Overlay.</string>
+</resources>

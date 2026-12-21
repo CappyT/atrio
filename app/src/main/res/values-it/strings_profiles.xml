@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_edit">Modifica profilo</string>
+    <string name="profile_refresh_rate">Frequenza</string>
+    <string name="profile_app">Profilo app</string>
+    <string name="profile_summary">Profilo: %1$s</string>
+    <string name="profile_fan">ventola %1$s</string>
+    <string name="profile_triggers">grilletti %1$s</string>
+    <string name="profile_keep">Non cambiare</string>
+    <string name="profile_save">Salva profilo</string>
+    <string name="profile_remove">Rimuovi profilo</string>
+    <string name="profile_needs_service">I profili richiedono il servizio Overlay</string>
+    <string name="profiles_section">Profili app</string>
+    <string name="profiles_empty">Nessun profilo. Creane uno dalle opzioni di un\'app o dall\'Overlay.</string>
+</resources>
