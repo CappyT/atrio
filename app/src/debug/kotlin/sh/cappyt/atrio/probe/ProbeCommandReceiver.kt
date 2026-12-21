@@ -17,6 +17,8 @@ import android.os.Process
  * - `service-start` with `arg` a component: the probe service starts the activity in a new task.
  * - `app-start` with `arg` a component: this process starts the activity in a new task, with no service involved.
  * - `launcher-start` with `arg` a component: this process calls `LauncherApps.startMainActivity`, as `Apps.start` does.
+ * - `shot-test` with `arg` `overlay` or `bar`: the probe service runs the screenshot test of task 1.3.
+ * - `global-shot`: the probe service calls `performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)`.
  * - `task-front` with `arg` a task id: this process calls `ActivityManager.moveTaskToFront` (needs `REORDER_TASKS`).
  */
 class ProbeCommandReceiver : BroadcastReceiver() {
@@ -30,6 +32,8 @@ class ProbeCommandReceiver : BroadcastReceiver() {
                 "window-add" -> requireNotNull(service) { "no probe service" }.windows.add(arg)
                 "window-remove" -> requireNotNull(service) { "no probe service" }.windows.let { if (arg == "all") it.removeAll() else it.remove(arg) }
                 "service-start" -> requireNotNull(service) { "no probe service" }.startActivity(newTask(arg))
+                "shot-test" -> requireNotNull(service) { "no probe service" }.screenshotTest(arg)
+                "global-shot" -> requireNotNull(service) { "no probe service" }.globalScreenshot()
                 "app-start" -> context.startActivity(newTask(arg))
                 "launcher-start" -> context.getSystemService(LauncherApps::class.java)
                     .startMainActivity(ComponentName.unflattenFromString(arg)!!, Process.myUserHandle(), null, null)

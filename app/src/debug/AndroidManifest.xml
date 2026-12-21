@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.REORDER_TASKS" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 
     <queries>
         <package android:name="com.rp.mapping" />
@@ -57,5 +61,23 @@
             android:exported="true"
             android:permission="android.permission.DUMP"
             android:process=":ctlprobe" />
+        <service
+            android:name=".probe.ReadingsProbeService"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:process=":ctlprobe" />
+        <activity
+            android:name=".probe.CaptureProbeActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:permission="android.permission.DUMP"
+            android:screenOrientation="landscape"
+            android:taskAffinity="sh.cappyt.atrio.captureprobe"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service
+            android:name=".probe.CaptureProbeService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
     </application>
 </manifest>
