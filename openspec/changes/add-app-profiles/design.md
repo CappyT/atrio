@@ -45,7 +45,7 @@ Terms of this file:
 | Time of six writes | One `settings put` through the Root Helper takes 43 to 50 ms, so six writes take about 300 ms | `docs/device/device-facts.md` |
 | Fan after a performance write | System UI writes `fan_mode` 45 to 99 ms after a performance write: 1 for Standard, 4 for the other modes | `docs/device/system-ui.md`, `docs/device/device-facts.md` |
 | Controller style write | The controller input device is replaced by a new one with a new id within 650 ms | Measured 2026-12-17, `docs/device/handheld-settings.md` |
-| What an app sees at a style change | The stand-in game keeps the focus and gets each key, with the same key code and a new device id. The new device is there within 75 ms | Measured 2026-12-21, `docs/device/handheld-settings.md` |
+| What an app sees at a style change | The stand-in game keeps the focus and gets each key, with a new device id. The new device is there 72 ms after the start of the writes at the latest | Measured 2026-12-21, `docs/device/handheld-settings.md` |
 | Trigger mode write | No new device. A trigger press gives the same event in each mode at the node | Measured 2026-12-21, `docs/device/handheld-settings.md` |
 
 The owner keeps the controller style in profiles and checks it with a real emulator in the owner session (owner decision). A key written at the node does not pass the Controller Driver, so only a real press shows the layout of each style. When the emulator loses the controller, the style leaves the profiles before the phase closes.
