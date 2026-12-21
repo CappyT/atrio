@@ -39,7 +39,7 @@ Commands:
     - Each item of those two lists has a result, or a line that names what blocks the measurement.
     - The sections name the route of the Home button, the delay of the key filter, and the way a script sends Home: the three first points of the design section "Measurements before the wiring".
     - The script ends with the start value of the vendor key, the start list of `enabled_accessibility_services`, no `atrio_probe_consume` key, the stand-in game stopped, and the build of the owner installed.
-- [ ] 1.2 `logic` Needs: 1.1. Writes: `D/probe/**`, `app/src/debug/AndroidManifest.xml`, `app/src/debug/res/**`, `docs/device/framework.md`.
+- [x] 1.2 `logic` Needs: 1.1. Writes: `D/probe/**`, `app/src/debug/AndroidManifest.xml`, `app/src/debug/res/**`, `docs/device/framework.md`.
   - With the probe service, draw a focusable window of type `TYPE_ACCESSIBILITY_OVERLAY` over the stand-in game. Then do the same with a translucent activity of the debug build in a task of its own.
   - For each, measure: the window draws over the game; the gamepad keys and motion events reach the window and not the game; the game gets a focus loss or a pause; the system bars stay hidden; the windows of Game Assistant draw over the window or under it.
   - Measure whether the probe service can start an activity while the stand-in game is in front.
