@@ -89,7 +89,7 @@ Commands:
     - On the device, the Device Page opened from the Overlay and B keep the profile: the performance mode does not change in between (`settings get` each 100 ms).
     - On the device, the Device Page opened from the Overlay and a Home press give the values of before.
     - On the device, the service turned off during a profile gives the values of before.
-- [ ] 4.2 `UI` Needs: 3.2, 4.1. Writes: `M/overlay/OverlayModel.kt`, `M/overlay/OverlayScreen.kt`, `M/overlay/SessionPanel.kt`, `T/overlay/**`, `M/OverlayHost.kt`, `M/OverlayController.kt`, `M/OverlayService.kt`, `T/OverlayControllerTest.kt`, `R/values/strings_overlay.xml`, `R/values-it/strings_overlay.xml`.
+- [x] 4.2 `UI` Needs: 3.2, 4.1. Writes: `M/overlay/OverlayModel.kt`, `M/overlay/OverlayScreen.kt`, `M/overlay/SessionPanel.kt`, `T/overlay/**`, `M/OverlayHost.kt`, `M/OverlayController.kt`, `M/OverlayService.kt`, `T/OverlayControllerTest.kt`, `R/values/strings_overlay.xml`, `R/values-it/strings_overlay.xml`.
   - Wire the session panel of the design section "Session panel": the summary, the row "Edit profile", and the editor in place of the panel. The host gets the package of the app in front from `ProfileDriver.front`.
   - Check:
     - JVM tests pass for the rows, the editor mode of `OverlayModel`, the focus after back from the editor, and `Home` and `Library` with the editor open.

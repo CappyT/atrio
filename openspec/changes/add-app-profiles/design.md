@@ -235,7 +235,9 @@ Rejected: an editor for each surface. One model and one composable serve the Ove
 - `ProfileSummary` joins the values in the order of `ProfileValue` with ", ", after "Profile: ": "Maximum", "fan Sport", "fan 40%", "60 Hz", "Retro", "triggers Digital". It takes a function that gives the text of a value, so a JVM test needs no Android resources.
 - The rows are resume, screenshot, record, edit profile, close the app. The glyph of edit profile is `Sliders` (new).
 - Confirm on edit profile shows the editor in place of the session panel. Back in the editor shows the session panel with the focus on edit profile. `Home` (L1) and `Library` (R1) still move the focus between the editor and the Device Panel.
-- `OverlayModel` gains the row and a mode with the editor open. Its action table gains the editor mode.
+- `OverlayModel` gains the row and a mode with the editor open. Its action table gains the editor mode. `PanelRow` holds the five rows of the panel; `SessionRow` keeps the four rows that `SessionRunner` runs.
+- Save keeps the editor open and shows the remove row. Remove closes the editor and shows the session panel on edit profile.
+- With the editor open, `Back` with the Device Panel in focus still closes the Overlay.
 
 ### Hub
 
