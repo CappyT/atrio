@@ -72,7 +72,8 @@ data class AppProfile(val values: Map<ProfileValue, Int>)
 ```
 
 - The order of `ProfileValue` is the order of the summary. The writes follow `ProfileValue.writeOrder`: `ControllerStyle`, `TriggerMode`, `Performance`, `FanMode`, `FanSpeed`, `RefreshRate`. The style goes first, because the controller device takes up to 650 ms to come back, and the app may set up its input early.
-- A profile is valid when it has at least one value, and when it has `FanSpeed` only together with `FanMode` 6, the custom mode.
+- A profile is valid when it has at least one value, and when it has `FanSpeed` only together with `FanMode` 6, the custom mode. A profile with the custom mode and no fan speed keeps the speed that the device holds.
+- `ProfileValue` holds its codec name (`key`) and its value table (`takes`). `CustomFanMode` is 6. The types of the rule live in `ProfileRules.kt`.
 - Each value is an `Int` of its phase 2 function: performance `0, 1, 2`; fan mode `0, 1, 4, 5, 6`; fan speed `0` to `100` in steps of 5; refresh rate `60` or the highest rate of the display; controller style `0` Xbox, `1` Retro; trigger mode `0, 1, 2`.
 
 ### Store

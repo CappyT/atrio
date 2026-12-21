@@ -44,7 +44,7 @@ Commands:
 
 ## 2. Logic
 
-- [ ] 2.1 `logic` Needs: none. Writes: `M/profiles/AppProfile.kt`, `M/profiles/ProfileCodec.kt`, `M/profiles/ProfileRules.kt`, `T/profiles/AppProfileTest.kt`, `T/profiles/ProfileCodecTest.kt`, `T/profiles/ProfileRulesTest.kt`.
+- [x] 2.1 `logic` Needs: none. Writes: `M/profiles/AppProfile.kt`, `M/profiles/ProfileCodec.kt`, `M/profiles/ProfileRules.kt`, `T/profiles/AppProfileTest.kt`, `T/profiles/ProfileCodecTest.kt`, `T/profiles/ProfileRulesTest.kt`.
   - Write the model of the design section "Profile model", the codec of the section "Codec", and the rule of the section "Rule of apply and release", with the signatures of the design.
   - Check:
     - A JVM test passes for each row of the table of the section "Rule of apply and release", and for a first match where two rows could match.
