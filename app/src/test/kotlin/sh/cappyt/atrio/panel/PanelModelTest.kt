@@ -65,12 +65,12 @@ class PanelModelTest {
     @Test
     fun downFromTheLastRowOfTilesDoesNothing() {
         assertEquals(PanelHandled(tile(1), Outcome.Silent), act(Action.MoveDown, tile(1)))
-        assertEquals(PanelHandled(tile(7), Outcome.Silent), act(Action.MoveDown, tile(7), input(commands = 7)))
+        assertEquals(PanelHandled(tile(7), Outcome.Silent), act(Action.MoveDown, tile(7), input(commands = 6)))
     }
 
     @Test
     fun downIntoAShortRowGoesToTheLastTile() {
-        assertEquals(PanelHandled(tile(6), Outcome.Moved), act(Action.MoveDown, tile(4), input(commands = 4)))
+        assertEquals(PanelHandled(tile(6), Outcome.Moved), act(Action.MoveDown, tile(4), input(commands = 3)))
     }
 
     @Test
@@ -78,7 +78,7 @@ class PanelModelTest {
         assertEquals(PanelHandled(tile(1), Outcome.Moved), act(Action.MoveRight, tile(0)))
         assertEquals(PanelHandled(tile(0), Outcome.Moved), act(Action.MoveLeft, tile(1)))
         assertEquals(PanelHandled(tile(0), Outcome.Silent), act(Action.MoveLeft, tile(0)))
-        assertEquals(PanelHandled(tile(2), Outcome.Silent), act(Action.MoveRight, tile(2)))
+        assertEquals(PanelHandled(tile(3), Outcome.Silent), act(Action.MoveRight, tile(3)))
         val two = input(commands = 7)
         assertEquals(PanelHandled(tile(4), Outcome.Silent), act(Action.MoveRight, tile(4), two))
         assertEquals(PanelHandled(tile(5), Outcome.Silent), act(Action.MoveLeft, tile(5), two))
@@ -86,29 +86,29 @@ class PanelModelTest {
 
     @Test
     fun aTileThatIsGoneGivesTheFocusToTheLastTile() {
-        assertEquals(PanelHandled(tile(1), Outcome.Moved), act(Action.MoveLeft, tile(9)))
+        assertEquals(PanelHandled(tile(2), Outcome.Moved), act(Action.MoveLeft, tile(9)))
     }
 
     // Rows of tiles
 
     @Test
-    fun noCommandTileGivesOneRowOfThreeTiles() {
-        assertEquals(listOf(0..2), tileRows(tileCount(0), columns))
+    fun noCommandTileGivesOneRowOfFourTiles() {
+        assertEquals(listOf(0..3), tileRows(tileCount(0), columns))
     }
 
     @Test
-    fun twoCommandTilesFillOneRow() {
-        assertEquals(listOf(0..4), tileRows(tileCount(2), columns))
+    fun oneCommandTileFillsOneRow() {
+        assertEquals(listOf(0..4), tileRows(tileCount(1), columns))
     }
 
     @Test
-    fun sevenCommandTilesFillTwoRows() {
-        assertEquals(listOf(0..4, 5..9), tileRows(tileCount(7), columns))
+    fun sixCommandTilesFillTwoRows() {
+        assertEquals(listOf(0..4, 5..9), tileRows(tileCount(6), columns))
     }
 
     @Test
     fun aRowThatIsNotFullHoldsTheTilesThatAreLeft() {
-        assertEquals(listOf(0..4, 5..6), tileRows(tileCount(4), columns))
+        assertEquals(listOf(0..4, 5..6), tileRows(tileCount(3), columns))
     }
 
     @Test
@@ -199,6 +199,21 @@ class PanelModelTest {
     }
 
     @Test
+    fun confirmSwitchesThePerformanceBarTile() {
+        val bar = tile(3)
+        val off = input(tiles = mapOf(FunctionTile.PerformanceBar to barPlace(false)))
+        assertEquals(PanelHandled(bar, Outcome.Confirmed, PanelEffect.SetTile(FunctionTile.PerformanceBar, 1)), act(Action.Confirm, bar, off))
+        val on = input(tiles = mapOf(FunctionTile.PerformanceBar to barPlace(true)))
+        assertEquals(PanelHandled(bar, Outcome.Confirmed, PanelEffect.SetTile(FunctionTile.PerformanceBar, 0)), act(Action.Confirm, bar, on))
+    }
+
+    @Test
+    fun thePerformanceBarTileFollowsTheChargeLimitTile() {
+        assertEquals(3, FunctionTile.PerformanceBar.ordinal)
+        assertEquals(listOf(Place(0, 1), Place(1, 1)), listOf(barPlace(false), barPlace(true)))
+    }
+
+    @Test
     fun confirmOnATileWithAnUnknownValueSelectsItsLastValue() {
         assertEquals(1, toggleTarget(Place(null, 1)))
     }
@@ -211,7 +226,7 @@ class PanelModelTest {
 
     @Test
     fun confirmRunsACommandTile() {
-        assertEquals(PanelHandled(tile(4), Outcome.Silent, PanelEffect.Run(11)), act(Action.Confirm, tile(4), input(commands = 2)))
+        assertEquals(PanelHandled(tile(5), Outcome.Silent, PanelEffect.Run(11)), act(Action.Confirm, tile(5), input(commands = 2)))
     }
 
     @Test

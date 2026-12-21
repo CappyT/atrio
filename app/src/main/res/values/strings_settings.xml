@@ -18,7 +18,7 @@
     <string name="settings_source_silhouette">Silhouette</string>
     <string name="settings_sounds">Interface sounds</string>
     <string name="settings_haptics">Haptics</string>
-    <string name="settings_readings_over_apps">Readings over apps</string>
+    <string name="settings_readings_over_apps">Performance bar</string>
     <string name="settings_home_protection">Home protection</string>
     <string name="settings_overlay_service">Overlay service</string>
     <string name="settings_overlay_on">On</string>

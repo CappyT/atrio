@@ -17,7 +17,7 @@ The owner approved this design on 2026-12-17. It is the reference for every scre
 
 The glyphs in the mock are placeholders. The app shows the real icon of each app.
 
-Ten glyphs and the record mark are not in the other screens of the mock. The glyphs have its line style: a box of 24 units, a stroke of 1.9 units, round caps and joins.
+Eleven glyphs and the record mark are not in the other screens of the mock. The glyphs have its line style: a box of 24 units, a stroke of 1.9 units, round caps and joins.
 
 | Glyph | Shape | Use |
 |---|---|---|
@@ -30,6 +30,7 @@ Ten glyphs and the record mark are not in the other screens of the mock. The gly
 | `Network` | A globe: a circle with a horizontal line and a vertical ellipse | Glyph of a Command Tile |
 | `Rocket` | A rocket that points up and to the right, with one round window and two fins | Glyph of a Command Tile |
 | `Memory` | A memory stick: a rounded rectangle of 18 x 10 units, three short ticks inside, three feet below | Performance bar: memory in use |
+| `Bars` | Three vertical bars of 6, 11 and 16 units on one base line | Device Panel: tile of the performance bar |
 | `Camera` | A camera body with a round lens and a small bump on top | Session panel: screenshot |
 | Record mark | A filled circle of 8 dp in Record, not a line glyph | Performance bar and session panel: recording |
 

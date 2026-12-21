@@ -70,8 +70,8 @@ class OverlayModelTest {
     }
 
     @Test
-    fun homeOptionsAndSettingsDoNothingOnTheSessionPanel() {
-        for (action in listOf(Action.Home, Action.Options, Action.Settings)) {
+    fun homeAndSettingsDoNothingOnTheSessionPanel() {
+        for (action in listOf(Action.Home, Action.Settings)) {
             assertEquals(silent(session), act(action, session), action.name)
         }
         assertEquals(emptyList(), seen)
@@ -141,6 +141,19 @@ class OverlayModelTest {
     fun backAndSecondaryCloseTheOverlayFromTheDevicePanel() {
         for (action in listOf(Action.Back, Action.Secondary)) {
             assertEquals(OverlayHandled(onDevice, Outcome.Closed, OverlayEffect.Close), act(action, onDevice), action.name)
+        }
+        assertEquals(emptyList(), seen)
+    }
+
+    @Test
+    fun optionsClosesTheOverlayAndOpensTheDevicePageFromTheSessionPanel() {
+        for (row in SessionRow.entries) {
+            val state = session.copy(row = row)
+            assertEquals(
+                OverlayHandled(state, Outcome.Opened, OverlayEffect.CloseAndOpenDevicePage),
+                act(Action.Options, state),
+                row.name,
+            )
         }
         assertEquals(emptyList(), seen)
     }

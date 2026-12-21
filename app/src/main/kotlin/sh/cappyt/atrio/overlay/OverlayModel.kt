@@ -31,6 +31,7 @@ fun handleOverlay(action: Action, state: OverlayState, device: (Action) -> Outco
     val silent = OverlayHandled(state, Outcome.Silent)
     return when (action) {
         Action.Back, Action.Secondary -> OverlayHandled(state, Outcome.Closed, OverlayEffect.Close)
+        Action.Options -> OverlayHandled(state, Outcome.Opened, OverlayEffect.CloseAndOpenDevicePage)
         Action.Settings -> silent
         else -> when (state.panel) {
             OverlayPanel.Session -> when (action) {
@@ -53,7 +54,6 @@ fun handleOverlay(action: Action, state: OverlayState, device: (Action) -> Outco
                     OverlayHandled(state, device(action))
                 Action.Home ->
                     OverlayHandled(state.copy(panel = OverlayPanel.Session, row = SessionRow.Resume), Outcome.Moved)
-                Action.Options -> OverlayHandled(state, Outcome.Opened, OverlayEffect.CloseAndOpenDevicePage)
                 else -> silent
             }
         }

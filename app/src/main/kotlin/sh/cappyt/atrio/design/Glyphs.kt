@@ -17,7 +17,7 @@ import kotlin.math.sin
 
 /**
  * The line glyphs of `docs/design/mock.html`, on a grid of 24 units. A component draws a glyph in its own colour.
- * [Speaker], [Hidden], [Info], [Move], [Cog], [Power], [Network], [Rocket] and [Camera] are not in the mock: they follow its line style.
+ * [Speaker], [Hidden], [Info], [Move], [Cog], [Power], [Network], [Rocket], [Camera] and [Bars] are not in the mock: they follow its line style.
  */
 object Glyphs {
     val Frontend by lazy { glyph(rect(7, 5, 10, 14, 2f), "M4 8v8M20 8v8") }
@@ -29,6 +29,7 @@ object Glyphs {
     val Dual by lazy { glyph(rect(5, 3, 14, 8, 1.5f), rect(5, 13, 14, 8, 1.5f)) }
     val Fold by lazy { glyph(rect(4, 3, 16, 8, 1.5f), rect(7, 13, 10, 8, 1.5f)) }
     val Memory by lazy { glyph(rect(3, 6, 18, 10, 2f), "M7 10v2M12 10v2M17 10v2M7 16v3M12 16v3M17 16v3") }
+    val Bars by lazy { glyph("M6 20V14M12 20V9M18 20V4") }
     val Camera by lazy { glyph(rect(3, 8, 18, 12, 2f), "M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8", circle(12f, 14f, 3.2f)) }
     val Chip by lazy { glyph(rect(6, 6, 12, 12, 2f), "M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3") }
     val Swirl by lazy { glyph("M12 12a3 3 0 1 1 3-3 6 6 0 1 1-6 6 9 9 0 1 1 9 3") }

@@ -84,6 +84,7 @@ fun DevicePanel(
     val commands by host.tiles.collectAsState()
     val running by host.runningTile.collectAsState()
     val readings by host.readings.collectAsState()
+    val bar by host.performanceBar.collectAsState()
 
     val brightnessLast = functions.screenBrightness.function.values.lastIndex
     val brightnessHold = rememberSliderHold(brightness?.let(functions.screenBrightness.function::indexOf))
@@ -107,6 +108,7 @@ fun DevicePanel(
             FunctionTile.Leds to functions.ledsOn.place(),
             FunctionTile.RefreshRate to functions.refreshRate.place(),
             FunctionTile.ChargeLimit to functions.chargeLimit.place(),
+            FunctionTile.PerformanceBar to barPlace(host.performanceBar.value),
         ),
         commands = host.tiles.value.map { it.id },
     )
@@ -139,6 +141,7 @@ fun DevicePanel(
                     FunctionTile.Leds -> functions.ledsOn.setPlace(effect.place)
                     FunctionTile.RefreshRate -> functions.refreshRate.setPlace(effect.place)
                     FunctionTile.ChargeLimit -> functions.chargeLimit.setPlace(effect.place)
+                    FunctionTile.PerformanceBar -> host.setPerformanceBar(effect.place == 1)
                 }
                 handled.outcome
             }
@@ -164,6 +167,7 @@ fun DevicePanel(
             active = rate != null && rate == functions.refreshRate.function.values.lastOrNull() && rate != 60,
         ),
         TileView(stringResource(R.string.panel_tile_charge), Glyphs.Battery, active = charge == true),
+        TileView(stringResource(R.string.panel_tile_bar), Glyphs.Bars, active = bar),
     ) + commands.map { TileView(it.name, commandGlyph(it.glyph), running = it.id == running) }
 
     val list = rememberLazyListState()

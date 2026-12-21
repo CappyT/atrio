@@ -24,6 +24,11 @@ interface PanelHost {
     val volumeLevel: StateFlow<Int>
     val readings: StateFlow<DeviceState>
 
+    /** True while the performance bar shows over the apps. */
+    val performanceBar: StateFlow<Boolean>
+
+    fun setPerformanceBar(on: Boolean)
+
     /** The Command Tiles in the order of the owner. */
     val tiles: StateFlow<List<CommandTile>>
 

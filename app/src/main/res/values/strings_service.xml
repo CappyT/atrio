@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="overlay_service_description">Opens the Overlay with a long press of Home and shows the readings over apps.</string>
+    <string name="overlay_service_description">Opens the Overlay with a long press of Home and shows the performance bar.</string>
 </resources>

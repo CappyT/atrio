@@ -46,7 +46,7 @@ import sh.cappyt.atrio.store.HubStore
  */
 class OverlayHost(
     context: Context,
-    store: HubStore,
+    private val store: HubStore,
     private val message: MessageTimer,
     private val scope: CoroutineScope,
     private val requestClose: () -> Unit,
@@ -67,6 +67,10 @@ class OverlayHost(
     override val readings: StateFlow<DeviceState> = deviceReadings.state
     override val functions = DeviceFunctions(ProcessWide.root::run, vendor, highestRefreshRate(appContext), scope)
     override val volume = Volume(appContext)
+    override val performanceBar: StateFlow<Boolean> = store.performanceBar(scope)
+
+    override fun setPerformanceBar(on: Boolean) = store.setPerformanceBar(on)
+
     override val tiles: StateFlow<List<CommandTile>> = commandTiles.tiles
     override val runningTile: StateFlow<Int?> = commandTiles.runningId
 

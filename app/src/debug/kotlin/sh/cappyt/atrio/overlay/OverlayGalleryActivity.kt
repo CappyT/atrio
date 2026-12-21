@@ -126,6 +126,12 @@ private class FakeHost(context: Context, scope: CoroutineScope, private val onAc
     override val readings: StateFlow<DeviceState> =
         MutableStateFlow(DeviceState(cpuTemperature = 41.0, fanSpeed = 3900, power = -6.2))
 
+    override val performanceBar = MutableStateFlow(false)
+
+    override fun setPerformanceBar(on: Boolean) {
+        performanceBar.value = on
+    }
+
     // Nothing and Nothing: this package imports no `commands` type, and the gallery has no tile.
     override val tiles = MutableStateFlow(emptyList<Nothing>())
     override val runningTile = MutableStateFlow(null)

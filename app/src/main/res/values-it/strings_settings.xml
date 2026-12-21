@@ -18,7 +18,7 @@
     <string name="settings_source_silhouette">Sagoma</string>
     <string name="settings_sounds">Suoni dell\'interfaccia</string>
     <string name="settings_haptics">Vibrazione</string>
-    <string name="settings_readings_over_apps">Letture sopra le app</string>
+    <string name="settings_readings_over_apps">Barra performance</string>
     <string name="settings_home_protection">Protezione Home</string>
     <string name="settings_overlay_service">Servizio Overlay</string>
     <string name="settings_overlay_on">Attivo</string>

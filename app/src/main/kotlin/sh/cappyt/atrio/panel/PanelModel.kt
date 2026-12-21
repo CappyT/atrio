@@ -10,7 +10,7 @@ import sh.cappyt.atrio.input.Outcome
 enum class PanelRow { Performance, Fan, Brightness, Volume }
 
 /** The function tiles, in the order of the panel. The Command Tiles follow them. */
-enum class FunctionTile { Leds, RefreshRate, ChargeLimit }
+enum class FunctionTile { Leds, RefreshRate, ChargeLimit, PerformanceBar }
 
 sealed interface PanelFocus {
     data class OnRow(val row: PanelRow) : PanelFocus
@@ -45,6 +45,9 @@ data class PanelHandled(val focus: PanelFocus, val outcome: Outcome, val effect:
 val StartFocus: PanelFocus = PanelFocus.OnRow(PanelRow.Performance)
 
 fun tileCount(commands: Int): Int = FunctionTile.entries.size + commands
+
+/** The place of the tile of the performance bar: 1 while the bar is on. */
+fun barPlace(on: Boolean): Place = Place(if (on) 1 else 0, 1)
 
 /** The tile indexes of each row of [columns] tiles. The last row holds the tiles that are left, and no empty row exists. */
 fun tileRows(count: Int, columns: Int): List<IntRange> =

@@ -130,6 +130,10 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     /** The Command Tiles of the process: the store and the runner. A run goes on when the activity is gone. */
     val commandTiles: CommandTiles = ProcessWide.commandTiles(appContext)
 
+    override val performanceBar: StateFlow<Boolean> = store.performanceBar(scope)
+
+    override fun setPerformanceBar(on: Boolean) = store.setPerformanceBar(on)
+
     override val tiles: StateFlow<List<CommandTile>> = commandTiles.tiles
 
     override val runningTile: StateFlow<Int?> = commandTiles.runningId

@@ -10,6 +10,7 @@
     <string name="panel_tile_rate" translatable="false">%1$d Hz</string>
     <string name="panel_tile_rate_unknown" translatable="false">Hz</string>
     <string name="panel_tile_charge" translatable="false">80%</string>
+    <string name="panel_tile_bar">Bar</string>
     <string name="panel_legend_page">All settings</string>
     <string name="panel_legend_close">Close</string>
 </resources>
