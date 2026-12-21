@@ -29,7 +29,7 @@ Commands:
 
 ## 1. Device measurements
 
-- [ ] 1.1 `logic` Needs: none. Writes: `D/probe/**`, `app/src/debug/AndroidManifest.xml`, `app/src/debug/res/**`, `A/standin/**`, `app/src/androidTest/AndroidManifest.xml`, `docs/device/input.md`, `docs/device/framework.md`.
+- [x] 1.1 `logic` Needs: none. Writes: `D/probe/**`, `app/src/debug/AndroidManifest.xml`, `app/src/debug/res/**`, `A/standin/**`, `app/src/androidTest/AndroidManifest.xml`, `docs/device/input.md`, `docs/device/framework.md`.
   - Build the stand-in game in the test APK, with plain Views: the test APK has no Compose. It is exported, with a `MAIN` and `LAUNCHER` filter. It draws a moving square each frame. It logs each key event, each gamepad motion event and each focus change with the tag `AtrioStandIn`. While it gets the string extra `tone` with the value `on`, it plays a 1 kHz tone with the usage `USAGE_GAME`.
   - Build a probe accessibility service in the debug build. It logs each Home event: action, source, device id, event time, time of arrival, repeat count. It consumes Home down and up only while `Settings.Global` `atrio_probe_consume` is 1. It logs the time between arrival and answer for each other key.
   - Build a probe of the Controller Driver listener for the id `HOME`. Use `Binder.transact` on the binder of `com.ro.mapping.service.ApiService`: the build has no AIDL. Record the interface descriptor and the transaction codes in `docs/device/input.md`.
