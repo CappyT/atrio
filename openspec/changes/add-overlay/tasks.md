@@ -196,7 +196,7 @@ Commands:
   - Describe in `README.md` the Overlay, the bar window, the setup step, the Home protection, the rollback and the stand-in game. Add the buttons of the Overlay to the action column of `docs/device/input.md`.
   - Check:
     - The README names each new store field, the entry of the service, and the two rollback commands of the design section "Migration Plan".
-- [ ] 5.2 `logic` Needs: 4.1, 4.2, 4.3. Writes: `openspec/changes/add-overlay/review/**`.
+- [x] 5.2 `logic` Needs: 4.1, 4.2, 4.3. Writes: `openspec/changes/add-overlay/review/**`.
   - Independent code review of the change against its specs and design.
   - Check:
     - The review report lists each finding with its file, its severity and a failure scenario.
