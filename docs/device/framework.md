@@ -61,15 +61,58 @@ Measured on 2026-12-21 over adb with the probe service `sh.cappyt.atrio/sh.cappy
 - A normal app can use `TYPE_APPLICATION_OVERLAY` (2038). It needs `SYSTEM_ALERT_WINDOW`. The window is above activity windows and below critical system windows. The system can change its position, size or visibility (AOSP, `aosp13/WindowManager.java:1935-1950`).
 - An accessibility service can use `TYPE_ACCESSIBILITY_OVERLAY` (2032) (AOSP, `WindowManager.java:1885-1898`).
 - Game Assistant uses hidden types: 2027 (`TYPE_MAGNIFICATION_OVERLAY`), 2010 (`TYPE_SYSTEM_ERROR`) and 2002 (`TYPE_PHONE`) (decompiled, [Game Assistant](game-assistant.md); type values from AOSP, `WindowManager.java:1873`). It has the system uid, so these types are open to it. Atrio is a normal app and cannot use them (not measured).
-- A window with `FLAG_NOT_FOCUSABLE` gets no key events and no gamepad events. A focusable window takes the focus from the app in front. The app then gets `onWindowFocusChanged(false)` and often pauses (AOSP behaviour, not measured on the device).
+- A window with `FLAG_NOT_FOCUSABLE` gets no key events and no gamepad events. A focusable window takes the focus from the app in front (AOSP behaviour, measured below for the types 2032 and the translucent activity).
 - `PhoneWindowManager` ignores Home while the focused window has type 2003 or 2010. See [input](input.md).
 
-### To measure on the device
+### Measured on the device
 
-- An Atrio window of type 2038 with `FLAG_NOT_FOCUSABLE`, over a game: does it draw and take touch? Does the game pause?
-- The same window without `FLAG_NOT_FOCUSABLE`: does the stand-in game pause when it loses the focus? Do the gamepad keys reach the overlay?
-- Whether `SYSTEM_ALERT_WINDOW` can be allowed through the Root Helper (`appops set sh.cappyt.atrio SYSTEM_ALERT_WINDOW allow`). The release manifest needs the `uses-permission` line first, as for `WRITE_SETTINGS` (see [device facts](device-facts.md)).
-- Whether the display refresh rate, the status bar or the immersive mode of the game change when the window opens.
+Measured on 2026-12-21 over adb, with the debug build of Atrio (probe service enabled), the stand-in game and an immersive game probe in front. Evidence files are in `.scratch/checks/1.2/`. The probe code is in `app/src/debug/kotlin/sh/cappyt/atrio/probe/`. A script sends a command to `ProbeCommandReceiver` with `am broadcast`. The stand-in game shows the status bar and the navigation bar. The immersive game probe `GameProbeActivity` (process `sh.cappyt.atrio:game`, own task) hides them, so it stands in for a game in immersive mode.
+
+Route for the Overlay window: **a window of type `TYPE_ACCESSIBILITY_OVERLAY` that takes the focus**. The fallback, a translucent activity, is not needed (the preferred route works). Both routes are measured:
+
+| Item | Window of type 2032, focusable, full screen | Translucent activity, own task |
+|---|---|---|
+| Draws over the game | Yes (`s2-window-route-p1.png`) | Yes (`s3-activity-route-p1.png`) |
+| Gamepad key (A), hat and stick motion reach it | Yes. The game gets none of them (`s2-window-route-p1.log`, `s2-window-route-p5.log`) | Yes. The game gets none of them (`s3-activity-route-p1.log`, `p3.log`) |
+| `input keyevent 4` (Back) and a touch reach it | Yes (`s2-window-route-p1.log`) | Yes (`s3-activity-route-p1.log`) |
+| Focus of the game | `onWindowFocusChanged(false)` 16 ms after the window is added, and one motion event `ACTION_CANCEL`. `mCurrentFocus` names `AtrioProbeOverlay` (`s2-window-route.log`, `p1.log`) | `onPause`, then `onWindowFocusChanged(false)` (`s3-activity-route-p1.log`) |
+| Game lifecycle | No `onPause`. State stays `RESUMED`. `topResumedActivity` stays the game (`s2-window-route.log`, P1) | State `PAUSED`, the window stays visible (`s3-activity-route.log`, P1) |
+| Game keeps rendering | 123 frames/s, as the 124 frames/s before (`dumpsys gfxinfo`, `s2-window-route.log`, P0 and P1) | 123 frames/s (`s3-activity-route.log`, P1) |
+| System bars | Hidden: the source `ITYPE_STATUS_BAR` and `ITYPE_NAVIGATION_BAR` go to `visible=false`. They return at `visible=true` when the window is removed (`s2-window-route.log`, P0 to P2) | Hidden, and back after `finish` (`s3-activity-route.log`, P0 to P2) |
+| Immersive game below | The bars stay hidden. The game gets one insets dispatch with `nav=true` for 8 ms when the window is added (`s2-window-route-p5.log`). The removal gives no dispatch (`p6.log`) | The bars stay hidden. There is no dispatch with visible bars for the game (`s3-activity-route-p3.log`) |
+| Game gets keys again after removal | Yes (`s2-window-route-p2.log`, `p6.log`) | Yes (`s3-activity-route-p2.log`, `p4.log`) |
+| Display mode | `mActiveModeId=2` before and with the window (`s2-window-route.log`, P0, P1, P4, P5) | `mActiveModeId=2` (`s3-activity-route.log`, P1) |
+
+- The window draws above the status bar and the navigation bar. The window has `mBaseLayer=311000`, which is layer 31 (`s2-window-route-p1-windows.txt`). The firmware maps 2032 to layer 31, 2027 to 28, 2010 to 27 (for a window of the system uid) and 2002 to 3 (decompiled, `.scratch/re/jadx/services/sources/com/android/server/policy/WindowManagerPolicy.java:196-255`). An activity window has layer 2.
+- The `mCurrentFocus` line for the Overlay window is `Window{<hash> u0 AtrioProbeOverlay}`. The window title is the text after `u0` (measured 2026-12-21, `s1-bringup.log`). For the translucent activity it is the activity component. A script allows exactly these lines before it sends a key.
+- Game Assistant shows three windows over the stand-in game, all of type 2027 `MAGNIFICATION_OVERLAY`, layer 28, owner uid 1000. One is the floating icon (29 x 276 px at the right edge, `NOT_FOCUSABLE`). One is a full-screen layer with `NOT_TOUCHABLE`. One is hidden (`isVisible=false`). The window of type 2032 is above all three in the window list, so the Overlay window draws over them. With the translucent activity, they draw over the activity (layer 28 against layer 2) (measured 2026-12-21, `s2-window-route-p1-windows.txt`, `s3-activity-route-p1-windows.txt`, and the `ga` lines of `s2-window-route.log`, `s3-activity-route.log`). The drawer (type 2010) is open only when the owner pulls it out. It was not opened: the check opens no Game Assistant screen, so the layer of the drawer is from the decompiled table only.
+- The bar window and the message window need no focus and no touch. A window of type 2032 with `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCHABLE` draws over the game and over the Game Assistant icon, and the game keeps the focus: the stand-in logged no focus change and no pause, and received each key and motion event (measured 2026-12-21, `s2-window-route.log` P3, `s2-window-route-p3.log`, `s2-window-route-p3.png`). A touch at the place of the bar window reaches the immersive game (measured 2026-12-21, `s6-touch.log`). A touch into the focusable window does not (same file).
+- The time from the event time to the arrival at the Overlay window is 1 to 3 ms (field `lag`, `s2-window-route-p1.log`).
+- The probe service can start an activity while the stand-in game is in front. `startActivity` with `FLAG_ACTIVITY_NEW_TASK` from the service started the translucent activity with no probe window, with a bar window up and with the focusable window up. It started the Hub (`HomeActivity`) too. In each case the activity was created and became the top resumed activity (measured 2026-12-21, `s4-service-start.log`, S1, S2, S3, S5). The same call from the receiver of the app process worked too (S4). Atrio holds the home role, so the exemption of the home app may apply (AOSP, not isolated here). With the focusable window up, the new activity became the top resumed activity, but the window kept the focus (S3). The stand-in goes to `STOPPED` and its process lives on when the Hub comes to the front (`s4-service-start.log`, S5).
+
+Return from the Device Page, route: **`LauncherApps.startMainActivity`** (the call of `Apps.start`). The fallback `am task move-to-front` is not a command of this firmware: `am task` has only `lock`, `resizeable` and `resize` (measured 2026-12-21, `am-help.txt`). Other measured calls: `ActivityManager.moveTaskToFront` of the task id, and `am start -n <component> -f 0x10000000` again.
+
+| Start of the game | Return call | pid before and after | Task before and after | New activity instance |
+|---|---|---|---|---|
+| `LauncherApps.startMainActivity` (as the Hub starts it) | `LauncherApps.startMainActivity` | same (15210) | same (#969) | No: `resume` only (`s5-return-r1.log`) |
+| `am start -n <component> -f 0x10000000` (Frontend) | `LauncherApps.startMainActivity` | same (15443) | same (#970) | Yes: a second `create` in the same task, two activity records (`s5-return-r2.log`) |
+| The same, the Hub brought back like the Home key does | `LauncherApps.startMainActivity` | same (15612) | same (#971) | Yes (`s5-return-r3.log`) |
+| `am start -n <component> -a MAIN -c LAUNCHER -f 0x10000000` | `LauncherApps.startMainActivity` | same (16364) | same (#978) | No (`s5b-return-variants-r4.log`) |
+| `am start -n <component> -f 0x10000000` | The same `am start` again | same (16540) | same (#979) | No (`s5b-return-variants-r5.log`) |
+| `am start -n <component> -f 0x10000000` | `ActivityManager.moveTaskToFront(taskId, 0)` from the Atrio process | same (16703) | same (#980) | No (`s5b-return-variants-r6.log`) |
+
+All rows: measured 2026-12-21, `s5-return.log`, `s5b-return-variants.log`. In each row the Hub was in front, and the game was `STOPPED` before the return and `RESUMED` after it.
+
+- `LauncherApps.startMainActivity` brings the task back, in the same process, for each start shape. It adds a second activity instance on top of the task when the task was started with an intent that has no `MAIN` action and no `LAUNCHER` category (`am start -n <component> -f 0x10000000`). The cause is the intent shape of the first start (derived from the difference between the second and the fourth row). A game that a Frontend starts with a launcher-shaped intent, or a game with a single-instance launch mode, gets no second instance.
+- `ActivityManager.moveTaskToFront` needs the permission `REORDER_TASKS` (a normal permission, granted at install). The debug manifest has it. The release manifest has no such line. The task id comes from `dumpsys activity activities` through the Root Helper, because a normal app cannot list the tasks of other apps (derived, not measured). Use it only when the second instance is a problem in practice.
+
+### Not measured or not needed
+
+- Window of type 2038 with `FLAG_NOT_FOCUSABLE` over a game: not needed: design section "Windows" rejects 2038, and the window of type 2032 with the same flags is measured above.
+- The same window without `FLAG_NOT_FOCUSABLE`: not needed: same reason. The focusable window of type 2032 is measured above.
+- `SYSTEM_ALERT_WINDOW` through the Root Helper: not needed: design section "Windows" rejects 2038.
+- Refresh rate, status bar and immersive mode when a window opens: measured above. The refresh rate mode did not change. The status bar and the navigation bar hide while the focusable window is open, and show again when it closes, over a game that does not hide them.
+- Real games: not measured. The stand-in and the game probe have no pause logic on the loss of the focus. A real game may pause on `onWindowFocusChanged(false)`. The owner checks that with a real game (design section "Checks").
 
 ## Foreground app and force stop for a non-system app
 
