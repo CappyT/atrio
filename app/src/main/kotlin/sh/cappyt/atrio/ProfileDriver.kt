@@ -36,7 +36,7 @@ class ProfileDriver(
     private val text: (Int) -> String,
     private val afterPerformance: Duration = 300.milliseconds,
 ) {
-    private val queue = Channel<ProfileEvent>(Channel.UNLIMITED)
+    private val queue = Channel<Request>(Channel.UNLIMITED)
     private val frontState = MutableStateFlow<ProfileFront?>(null)
     private var collecting: Job? = null
     private var say: (String) -> Unit = {}
@@ -44,17 +44,18 @@ class ProfileDriver(
     @Volatile
     private var attached = false
 
-    @Volatile
-    private var live = false
-
     /** The last front that the service gave, or null before the first one. */
     val front: StateFlow<ProfileFront?> = frontState
 
+    // The front and the live flag of the last `Front` event that the queue took. Only the queue reads and writes them.
+    private var queuedFront: ProfileFront? = null
+    private var queuedLive = false
+
     init {
         scope.launch {
-            for (event in queue) {
+            for (request in queue) {
                 try {
-                    run(event)
+                    take(request)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -75,8 +76,7 @@ class ProfileDriver(
                 synchronized(this@ProfileDriver) {
                     if (attached) {
                         frontState.value = it.front
-                        live = it.returnLive
-                        queue.trySend(it)
+                        queue.trySend(Request.Event(it))
                     }
                 }
             }
@@ -90,20 +90,46 @@ class ProfileDriver(
         collecting = null
         attached = false
         frontState.value = null
-        queue.trySend(ProfileEvent.Stop)
+        queue.trySend(Request.Event(ProfileEvent.Stop))
     }
 
-    /** The editor calls it after it stored or removed the profile of [packageName]. With no service attached it does nothing. */
+    /**
+     * The editor calls it after it stored or removed the profile of [packageName]. With no service attached it does
+     * nothing. The queue builds the event, so a save never races a change of the front.
+     */
     fun edited(packageName: String) {
         if (!attached) return
-        val front = frontState.value ?: return
-        queue.trySend(ProfileEvent.Edited(packageName, front, live))
+        queue.trySend(Request.Edit(packageName))
+    }
+
+    private sealed interface Request {
+        data class Event(val event: ProfileEvent) : Request
+        data class Edit(val packageName: String) : Request
+    }
+
+    private suspend fun take(request: Request) {
+        val event = when (request) {
+            is Request.Event -> request.event.also(::remember)
+            is Request.Edit -> ProfileEvent.Edited(request.packageName, queuedFront ?: return, queuedLive)
+        }
+        run(event)
+    }
+
+    private fun remember(event: ProfileEvent) {
+        when (event) {
+            is ProfileEvent.Front -> {
+                queuedFront = event.front
+                queuedLive = event.returnLive
+            }
+            ProfileEvent.Stop -> queuedFront = null
+            is ProfileEvent.Edited -> Unit
+        }
     }
 
     private suspend fun run(event: ProfileEvent) {
         val current = store.state.value
         val profiles = current.profiles.mapNotNull { (name, text) -> ProfileCodec.profile(text)?.let { name to it } }.toMap()
-        val state = current.profileState?.let(ProfileCodec::state)
+        val state = current.profileState?.let { ProfileCodec.state(it, profiles) }
         val step = step(state, event, profiles, readDevice())
         store.updateNow { it.copy(profileState = step.next?.let(ProfileCodec::text)) }
         val target = step.target.filter { (value, number) -> number in control(value).function.values }
@@ -173,6 +199,11 @@ class FrontEvents(
         last = next
         emit(ProfileEvent.Front(next, isLive()))
         if (next is ProfileFront.App) endLive()
+    }
+
+    /** The front that the read at attach gave. It counts only while no window event came first. */
+    fun onInitial(front: Front) {
+        if (last == null) onFront(front)
     }
 
     /** The live flag that turns false while the Hub is in front releases the profile. */

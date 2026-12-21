@@ -87,17 +87,40 @@ class ProfileCodecTest {
 
     @Test
     fun aStateReadsTheValuesOfBeforeWithThePrefix() {
-        val state = ProfileCodec.state("active=org.dolphinemu;before.performance=0;before.fan_mode=1")
+        val state = ProfileCodec.state("active=org.dolphinemu;before.performance=0;before.fan_mode=1;applied=performance")
         assertEquals(
-            ProfileState("org.dolphinemu", mapOf(ProfileValue.Performance to 0, ProfileValue.FanMode to 1)),
+            ProfileState(
+                "org.dolphinemu",
+                mapOf(ProfileValue.Performance to 0, ProfileValue.FanMode to 1),
+                setOf(ProfileValue.Performance),
+            ),
             state,
+        )
+    }
+
+    @Test
+    fun aStateWithNoAppliedTakesTheValuesOfTheProfileOfTheActivePackage() {
+        val profiles = mapOf("a.b" to AppProfile(mapOf(ProfileValue.Performance to 2, ProfileValue.TriggerMode to 1)))
+        assertEquals(
+            setOf(ProfileValue.Performance, ProfileValue.TriggerMode),
+            ProfileCodec.state("active=a.b;before.performance=0", profiles)?.applied,
+        )
+        assertEquals(emptySet(), ProfileCodec.state("active=a.b;before.performance=0")?.applied)
+        assertEquals(emptySet(), ProfileCodec.state("active=a.b;applied=", profiles)?.applied)
+    }
+
+    @Test
+    fun aStateDropsUnknownNamesOfApplied() {
+        assertEquals(
+            setOf(ProfileValue.FanMode, ProfileValue.RefreshRate),
+            ProfileCodec.state("active=a.b;applied=fan_mode,brightness,refresh_rate")?.applied,
         )
     }
 
     @Test
     fun aStateDropsUnknownNamesAndNumbersThatAValueDoesNotTake() {
         val state = ProfileCodec.state("active=a.b;before.brightness=5;before.performance=9;before.trigger_mode=2;fan_mode=1")
-        assertEquals(ProfileState("a.b", mapOf(ProfileValue.TriggerMode to 2)), state)
+        assertEquals(ProfileState("a.b", mapOf(ProfileValue.TriggerMode to 2), emptySet()), state)
     }
 
     @Test
@@ -110,16 +133,16 @@ class ProfileCodecTest {
     @Test
     fun aStateKeepsAFanSpeedWithNoCustomFanMode() {
         val state = ProfileCodec.state("active=a.b;before.fan_mode=1;before.fan_speed=40")
-        assertEquals(ProfileState("a.b", mapOf(ProfileValue.FanMode to 1, ProfileValue.FanSpeed to 40)), state)
+        assertEquals(ProfileState("a.b", mapOf(ProfileValue.FanMode to 1, ProfileValue.FanSpeed to 40), emptySet()), state)
         assertEquals(
-            ProfileState("a.b", mapOf(ProfileValue.FanSpeed to 40)),
+            ProfileState("a.b", mapOf(ProfileValue.FanSpeed to 40), emptySet()),
             ProfileCodec.state("active=a.b;before.fan_speed=40"),
         )
     }
 
     @Test
     fun aStateWithNoValuesOfBeforeIsKept() {
-        assertEquals(ProfileState("a.b", emptyMap()), ProfileCodec.state("active=a.b"))
+        assertEquals(ProfileState("a.b", emptyMap(), emptySet()), ProfileCodec.state("active=a.b"))
     }
 
     @Test
@@ -134,9 +157,19 @@ class ProfileCodecTest {
                 ProfileValue.ControllerStyle to 1,
                 ProfileValue.TriggerMode to 2,
             ),
+            setOf(ProfileValue.Performance, ProfileValue.RefreshRate),
         )
         assertEquals("active=org.dolphinemu;before.performance=1;before.fan_mode=1;before.fan_speed=45;" +
-            "before.refresh_rate=60;before.controller_style=1;before.trigger_mode=2", ProfileCodec.text(state))
+            "before.refresh_rate=60;before.controller_style=1;before.trigger_mode=2;applied=performance,refresh_rate",
+            ProfileCodec.text(state))
         assertEquals(state, ProfileCodec.state(ProfileCodec.text(state)))
+    }
+
+    @Test
+    fun aStateWithNothingAppliedRoundTripsAsEmpty() {
+        val state = ProfileState("a.b", mapOf(ProfileValue.Performance to 0), emptySet())
+        assertEquals("active=a.b;before.performance=0;applied=", ProfileCodec.text(state))
+        val profiles = mapOf("a.b" to AppProfile(mapOf(ProfileValue.Performance to 2)))
+        assertEquals(state, ProfileCodec.state(ProfileCodec.text(state), profiles))
     }
 }

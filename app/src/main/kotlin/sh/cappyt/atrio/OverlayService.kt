@@ -52,6 +52,7 @@ import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.overlay.HomePress
 import sh.cappyt.atrio.overlay.TopTaskCommand
 import sh.cappyt.atrio.overlay.TopTaskLimitMillis
+import sh.cappyt.atrio.overlay.topActivity
 import sh.cappyt.atrio.overlay.topTaskId
 import sh.cappyt.atrio.profiles.ProfileEvent
 import sh.cappyt.atrio.root.RootResult
@@ -178,6 +179,7 @@ class OverlayService : AccessibilityService() {
             scope.launch { message.text.collect(windows::showMessage) }
             scope.launch { ProcessWide.pendingReturn.live.collect(frontEvents::onLive) }
             profiles.attach(profileFronts.receiveAsFlow()) { message.say(it) }
+            if (store.state.value.profileState != null) scope.launch { readFirstFront() }
             scope.launch {
                 recorder.events.collect { event ->
                     recordMessage(event)?.let { message.say(getString(it)) }
@@ -218,6 +220,16 @@ class OverlayService : AccessibilityService() {
                     controller.setAppInFront(inFront)
                     frontEvents.onFront(current)
                 }
+            }
+        }
+
+        /** A restart with a profile active has no window event yet: one read of the top activity gives the first front. */
+        private suspend fun readFirstFront() {
+            val top = topActivity(readTop()) ?: return
+            frontHandler.post {
+                val first = FrontApp(activities::isActivity, activities::label)
+                first.onWindowState(top.packageName, top.className)
+                main.post { frontEvents.onInitial(first.front) }
             }
         }
 

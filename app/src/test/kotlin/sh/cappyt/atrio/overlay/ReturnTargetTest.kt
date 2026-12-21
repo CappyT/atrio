@@ -5,9 +5,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import sh.cappyt.atrio.FrontEvents
 import sh.cappyt.atrio.input.Action
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ReturnTargetTest {
     private val component = "game.pkg/game.Main"
 
@@ -166,5 +171,51 @@ class ReturnTargetTest {
         pending.set(component, 1105)
         pending.activityCreated()
         assertTrue(pending.live.value)
+    }
+
+    @Test
+    fun theGuardEndsTheLiveReturnWhenNoAppFrontComesWithin3Seconds() = runTest {
+        val pending = PendingReturn().apply { set(component, 1105) }
+        val guard = LiveReturnGuard(backgroundScope, pending.live, pending::endLive)
+        guard.start()
+        advanceTimeBy(2_900)
+        runCurrent()
+        assertTrue(pending.live.value)
+        advanceTimeBy(200)
+        runCurrent()
+        assertFalse(pending.live.value)
+    }
+
+    @Test
+    fun theGuardDoesNotEndTheLiveReturnOfALaterTrip() = runTest {
+        val pending = PendingReturn().apply { set(component, 1105) }
+        var ended = 0
+        val guard = LiveReturnGuard(backgroundScope, pending.live, { ended++; pending.endLive() })
+        guard.start()
+        advanceTimeBy(1_000)
+        runCurrent()
+        // The app came to the front in time, and the owner opened the Device Page again.
+        pending.endLive()
+        runCurrent()
+        pending.set(component, 1105)
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertTrue(pending.live.value)
+        assertEquals(0, ended)
+    }
+
+    @Test
+    fun aSecondStartRestartsTheGuard() = runTest {
+        val pending = PendingReturn().apply { set(component, 1105) }
+        val guard = LiveReturnGuard(backgroundScope, pending.live, pending::endLive)
+        guard.start()
+        advanceTimeBy(2_000)
+        guard.start()
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertTrue(pending.live.value)
+        advanceTimeBy(1_100)
+        runCurrent()
+        assertFalse(pending.live.value)
     }
 }

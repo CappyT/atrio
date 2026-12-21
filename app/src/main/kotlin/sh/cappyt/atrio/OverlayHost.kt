@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -256,16 +257,20 @@ class OverlayHost(
 
     private fun save(profile: AppProfile) {
         val name = packageName ?: return
-        store.updateNow { it.copy(profiles = it.profiles + (name to ProfileCodec.text(profile))) }
-        profiles.edited(name)
+        scope.launch(Dispatchers.IO) {
+            store.updateNow { it.copy(profiles = it.profiles + (name to ProfileCodec.text(profile))) }
+            profiles.edited(name)
+        }
         summary = ProfileHost.summary(appContext, profile)
         editorState = ProfileEditorModel.start(editorChoices, deviceValues(), profile).copy(focus = EditorRowId.Save)
     }
 
     private fun remove() {
         val name = packageName ?: return
-        store.updateNow { it.copy(profiles = it.profiles - name) }
-        profiles.edited(name)
+        scope.launch(Dispatchers.IO) {
+            store.updateNow { it.copy(profiles = it.profiles - name) }
+            profiles.edited(name)
+        }
         summary = null
         editorState = null
     }

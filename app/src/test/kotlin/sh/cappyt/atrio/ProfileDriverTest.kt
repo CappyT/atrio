@@ -485,4 +485,62 @@ class ProfileDriverTest {
         log.frontEvents.onLive(false)
         assertEquals(emptyList(), log.events)
     }
+
+    @Test
+    fun theFirstFrontOfTheReadAtAttachIsAnEvent() {
+        val log = EventLog()
+        log.frontEvents.onInitial(Front.Hub)
+        assertEquals(listOf("${ProfileFront.Hub} live=false"), log.events)
+    }
+
+    @Test
+    fun theFirstFrontOfTheReadAtAttachLosesToAWindowEventThatCameFirst() {
+        val log = EventLog()
+        log.frontEvents.onFront(Front.App("a.b", "A"))
+        log.events.clear()
+        log.frontEvents.onInitial(Front.Hub)
+        assertEquals(emptyList(), log.events)
+    }
+
+    @Test
+    fun aFirstFrontOfNothingWaitsForTheNextEvent() {
+        val log = EventLog()
+        log.frontEvents.onInitial(Front.Nothing)
+        assertEquals(emptyList(), log.events)
+        log.frontEvents.onFront(Front.Hub)
+        assertEquals(listOf("${ProfileFront.Hub} live=false"), log.events)
+    }
+
+    @Test
+    fun aRestartWithAnActiveStateAndTheHubInFrontReleasesAtOnce() = runTest {
+        val rig = Rig(backgroundScope) { testScheduler.currentTime }
+        rig.profile(dolphin, "performance=2")
+        rig.store.updateNow { it.copy(profileState = "active=$dolphin;before.performance=0;applied=performance") }
+        rig.vendor.values["performance_mode"] = "2"
+        rig.attach()
+        FrontEvents({ false }, {}, { rig.fronts.trySend(it) }).onInitial(Front.Hub)
+        settle()
+        assertEquals("0", rig.vendor.values["performance_mode"])
+        assertNull(rig.state)
+    }
+
+    // The queue builds the Edited event with its own last front, so a save that queues behind a change of the front
+    // sees that change.
+    @Test
+    fun aSaveQueuedBehindAFrontChangeUsesThatFront() = runTest {
+        val rig = rig()
+        val gate = CompletableDeferred<Unit>()
+        rig.root.gate = mapOf("performance_mode" to gate)
+        rig.profile(dolphin, "performance=2")
+        rig.app(dolphin)
+        runCurrent()
+        rig.hub()
+        runCurrent()
+        rig.profile(dolphin, "performance=1")
+        rig.driver.edited(dolphin)
+        gate.complete(Unit)
+        settle()
+        assertEquals(listOf("performance_mode=2", "performance_mode=0"), rig.writes)
+        assertNull(rig.state)
+    }
 }

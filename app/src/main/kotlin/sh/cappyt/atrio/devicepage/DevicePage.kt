@@ -319,7 +319,9 @@ fun DevicePage(hub: Hub) {
         when (val effect = handled.effect) {
             is ProfilesEffect.Save -> {
                 hub.saveProfile(effect.packageName, effect.profile)
-                val saved = profileList(hub.store.state.value.profiles, installed.orEmpty(), locale)
+                // The store takes the save off the main thread: the row is looked up in the list with the profile in it.
+                val stored = hub.store.state.value.profiles + (effect.packageName to ProfileCodec.text(effect.profile))
+                val saved = profileList(stored, installed.orEmpty(), locale)
                 focus = focus.copy(inContent = true, row = profileRow(saved, effect.packageName))
             }
             is ProfilesEffect.Remove -> hub.removeProfile(effect.packageName)

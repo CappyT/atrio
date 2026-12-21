@@ -19,8 +19,8 @@ class ProfileRulesTest {
     private val ppssppFront = ProfileFront.App("ppsspp")
     private val otherFront = ProfileFront.App("browser")
 
-    private val dolphinActive = ProfileState("dolphin", standard)
-    private val ppssppActive = ProfileState("ppsspp", standard)
+    private val dolphinActive = ProfileState("dolphin", standard, setOf(perf, fan))
+    private val ppssppActive = ProfileState("ppsspp", standard, setOf(perf))
 
     private fun front(front: ProfileFront, live: Boolean = false) = ProfileEvent.Front(front, live)
 
@@ -75,14 +75,14 @@ class ProfileRulesTest {
     fun anAppWithAProfileAndNoActivePackageAppliesOverTheDevice() {
         val step = run(null, front(dolphinFront))
         assertEquals(mapOf(perf to 2, fan to 5, rate to 60), step.target)
-        assertEquals(ProfileState("dolphin", standard), step.next)
+        assertEquals(dolphinActive, step.next)
     }
 
     @Test
     fun anAppWithAProfileAndAnotherActivePackageAppliesOverTheValuesOfBefore() {
         val step = run(ppssppActive, front(dolphinFront), device = mapOf(perf to 1, fan to 1, rate to 60))
         assertEquals(mapOf(perf to 2, fan to 5, rate to 60), step.target)
-        assertEquals(ProfileState("dolphin", standard), step.next)
+        assertEquals(dolphinActive, step.next)
     }
 
     @Test
@@ -103,7 +103,7 @@ class ProfileRulesTest {
     fun editedWithTheAppInFrontAndNoActivePackageAppliesOverTheDevice() {
         val step = run(null, edited("dolphin", dolphinFront))
         assertEquals(mapOf(perf to 2, fan to 5, rate to 60), step.target)
-        assertEquals(ProfileState("dolphin", standard), step.next)
+        assertEquals(dolphinActive, step.next)
     }
 
     @Test
@@ -116,20 +116,21 @@ class ProfileRulesTest {
             profiles = mapOf("dolphin" to saved),
         )
         assertEquals(mapOf(perf to 0, fan to 4, rate to 60), step.target)
-        assertEquals(dolphinActive, step.next)
+        assertEquals(ProfileState("dolphin", standard, setOf(fan)), step.next)
     }
 
     @Test
     fun editedFromTheHubWithALiveReturnWhilePIsActiveAppliesAtOnce() {
         val saved = AppProfile(mapOf(perf to 1, fan to 6, speed to 40))
+        val before = standard + (speed to 20)
         val step = run(
-            dolphinActive,
+            ProfileState("dolphin", before, setOf(perf, fan)),
             edited("dolphin", ProfileFront.Hub, live = true),
-            device = mapOf(perf to 2, fan to 5, rate to 60),
+            device = mapOf(perf to 2, fan to 5, rate to 60, speed to 20),
             profiles = mapOf("dolphin" to saved),
         )
         assertEquals(mapOf(perf to 1, fan to 6, speed to 40, rate to 60), step.target)
-        assertEquals(dolphinActive, step.next)
+        assertEquals(ProfileState("dolphin", before, setOf(perf, fan, speed)), step.next)
     }
 
     @Test
@@ -159,7 +160,7 @@ class ProfileRulesTest {
 
     @Test
     fun editedWithAProfileAndNoActivePackageAppliesAndDoesNotFallThrough() {
-        assertEquals(ProfileState("dolphin", standard), run(null, edited("dolphin", dolphinFront)).next)
+        assertEquals(dolphinActive, run(null, edited("dolphin", dolphinFront)).next)
     }
 
     // Cases of the checks
@@ -168,7 +169,7 @@ class ProfileRulesTest {
     fun aFirstApplyOfAProfileWithOnlyThePerformanceModeKeepsTheFanModeOfTheDevice() {
         val step = run(null, front(ppssppFront), device = mapOf(perf to 0, fan to 5, rate to 60))
         assertEquals(mapOf(perf to 1, fan to 5, rate to 60), step.target)
-        assertEquals(ProfileState("ppsspp", mapOf(perf to 0, fan to 5, rate to 60)), step.next)
+        assertEquals(ProfileState("ppsspp", mapOf(perf to 0, fan to 5, rate to 60), setOf(perf)), step.next)
     }
 
     @Test
@@ -176,7 +177,7 @@ class ProfileRulesTest {
         val first = run(null, front(dolphinFront))
         val second = run(first.next, front(ppssppFront), device = first.target)
         assertEquals(mapOf(perf to 1, fan to 1, rate to 60), second.target)
-        assertEquals(ProfileState("ppsspp", standard), second.next)
+        assertEquals(ppssppActive, second.next)
         val back = run(second.next, front(ProfileFront.Hub), device = second.target)
         assertEquals(ProfileStep(standard, null), back)
     }
@@ -203,17 +204,54 @@ class ProfileRulesTest {
     fun aValueMissingFromTheDeviceStaysMissingInTheTargetAndInBefore() {
         val device = mapOf(perf to 0, rate to 60)
         val step = run(null, front(dolphinFront), device = device)
-        assertEquals(mapOf(perf to 2, fan to 5, rate to 60), step.target)
-        assertEquals(ProfileState("dolphin", device), step.next)
+        assertEquals(mapOf(perf to 2, rate to 60), step.target)
+        assertEquals(ProfileState("dolphin", device, setOf(perf)), step.next)
         val release = run(step.next, ProfileEvent.Stop)
         assertEquals(device, release.target)
         assertNull(release.next)
     }
 
     @Test
-    fun aTargetForAProfileValueTheDeviceDoesNotReadHoldsOnlyTheProfile() {
+    fun aProfileValueTheDeviceDoesNotReadIsNotInTheTarget() {
         val step = run(null, front(dolphinFront), device = emptyMap())
-        assertEquals(mapOf(perf to 2, fan to 5), step.target)
-        assertEquals(ProfileState("dolphin", emptyMap()), step.next)
+        assertEquals(emptyMap(), step.target)
+        assertEquals(ProfileState("dolphin", emptyMap(), emptySet()), step.next)
+    }
+
+    @Test
+    fun aSwitchSetsOnlyTheValuesThatBeforeHolds() {
+        val held = ProfileState("ppsspp", mapOf(perf to 0), setOf(perf))
+        val step = run(held, front(dolphinFront), device = mapOf(perf to 1))
+        assertEquals(mapOf(perf to 2), step.target)
+        assertEquals(ProfileState("dolphin", mapOf(perf to 0), setOf(perf)), step.next)
+    }
+
+    @Test
+    fun aSaveKeepsATemporaryChangeOfAValueThatTheProfileDoesNotHold() {
+        val saved = AppProfile(mapOf(perf to 2, ProfileValue.TriggerMode to 1))
+        val before = standard + (ProfileValue.TriggerMode to 2)
+        val held = ProfileState("dolphin", before, setOf(perf))
+        // The owner set the fan mode to 5 for a while. The old profile held no fan mode.
+        val step = run(
+            held,
+            edited("dolphin", dolphinFront),
+            device = mapOf(perf to 2, fan to 5, rate to 60, ProfileValue.TriggerMode to 2),
+            profiles = mapOf("dolphin" to saved),
+        )
+        assertEquals(mapOf(perf to 2, fan to 5, rate to 60, ProfileValue.TriggerMode to 1), step.target)
+        assertEquals(ProfileState("dolphin", before, setOf(perf, ProfileValue.TriggerMode)), step.next)
+    }
+
+    @Test
+    fun aSaveGivesBackAValueThatTheOldProfileSetAndTheNewOneDoesNot() {
+        val saved = AppProfile(mapOf(perf to 2))
+        val step = run(
+            dolphinActive,
+            edited("dolphin", dolphinFront),
+            device = mapOf(perf to 2, fan to 5, rate to 60),
+            profiles = mapOf("dolphin" to saved),
+        )
+        assertEquals(mapOf(perf to 2, fan to 1, rate to 60), step.target)
+        assertEquals(ProfileState("dolphin", standard, setOf(perf)), step.next)
     }
 }

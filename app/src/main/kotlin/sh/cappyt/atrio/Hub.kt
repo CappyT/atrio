@@ -66,6 +66,7 @@ import sh.cappyt.atrio.icons.OwnerImages
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.overlay.ReturnStep
+import sh.cappyt.atrio.overlay.LiveReturnGuard
 import sh.cappyt.atrio.overlay.ReturnTarget
 import sh.cappyt.atrio.panel.PanelHost
 import sh.cappyt.atrio.profiles.AppProfile
@@ -186,6 +187,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     private val feedback = Feedback(appContext, store.sounds, store.haptics)
     private val router = ActionRouter(pages, ::report, DebugOptions::logAction, panel)
     private val returnTarget = ReturnTarget(ProcessWide.pendingReturn::endLive)
+    private val liveGuard = LiveReturnGuard(ProcessWide.scope, ProcessWide.pendingReturn.live, ProcessWide.pendingReturn::endLive)
     private val deviceStart = DeviceStart()
 
     init {
@@ -299,16 +301,20 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
         }
     }
 
-    /** Stores the profile of [packageName] and tells the driver. */
+    /** Stores the profile of [packageName] off the main thread and tells the driver. */
     internal fun saveProfile(packageName: String, profile: AppProfile) {
-        store.updateNow { it.copy(profiles = it.profiles + (packageName to ProfileCodec.text(profile))) }
-        ProcessWide.profileDriver(appContext).edited(packageName)
+        ProcessWide.scope.launch(Dispatchers.IO) {
+            store.updateNow { it.copy(profiles = it.profiles + (packageName to ProfileCodec.text(profile))) }
+            ProcessWide.profileDriver(appContext).edited(packageName)
+        }
     }
 
-    /** Removes the profile of [packageName] and tells the driver. */
+    /** Removes the profile of [packageName] off the main thread and tells the driver. */
     internal fun removeProfile(packageName: String) {
-        store.updateNow { it.copy(profiles = it.profiles - packageName) }
-        ProcessWide.profileDriver(appContext).edited(packageName)
+        ProcessWide.scope.launch(Dispatchers.IO) {
+            store.updateNow { it.copy(profiles = it.profiles - packageName) }
+            ProcessWide.profileDriver(appContext).edited(packageName)
+        }
     }
 
     /** The activity stopped. The panel closes. */
@@ -397,8 +403,14 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
         when (step) {
             ReturnStep.None -> Unit
             // The task of a game that a Frontend started has no launcher intent: `Apps.start` would add a second instance.
-            is ReturnStep.MoveTask -> appContext.getSystemService(ActivityManager::class.java).moveTaskToFront(step.taskId, 0)
-            is ReturnStep.Start -> apps.start(step.component)
+            is ReturnStep.MoveTask -> {
+                appContext.getSystemService(ActivityManager::class.java).moveTaskToFront(step.taskId, 0)
+                liveGuard.start()
+            }
+            is ReturnStep.Start -> {
+                apps.start(step.component)
+                liveGuard.start()
+            }
         }
     }
 

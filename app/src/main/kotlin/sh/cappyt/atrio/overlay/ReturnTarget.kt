@@ -1,8 +1,15 @@
 package sh.cappyt.atrio.overlay
 
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import sh.cappyt.atrio.input.Action
 
 const val ACTION_DEVICE_PAGE = "sh.cappyt.atrio.DEVICE_PAGE"
@@ -90,5 +97,26 @@ class ReturnTarget(private val ended: () -> Unit = {}) {
         drop()
         if (step == ReturnStep.None) ended()
         return step
+    }
+}
+
+/**
+ * Ends the live return when no App front comes within [limit] after the Hub brought the app back: the app can end while
+ * the Device Page is open, and the profile must not stay over the Hub.
+ */
+class LiveReturnGuard(
+    private val scope: CoroutineScope,
+    private val live: StateFlow<Boolean>,
+    private val endLive: () -> Unit,
+    private val limit: Duration = 3.seconds,
+) {
+    private var job: Job? = null
+
+    /** Call it after the Hub moved the task of the app or started it. */
+    fun start() {
+        job?.cancel()
+        job = scope.launch {
+            if (withTimeoutOrNull(limit) { live.first { !it } } == null) endLive()
+        }
     }
 }

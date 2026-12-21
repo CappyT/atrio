@@ -4,6 +4,17 @@ const val TopTaskCommand = "dumpsys activity activities | grep -m1 topResumedAct
 const val TopTaskLimitMillis = 1000L
 
 private val TaskId = Regex("""\bt(\d+)\}""")
+private val Component = Regex("""\bu\d+ ([^/ ]+)/([^ }]+)""")
+
+/** The package and the class of the top resumed activity. */
+data class TopActivity(val packageName: String, val className: String)
+
+/** The top resumed activity from the output of [TopTaskCommand], or null. A class that starts with a dot is short for the package. */
+fun topActivity(output: String): TopActivity? {
+    val line = output.split('\n', '\u001e').firstOrNull { "topResumedActivity" in it } ?: return null
+    val (packageName, name) = Component.find(line)?.destructured ?: return null
+    return TopActivity(packageName, if (name.startsWith(".")) packageName + name else name)
+}
 
 /**
  * The task id of [packageName] from the output of [TopTaskCommand], or null. The exit code does not matter: `grep -m1`
