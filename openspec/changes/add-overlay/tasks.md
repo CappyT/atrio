@@ -218,7 +218,7 @@ Commands:
   - Owner session: the owner opens the Overlay over a real game, changes the fan mode, resumes, takes a screenshot, records 30 s with sound, closes the game, and looks at the bar window.
   - Check:
     - `verification.md` holds what the owner saw for each step.
-- [ ] 5.7 `UI` Needs: 5.6. Writes: `M/*.kt`, `T/*.kt`, `M/overlay/OverlayModel.kt`, `T/overlay/OverlayModelTest.kt`, `M/panel/**`, `T/panel/**`, `M/design/Glyphs.kt`, `D/design/**`, `R/values/strings_*.xml`, `R/values-it/strings_*.xml`, `docs/design/README.md`.
+- [x] 5.7 `UI` Needs: 5.6. Writes: `M/*.kt`, `T/*.kt`, `M/overlay/OverlayModel.kt`, `T/overlay/OverlayModelTest.kt`, `M/panel/**`, `T/panel/**`, `M/design/Glyphs.kt`, `D/design/**`, `R/values/strings_*.xml`, `R/values-it/strings_*.xml`, `docs/design/README.md`.
   - The owner session asked for three changes, now in the design: `Options` opens the Device Page from both panels of the Overlay (section "Overlay layout and focus"); the tile of the performance bar (section "Tile of the performance bar"); the name "Barra performance" / "Performance bar" in each text of the app.
   - Check:
     - JVM tests pass for `Options` with the session panel in focus, and for the tile: off to on, on to off, and the state from the store.
