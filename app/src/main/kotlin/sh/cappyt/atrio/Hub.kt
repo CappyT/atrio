@@ -1,5 +1,6 @@
 package sh.cappyt.atrio
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -61,7 +62,10 @@ import sh.cappyt.atrio.icons.MASK_SIZE
 import sh.cappyt.atrio.icons.OwnerImages
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.Outcome
+import sh.cappyt.atrio.overlay.ReturnStep
+import sh.cappyt.atrio.overlay.ReturnTarget
 import sh.cappyt.atrio.panel.PanelHost
+import sh.cappyt.atrio.setup.OverlaySetup
 import sh.cappyt.atrio.setup.homeSetup
 
 /** The id of the stack entry whose page is composing. The activity provides it, and [Hub.ActionHandler] reads it. */
@@ -101,6 +105,16 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     )
     val root = ProcessWide.root
     val setup = homeSetup(appContext, store, root)
+    val handover = ProcessWide.homeHandover(appContext)
+    val overlaySetup = OverlaySetup(
+        runRoot = root::run,
+        connected = { ProcessWide.overlayConnected.value },
+        setupDone = { store.state.value.overlaySetupDone },
+        markSetupDone = { store.update { it.copy(overlaySetupDone = true) } },
+    )
+
+    /** True while the Overlay service is connected. */
+    val overlayConnected: StateFlow<Boolean> = ProcessWide.overlayConnected
 
     private val deviceReadings = DeviceReadings(appContext, vendor, scope)
 
@@ -159,6 +173,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
 
     private val feedback = Feedback(appContext, store.sounds, store.haptics)
     private val router = ActionRouter(pages, ::report, DebugOptions::logAction, panel)
+    private val returnTarget = ReturnTarget()
 
     init {
         scope.launch {
@@ -199,6 +214,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     /** Runs [action] as a key press does, and plays the feedback of its outcome. A tap on a legend entry calls it. */
     fun act(action: Action) {
         router.act(action)
+        returnFrom(returnTarget.after(action, pages.ids))
     }
 
     /** Plays the feedback of an outcome that came from a touch. */
@@ -216,8 +232,22 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     /** Opens the Device Panel for the debug option `atrio.panel`. It opens over the home screen or the Library only. */
     internal fun openPanel(): Boolean = panel.show()
 
-    /** A `HOME` intent closes the panel and resets the stack. */
-    internal fun homeIntent() = panel.onHomeIntent()
+    /** A `HOME` intent closes the panel, resets the stack and clears the return target. */
+    internal fun homeIntent() {
+        returnTarget.clear()
+        panel.onHomeIntent()
+    }
+
+    /**
+     * Shows the Device Page over the home screen for the Overlay. `Back` on that page brings the app back: its task
+     * [taskId] when the Overlay could read it, else its launcher [component].
+     */
+    internal fun openDevicePage(component: String?, taskId: Int?) {
+        panel.close()
+        pages.reset()
+        pages.push(Page.Device)
+        returnTarget.set(pages.topId, component, taskId)
+    }
 
     /** The activity stopped. The panel closes. */
     internal fun stopped() = panel.onStop()
@@ -299,6 +329,15 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
         scope.cancel()
         feedback.close()
         apps.close()
+    }
+
+    private fun returnFrom(step: ReturnStep) {
+        when (step) {
+            ReturnStep.None -> Unit
+            // The task of a game that a Frontend started has no launcher intent: `Apps.start` would add a second instance.
+            is ReturnStep.MoveTask -> appContext.getSystemService(ActivityManager::class.java).moveTaskToFront(step.taskId, 0)
+            is ReturnStep.Start -> apps.start(step.component)
+        }
     }
 
     private fun iconsChanged() {

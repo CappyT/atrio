@@ -1,6 +1,8 @@
 package sh.cappyt.atrio.settings
 
 import android.app.role.RoleManager
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -84,6 +86,7 @@ private val Section.glyph: ImageVector
         Section.Backdrop -> Glyphs.Image
         Section.Icons -> Glyphs.Grid
         Section.Feedback -> Glyphs.Speaker
+        Section.Overlay -> Glyphs.Chip
         Section.Hidden -> Glyphs.Hidden
         Section.About -> Glyphs.Info
     }
@@ -95,6 +98,7 @@ fun SettingsPage(hub: Hub) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by hub.store.state.collectAsState()
+    val overlayOn by hub.overlayConnected.collectAsState()
     val lists by remember(hub) { combine(hub.apps.pinned, hub.apps.library, hub.apps.hidden, ::AppLists) }.collectAsState(null)
     val apps = remember(lists) { lists?.let { everyApp(it.pinned, it.library, it.hidden) }.orEmpty() }
     val packs = remember(apps) { installedIconPacks(context.packageManager) }
@@ -122,7 +126,7 @@ fun SettingsPage(hub: Hub) {
     val section = Section.entries[focus.entry.coerceIn(Section.entries.indices)]
     val rows = rows(
         section,
-        SettingsInput(state, apps, lists?.hidden.orEmpty(), packs, sources, BuildConfig.VERSION_NAME, rootAvailable, homeHeld),
+        SettingsInput(state, apps, lists?.hidden.orEmpty(), packs, sources, BuildConfig.VERSION_NAME, rootAvailable, homeHeld, overlayOn),
     )
     val keys = rows.map { it.key }
     val shown = remember { Shown() }
@@ -160,6 +164,7 @@ fun SettingsPage(hub: Hub) {
 
     val roleDialog = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     var roleJob by remember { mutableStateOf<Job?>(null) }
+    var serviceJob by remember { mutableStateOf<Job?>(null) }
 
     fun run(action: RowAction) {
         when (action) {
@@ -177,6 +182,11 @@ fun SettingsPage(hub: Hub) {
                     homeHeld = roles.isRoleHeld(RoleManager.ROLE_HOME)
                     step.message?.let { hub.say(context.getString(it)) }
                     step.dialog?.let(roleDialog::launch)
+                }
+            }
+            RowAction.TurnOnService -> if (serviceJob?.isActive != true) {
+                serviceJob = scope.launch {
+                    if (!hub.overlaySetup.turnOn()) context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 }
             }
             else -> hub.store.update { it.after(action) }

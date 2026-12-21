@@ -4,6 +4,7 @@
     <string name="settings_section_backdrop">Backdrop</string>
     <string name="settings_section_icons">Icons</string>
     <string name="settings_section_feedback">Sound and haptics</string>
+    <string name="settings_overlay">Overlay</string>
     <string name="settings_section_hidden">Hidden Apps</string>
     <string name="settings_section_about">About</string>
     <string name="settings_backdrop_landscape">Built-in landscape</string>
@@ -17,6 +18,12 @@
     <string name="settings_source_silhouette">Silhouette</string>
     <string name="settings_sounds">Interface sounds</string>
     <string name="settings_haptics">Haptics</string>
+    <string name="settings_readings_over_apps">Readings over apps</string>
+    <string name="settings_home_protection">Home protection</string>
+    <string name="settings_overlay_service">Overlay service</string>
+    <string name="settings_overlay_on">On</string>
+    <string name="settings_overlay_off">Off</string>
+    <string name="settings_overlay_turn_on">Turn on</string>
     <string name="settings_hidden_none">No app is hidden</string>
     <string name="settings_image_unreadable">This image cannot be used</string>
     <string name="settings_version">Version</string>

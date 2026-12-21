@@ -1,12 +1,16 @@
 package sh.cappyt.atrio
 
 import android.content.Context
+import android.provider.Settings
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import sh.cappyt.atrio.commands.CommandTiles
+import sh.cappyt.atrio.device.HomeHandover
+import sh.cappyt.atrio.device.VendorKeys
+import sh.cappyt.atrio.device.VendorSettings
 import sh.cappyt.atrio.root.RootFolders
 import sh.cappyt.atrio.root.RootShell
 import sh.cappyt.atrio.store.HubStore
@@ -51,6 +55,20 @@ internal object ProcessWide {
     /** The store and the runner of the Command Tiles. The first call builds them with [context]. */
     fun commandTiles(context: Context): CommandTiles = tiles ?: synchronized(this) {
         tiles ?: CommandTiles.open(context, scope, commandRoot::runScript).also { tiles = it }
+    }
+
+    /** The Home protection handover. The service and the start of the Hub run the same rules on the same store. */
+    fun homeHandover(context: Context): HomeHandover {
+        val resolver = context.applicationContext.contentResolver
+        val vendor = VendorSettings(resolver)
+        val hubStore = store(context)
+        return HomeHandover(
+            readKey = { vendor.readInt(VendorKeys.HomeProtection) },
+            runRoot = root::run,
+            homeProtection = { hubStore.state.value.homeProtection },
+            setHomeProtection = { value -> hubStore.update { it.copy(homeProtection = value) } },
+            enabledServices = { Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) },
+        )
     }
 
     val homeSetupAtStart = Once()

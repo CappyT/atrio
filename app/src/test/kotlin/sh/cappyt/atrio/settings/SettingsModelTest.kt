@@ -221,7 +221,7 @@ class SettingsModelTest {
     @Test
     fun theLegendItemsRunTheirActions() {
         assertEquals(
-            listOf(Action.Confirm, Action.Confirm, Action.Confirm, Action.Options, Action.Back),
+            listOf(Action.Confirm, Action.Confirm, Action.Confirm, Action.Confirm, Action.Options, Action.Back),
             LegendItem.entries.map { it.action },
         )
     }
@@ -230,7 +230,8 @@ class SettingsModelTest {
     fun upAndDownMoveInTheMenuAndStopAtItsEnds() {
         assertEquals(Handled(MenuFocus(1), Outcome.Moved), handle(Action.MoveDown, MenuFocus(0), iconRows))
         assertEquals(Handled(MenuFocus(0), Outcome.Silent), handle(Action.MoveUp, MenuFocus(0), iconRows))
-        assertEquals(Handled(MenuFocus(4), Outcome.Silent), handle(Action.MoveDown, MenuFocus(4), aboutRows))
+        val last = Section.entries.lastIndex
+        assertEquals(Handled(MenuFocus(last), Outcome.Silent), handle(Action.MoveDown, MenuFocus(last), aboutRows))
         assertEquals(Handled(MenuFocus(0), Outcome.Silent), handle(Action.MoveLeft, MenuFocus(0), iconRows))
     }
 

@@ -14,7 +14,6 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
-import android.provider.Settings
 import android.view.Display
 import android.view.KeyEvent
 import android.view.ViewConfiguration
@@ -26,6 +25,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -42,10 +42,17 @@ import sh.cappyt.atrio.capture.Recorder
 import sh.cappyt.atrio.device.HomeHandover
 import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSettings
+import sh.cappyt.atrio.overlay.ACTION_DEVICE_PAGE
+import sh.cappyt.atrio.overlay.EXTRA_RETURN
+import sh.cappyt.atrio.overlay.EXTRA_RETURN_TASK
 import sh.cappyt.atrio.overlay.Foreground
 import sh.cappyt.atrio.overlay.Front
 import sh.cappyt.atrio.overlay.FrontApp
 import sh.cappyt.atrio.overlay.HomePress
+import sh.cappyt.atrio.overlay.TopTaskCommand
+import sh.cappyt.atrio.overlay.TopTaskLimitMillis
+import sh.cappyt.atrio.overlay.topTaskId
+import sh.cappyt.atrio.root.RootResult
 
 private const val KEYCODE_MOVE_HOME = 122
 private const val TAKE_TRIES = 3
@@ -135,24 +142,19 @@ class OverlayService : AccessibilityService() {
             screenshot = ::screenshot,
             closeApp = ::closeFront,
         )
-        private val host = OverlayHost(this@OverlayService, store, message, work, controller::close, { sessions.run(it) }, recorder)
+        private val host = OverlayHost(
+            this@OverlayService, store, message, work, controller::close, ::openDevicePage, { sessions.run(it) }, recorder,
+        )
         private val input = InputAdapter(scope, SystemClock::uptimeMillis, host::act)
         private val windows = OverlayWindows(this@OverlayService, host, input, ::overlayGone)
-        private val handover = HomeHandover(
-            readKey = { vendor.readInt(VendorKeys.HomeProtection) },
-            runRoot = ProcessWide.root::run,
-            homeProtection = { store.state.value.homeProtection },
-            setHomeProtection = { value -> store.update { it.copy(homeProtection = value) } },
-            enabledServices = {
-                Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            },
-        )
+        private val handover = ProcessWide.homeHandover(this@OverlayService)
         private val screen = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action == Intent.ACTION_SCREEN_OFF) controller.screenOff() else controller.setUnlocked(true)
             }
         }
         private var stopped = false
+        private var devicePage: Job? = null
 
         fun start() {
             val power = getSystemService(PowerManager::class.java)
@@ -243,6 +245,35 @@ class OverlayService : AccessibilityService() {
             windows.removeBar()
             host.setBarShown(false)
         }
+
+        /**
+         * Reads the task of the app while the Overlay still holds the focus, closes the Overlay and shows the Device Page.
+         * A press while the read runs changes nothing.
+         */
+        private fun openDevicePage() {
+            if (devicePage?.isActive == true) return
+            val app = front as? Front.App
+            devicePage = scope.launch {
+                val taskId = app?.let { topTaskId(readTop(), it.packageName) }
+                if (!controller.overlayOpen) return@launch
+                controller.close()
+                val component = app?.let { launcherComponent(it.packageName) }
+                val intent = Intent(this@OverlayService, HomeActivity::class.java)
+                    .setAction(ACTION_DEVICE_PAGE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                component?.let { intent.putExtra(EXTRA_RETURN, it) }
+                taskId?.let { intent.putExtra(EXTRA_RETURN_TASK, it) }
+                startActivity(intent)
+            }
+        }
+
+        private suspend fun readTop(): String {
+            val result = ProcessWide.root.run(TopTaskCommand, TopTaskLimitMillis.milliseconds)
+            return (result as? RootResult.Output)?.lines?.joinToString("\n").orEmpty()
+        }
+
+        private fun launcherComponent(packageName: String): String? =
+            packageManager.getLaunchIntentForPackage(packageName)?.component?.let { it.packageName + "/" + it.className }
 
         /** The Overlay window is gone: its close and its focus hold are over, so a recording runs again. */
         private fun overlayGone() {

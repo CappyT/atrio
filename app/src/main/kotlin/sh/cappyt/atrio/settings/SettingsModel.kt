@@ -18,6 +18,7 @@ enum class Section(val title: Int) {
     Backdrop(R.string.settings_section_backdrop),
     Icons(R.string.settings_section_icons),
     Feedback(R.string.settings_section_feedback),
+    Overlay(R.string.settings_overlay),
     Hidden(R.string.settings_section_hidden),
     About(R.string.settings_section_about),
 }
@@ -35,6 +36,9 @@ sealed interface RowAction {
     data class RemoveImage(val component: String) : RowAction
     data class SetSounds(val on: Boolean) : RowAction
     data class SetHaptics(val on: Boolean) : RowAction
+    data class SetReadingsOverApps(val on: Boolean) : RowAction
+    data class SetHomeProtection(val on: Boolean) : RowAction
+    data object TurnOnService : RowAction
     data class Unhide(val component: String) : RowAction
     data object TakeHomeRole : RowAction
 }
@@ -63,6 +67,7 @@ class SettingsInput(
     val version: String = "",
     val rootAvailable: Boolean? = null,
     val homeHeld: Boolean? = null,
+    val overlayOn: Boolean = false,
 )
 
 /** Every app of the three lists, by name: the list of the icons section. */
@@ -89,6 +94,7 @@ fun rows(section: Section, input: SettingsInput): List<SettingsRow> = when (sect
     Section.Backdrop -> backdropRows(input.state)
     Section.Icons -> iconRows(input)
     Section.Feedback -> feedbackRows(input.state)
+    Section.Overlay -> overlayRows(input)
     Section.Hidden -> input.hidden.map {
         SettingsRow(it.component, RowText.Plain(it.label), icon = it.component, confirm = RowAction.Unhide(it.component))
     }
@@ -135,6 +141,30 @@ private fun feedbackRows(state: HubState) = listOf(
     SettingsRow("haptics", RowText.Res(R.string.settings_haptics), switch = state.haptics, confirm = RowAction.SetHaptics(!state.haptics)),
 )
 
+private fun overlayRows(input: SettingsInput): List<SettingsRow> {
+    val state = input.state
+    return listOf(
+        SettingsRow(
+            key = "readings_over_apps",
+            label = RowText.Res(R.string.settings_readings_over_apps),
+            switch = state.readingsOverApps,
+            confirm = RowAction.SetReadingsOverApps(!state.readingsOverApps),
+        ),
+        SettingsRow(
+            key = "home_protection",
+            label = RowText.Res(R.string.settings_home_protection),
+            switch = state.homeProtection == true,
+            confirm = RowAction.SetHomeProtection(state.homeProtection != true),
+        ),
+        SettingsRow(
+            key = "overlay_service",
+            label = RowText.Res(R.string.settings_overlay_service),
+            value = RowText.Res(if (input.overlayOn) R.string.settings_overlay_on else R.string.settings_overlay_off),
+            confirm = if (input.overlayOn) null else RowAction.TurnOnService,
+        ),
+    )
+}
+
 private fun aboutRows(input: SettingsInput) = listOf(
     SettingsRow("version", RowText.Res(R.string.settings_version), RowText.Plain(input.version)),
     SettingsRow(
@@ -170,14 +200,17 @@ fun HubState.after(action: RowAction): HubState = when (action) {
     is RowAction.SetIconPack -> copy(iconPack = action.packageName)
     is RowAction.SetSounds -> copy(sounds = action.on)
     is RowAction.SetHaptics -> copy(haptics = action.on)
+    is RowAction.SetReadingsOverApps -> copy(readingsOverApps = action.on)
+    is RowAction.SetHomeProtection -> copy(homeProtection = action.on)
     is RowAction.Unhide -> unhide(action.component)
-    is RowAction.PickImage, is RowAction.RemoveImage, RowAction.TakeHomeRole -> this
+    is RowAction.PickImage, is RowAction.RemoveImage, RowAction.TakeHomeRole, RowAction.TurnOnService -> this
 }
 
 enum class LegendItem(val action: Action, val text: Int) {
     Open(Action.Confirm, R.string.settings_legend_open),
     Change(Action.Confirm, R.string.settings_legend_change),
     Show(Action.Confirm, R.string.settings_legend_show),
+    TurnOn(Action.Confirm, R.string.settings_overlay_turn_on),
     RemoveImage(Action.Options, R.string.settings_legend_remove_image),
     Back(Action.Back, R.string.settings_legend_back),
 }
@@ -187,7 +220,13 @@ fun legend(focus: MenuFocus, rows: List<SettingsRow>): List<LegendItem> {
     val row = if (focus.inContent) rows.getOrNull(focus.row) else null
     return listOfNotNull(
         LegendItem.Open.takeIf { !focus.inContent && rows.isNotEmpty() },
-        row?.confirm?.let { if (it is RowAction.Unhide) LegendItem.Show else LegendItem.Change },
+        row?.confirm?.let {
+            when (it) {
+                is RowAction.Unhide -> LegendItem.Show
+                RowAction.TurnOnService -> LegendItem.TurnOn
+                else -> LegendItem.Change
+            }
+        },
         LegendItem.RemoveImage.takeIf { row?.options != null },
         LegendItem.Back,
     )

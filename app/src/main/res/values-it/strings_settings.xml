@@ -4,6 +4,7 @@
     <string name="settings_section_backdrop">Sfondo</string>
     <string name="settings_section_icons">Icone</string>
     <string name="settings_section_feedback">Suoni e vibrazione</string>
+    <string name="settings_overlay">Overlay</string>
     <string name="settings_section_hidden">App nascoste</string>
     <string name="settings_section_about">Informazioni</string>
     <string name="settings_backdrop_landscape">Paesaggio integrato</string>
@@ -17,6 +18,12 @@
     <string name="settings_source_silhouette">Sagoma</string>
     <string name="settings_sounds">Suoni dell\'interfaccia</string>
     <string name="settings_haptics">Vibrazione</string>
+    <string name="settings_readings_over_apps">Letture sopra le app</string>
+    <string name="settings_home_protection">Protezione Home</string>
+    <string name="settings_overlay_service">Servizio Overlay</string>
+    <string name="settings_overlay_on">Attivo</string>
+    <string name="settings_overlay_off">Spento</string>
+    <string name="settings_overlay_turn_on">Attiva</string>
     <string name="settings_hidden_none">Nessuna app nascosta</string>
     <string name="settings_image_unreadable">Questa immagine non si può usare</string>
     <string name="settings_version">Versione</string>

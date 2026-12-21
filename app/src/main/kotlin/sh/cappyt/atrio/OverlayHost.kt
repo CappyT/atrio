@@ -42,7 +42,7 @@ import sh.cappyt.atrio.store.HubStore
 /**
  * The host of the Device Panel in the Overlay, as [Hub] is for the home screen. Its parts run only while the Overlay
  * is open, except the readings while the bar window shows. [requestClose] asks the service to close the Overlay.
- * [runRow] runs a row of the session panel, the close included. [recorder] gives the time of the recording.
+ * [openDevicePage] closes it and shows the Device Page of the Hub. [runRow] runs a row of the session panel, the close included. [recorder] gives the time of the recording.
  */
 class OverlayHost(
     context: Context,
@@ -50,6 +50,7 @@ class OverlayHost(
     private val message: MessageTimer,
     private val scope: CoroutineScope,
     private val requestClose: () -> Unit,
+    private val openDevicePage: () -> Unit,
     private val runRow: (SessionRow) -> Unit,
     recorder: Recorder,
 ) : PanelHost, AutoCloseable {
@@ -135,8 +136,8 @@ class OverlayHost(
         report(handled.outcome)
         when (val effect = handled.effect) {
             null -> Unit
-            // The Device Page and its return target belong to task 4.3: until then the Overlay only closes.
-            OverlayEffect.Close, OverlayEffect.CloseAndOpenDevicePage -> requestClose()
+            OverlayEffect.Close -> requestClose()
+            OverlayEffect.CloseAndOpenDevicePage -> openDevicePage()
             is OverlayEffect.Run -> runRow(effect.row)
         }
     }
