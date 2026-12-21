@@ -1,6 +1,6 @@
 # Framework facts for the Overlay
 
-Facts about the Android 13 framework and the firmware `services.jar` (`RP6_V1.0.0.406`) that the design of the Overlay needs. None of them is measured on the device yet.
+Facts about the Android 13 framework and the firmware `services.jar` (`RP6_V1.0.0.406`) that the design of the Overlay needs. The section "Accessibility key filter" has values measured on the device. The other sections do not.
 
 Evidence tags: decompiled (jadx output of `services.jar`), AOSP (tag `android-13.0.0_r83`), settings dump (`.scratch/re/dev/now_*.txt`). Paths with `services/` point to `.scratch/re/jadx/services/sources/com/android/server/`. Paths with `aosp13/` point to `.scratch/ref/aosp13/`. The Home key itself is in [input](input.md).
 
@@ -29,24 +29,32 @@ Evidence tags: decompiled (jadx output of `services.jar`), AOSP (tag `android-13
 
 ### Consequence for Home
 
-- A service that consumes the Home down and the Home up stops `PhoneWindowManager` from handling Home. `interceptKeyBeforeDispatching` never runs for these events. This follows from the order above and the event flow of `KeyEventDispatcher` (decompiled and AOSP, derived, not measured).
-- The service sees a down and an up. It sees no repeat and no `FLAG_LONG_PRESS`. The service must time the long press itself, for example 400 ms after the down (`long_press_timeout=400`, settings dump `now_secure.txt:59`).
+- A service that consumes the Home down and the Home up stops the system from going home. The stand-in game kept the focus after a consumed press, with the vendor key at 0 and at 1 (measured 2026-12-21, `.scratch/checks/1.1/s3-D-v0-se-short.log`, `s3-D-v1-se-short.log`). `interceptKeyBeforeDispatching` does not handle these events (decompiled and AOSP, derived).
+- The service sees a down and an up. It sees no repeat and no `FLAG_LONG_PRESS`: a press of 0.86 s gave one down and one up, 857 ms apart (measured 2026-12-21, `s3-B-v0-se-long.log`). The service must time the long press itself, for example 400 ms after the down (`long_press_timeout=400`, settings dump `now_secure.txt:59`).
+- A Home press that the filter passes goes home at the key up, also after 0.86 s. The firmware long press behaviour is `LONG_PRESS_HOME_NOTHING` (measured 2026-12-21, `s3-B-v0-se-long.log`, `policy-home.txt`).
+- The Home key from the controller node arrives as `KEYCODE_MOVE_HOME` (122), with the source `0x501` and the device id 8. The service must treat 3 and 122 as Home (measured 2026-12-21, see [input](input.md)).
+- `input keyevent 3` and `input keyevent --longpress 3` do not reach the key filter. They go home while a service consumes Home (measured 2026-12-21, `s3-D-v0-in-short.log`, `s3-D-v0-in-long.log`).
 - `interceptKeyBeforeQueueing` still runs for Home before the filter. For Home it only sets the flags (decompiled, fallback decompile `:5319`, no case 3).
 - A service that waits for the long press delays the Home answer. To keep the short press, the service returns false on the down, and the system handles Home on the down. It cannot take back the down later. So the service must decide on the down event whether it wants this press. A design that keeps the short Home press needs one of these:
   - the service consumes down and up, and starts Home itself on a short release (`GLOBAL_ACTION_HOME`, or the Root Helper `input keyevent 3`, which brings back `HomeActivity` within 1.5 s, see [Root Helper](root-helper.md));
   - the service never consumes Home, and Atrio uses another trigger.
 - Punktfunk's key capture service is already an enabled filter. The dump lists `io.unom.punktfunk/.KeyCaptureService` and `com.rp.gameassistant/com.ro.gameassistant.service.ForegroundAppMonitorV4Service` in `enabled_accessibility_services`, and `accessibility_enabled=1` (settings dump, `now_secure.txt:5`, `:36`). So the filter feature is already installed, and Punktfunk already receives every keyboard-source key with a 500 ms limit.
 - The Game Assistant service does not ask for key events: its enabled config sets no key flag (decompiled, `GameAssistant/resources/res/xml/foreground_accessibility_service_config.xml`).
+- The DroidDeck service `com.droiddeck.shortcuts/.ShortcutsService` (label "DroidDeck system keys") is a key filter. `dumpsys accessibility` shows `capabilities=9` (window content and key filter). Its config has `canRequestFilterKeyEvents=true` and `accessibilityFlags=0x20`, which is `flagRequestFilterKeyEvents` (measured 2026-12-21, `droiddeck-service-config.txt`, `dumpsys-accessibility-start.txt`). Its `onKeyEvent` sends each key event to its bound clients with a binder call (code 2, the token `com.droiddeck.shortcuts.Relay`) and returns true when a client answers true. With no client it returns false (dexdump of its `classes.dex`, `.scratch/checks/1.1/droiddeck/dex.txt`). It did not consume Home during the measurements.
 - The user can enable a service in the system settings. The Root Helper can also write `enabled_accessibility_services` in `Settings.Secure`. Game Assistant does that for itself, from its system uid (decompiled, `GameAssistant/sources/com/ro/gameassistant/service/ForegroundAppMonitorV4Service.java:p()`). A write through the Root Helper is not measured.
 
-### To measure on the device
+### Measured on the device
 
-- Which device and which source the Home key event has (`SOURCE_KEYBOARD` or `SOURCE_GAMEPAD` only). Without `SOURCE_KEYBOARD` the filter route does not see Home.
-- Whether `KeyCaptureService` of Punktfunk returns true or false for Home, and its answer time.
-- With a test service: does a consumed Home down and up keep `interceptKeyBeforeDispatching` away (`logcat -s WindowManager`, `dumpsys input`)?
-- The time between Home down and the callback in the service, with the screen on and in a game.
-- Whether the Root Helper can enable the service (`settings put secure enabled_accessibility_services ...`) and whether the system binds it without the user.
-- Whether Atrio, as the home app, loses its enabled service when the process dies and restarts.
+Measured on 2026-12-21 over adb with the probe service `sh.cappyt.atrio/sh.cappyt.atrio.probe.ProbeService` of the debug build and the stand-in game in front. Evidence files are in `.scratch/checks/1.1/`.
+
+- Source and device of the Home key event: `KEYCODE_MOVE_HOME` (122), source `0x501`, device id 8, for the event that enters at the controller node. `0x501` passes the filter test `isFromSource(SOURCE_KEYBOARD)`. The probe service logged the event (`s3-matrix.log`). The physical Home button gives the same event (measured with the owner 2026-12-21, see "Measured with the owner" in [input](input.md)).
+- Order of the services: `dumpsys accessibility` lists the bound services as Game Assistant (`capabilities=0`), DroidDeck (`capabilities=9`), Punktfunk (`capabilities=8`) and then the probe (`capabilities=8`) (`dumpsys-accessibility-probe.txt`). The probe is the last of the three key filters. The Controller Driver listener runs first, before the node (see [input](input.md)). The dispatcher sends the key to each filter service in this list order, and it does not wait for the answer of one service before it sends to the next (decompiled, `KeyEventDispatcher.notifyKeyEventLocked`). So the probe and Punktfunk work in parallel, and no one of them answers first by rule.
+- Punktfunk: the service does not consume Home. With the probe passing Home, the system went home (`s3-B-v0-se-short.log`). Its answer time is not measured: it logs nothing (`s4-latency.log`, no line of Punktfunk or DroidDeck), and no probe sees it. The delay of all filter services together is in the next point.
+- Delay of a passed key: 100 gamepad presses through the node, with the probe off and on. The stand-in game gets the down event after a median of 2 ms and a 95th percentile of 3 ms in both cases. The maximum is 5 ms with the probe off (4 ms in a second run) and 5 and 4 ms with the probe on (two runs) (`s4-latency.log`, lines `P0`, `P0b`, `P1`, `P1b`). The probe sees the event 0 to 3 ms after the event time, median 1 ms. It answers in 0 to 2 us, median 1 us, for the 400 events of the runs with the probe on. So the probe adds no measurable delay, and the filter stays far under 5 ms. The lag has a resolution of 1 ms, and the clock is `SystemClock.uptimeMillis`.
+- Time between the Home down and the callback in the service: 0 to 2 ms (`arrival` minus `eventTime`, `s3-matrix.log`).
+- A consumed Home down and up stop the system from going home: yes (see "Consequence for Home").
+- The Root Helper enables the service. The app wrote `enabled_accessibility_services` with the list and the probe entry through `PServerBinder`: the call took 20 ms. The system bound the service within 0.5 s, with no user action. A write without the entry unbound the service. A write with the entry bound it again within 0.5 s (`s5-service.log`).
+- After `kill -9` of the process of Atrio (`run-as`, debug build), the system bound the service again in 1.2 s, in a new process. The list kept the entry, and Atrio kept the home role (`s5-service.log`). `am force-stop` is not measured here: task 1.3 measures it.
 
 ## Windows over a running app
 

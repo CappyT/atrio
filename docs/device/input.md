@@ -74,7 +74,7 @@ Evidence tags: decompiled (jadx output of the firmware), AOSP (tag `android-13.0
 - On a Home press the listener acts when all of these hold: the key is on, the top component is known, the top component is not a Home activity, and it is not in an excluded list. The list holds the Game Assistant gamepad test and the factory test gamepad test (decompiled, `y.java:46-60`, `:80-90`, `RPSettings/resources/res/values/arrays.xml:159-162`).
 - When it acts, the listener shows the toast "Press the Home button again to return to launcher". It returns true if the last toast was more than 2 s ago, and false inside 2 s. The listener returns false for every release (decompiled, `y.java:46-66`).
 - The meaning of the return value is in the native library `librsinput.so`. The Java side only passes the boolean back (decompiled, `RsMapping/sources/com/ro/mapping/service/ApiService.java:125-145`). Game Assistant returns true to swallow a Home press in its editor (decompiled, `GameAssistant/sources/R0/s.java:93-110`). So true most likely means "consumed" (inferred).
-- Result with the key on, in a game: the first Home press does not reach Android, and the second press inside 2 s does. A long press of 400 ms cannot reach `PhoneWindowManager` while the key is on and a game is in front (inferred from the listener and from the Handheld Settings string "press twice").
+- Result with the key on, in a game: the first Home press does not reach Android, and the second press inside 2 s does. A long press of 400 ms cannot reach `PhoneWindowManager` while the key is on and a game is in front (measured with the owner 2026-12-21, see "Measured with the owner").
 - The Overlay needs the key off, or another path for the long press. The key has exceptions only for Home activities and for the two excluded components.
 
 ### Controller Driver and System UI
@@ -86,12 +86,69 @@ Evidence tags: decompiled (jadx output of the firmware), AOSP (tag `android-13.0
 - System UI has no key interception for Home. It has no `KEYCODE_HOME` code (decompiled, grep over `SystemUI/sources`). The navigation bar is gestural, and it only reads the assistant keys above.
 - The Game Assistant accessibility service for the foreground app does not filter keys. Its enabled config lists no key flag (decompiled, `GameAssistant/resources/res/xml/foreground_accessibility_service_config.xml`). A second config in the APK has `flagRequestFilterKeyEvents`, but no service uses it (decompiled, `GameAssistant/resources/res/xml/accessibility.xml`, no `<service>` entry points at it).
 
-### To measure on the device
+### Controller Driver binder
 
-- `adb shell dumpsys window policy | grep -i "LongPressOnHome\|DoubleTapOnHome"`: the firmware values of the two Home behaviours.
-- `adb shell settings get secure assist_long_press_home_enabled`: expected `null`.
-- A Home press in a game with the key on, then off: logcat tag `WindowManager` and `dumpsys input`: does the first press reach `interceptKeyBeforeDispatching`? Does the release of a swallowed press go Home?
-- A 600 ms Home press with the key off: does a `FLAG_LONG_PRESS` repeat arrive at 400 ms, and what does the firmware do (nothing, assist, panel)?
-- The source and the device id of the Home key event (`getevent -l`, `dumpsys input`): `SOURCE_KEYBOARD` or `SOURCE_GAMEPAD` only. The a11y filter needs `SOURCE_KEYBOARD` (see [framework](framework.md)).
-- Whether a listener at the Controller Driver binder for `HOME`, that returns true, stops the Android key event for a press and for its release.
-- Whether the device has a second route for Home, such as the `persist.sys.input.enable` and `persist.sys.input.dispaly` properties (decompiled, `PhoneWindowManager.java:2553-2564`) that select the display of the Home handler.
+The service `com.ro.mapping.service.ApiService` of the package `com.rp.mapping` is the Controller Driver. The debug probe `ControllerProbeService` of Atrio calls it with `Binder.transact`: the build has no AIDL. Evidence files are in `.scratch/checks/1.1/`.
+
+- Bind with the action `com.ro.mapping.action.MAPPING_SERVICE` and the package `com.rp.mapping`. The app declares `<queries><package android:name="com.rp.mapping"/></queries>`. `bindService` returned true and the binder connected (measured 2026-12-21, `s2-bringup.log`).
+- The interface descriptor is `com.ro.mapping.sdk.IServerApi` (measured 2026-12-21, `s2-bringup.log`).
+- Each call writes the interface token first. The codes come from the decompiled stub (`RsMapping/sources/n0/a.java`):
+
+| Code | Method | Data | Reply |
+|---|---|---|---|
+| 1 | Get a version int | None | Exception header and the int 10 (measured 2026-12-21, 108 us) |
+| 2 | Register a listener | Strong binder of the listener, then a string array of input ids | Exception header only (measured 2026-12-21, 763 us, with the array `["HOME"]`) |
+| 3 | Unregister a listener | Strong binder of the listener | Exception header only (measured 2026-12-21) |
+| 7 | Clear all inputs | None | Exception header |
+| 8 | `injectEvents` | A typed list of `InputEvent` | None: the call is one-way (measured 2026-12-21, empty reply) |
+
+- The listener binder has the descriptor `com.ro.mapping.sdk.listener.OnInputEventListener` and one transaction, code 1 (decompiled, `RsMapping/sources/o0/a.java`). The data is the token, an int 1 and one `InputEvent`. The reply is the exception header and an int: 1 means consumed, 0 means not consumed (decompiled, `ApiService.java:d.onInputEvent`, `Mapping.callOnInputEventListener`).
+- The parcel of an `InputEvent` holds, in this order: `String id`, `int value1`, `int value2`, `int fd`, `int type`, `int code`, `int value`. `isPressing` is `value1 != 0` for a key id (decompiled, `RsMapping/sources/com/ro/mapping/base/protocol/InputEvent.java`).
+- The driver drops a listener when the process of the listener dies (decompiled, `ApiService.java:c.onCallbackDied`).
+- Any app can bind the driver and register a listener. The call checks no caller (measured 2026-12-21: the probe in the `untrusted_app` domain registered a listener for `HOME`, `s2-bringup.log`).
+
+### Measured on the device
+
+Measured on 2026-12-21 over adb, with the debug build of Atrio and its probes, and with the stand-in game in front. The Retroid Pocket 6 runs firmware `RP6_V1.0.0.406`. Evidence files are in `.scratch/checks/1.1/`.
+
+Firmware values:
+
+- `mLongPressOnHomeBehavior=LONG_PRESS_HOME_NOTHING` and `mDoubleTapOnHomeBehavior=DOUBLE_TAP_HOME_NOTHING` (measured 2026-12-21, `dumpsys window policy`, `policy-home.txt`).
+- `assist_long_press_home_enabled` is `null` (measured 2026-12-21, `s1-static.log`).
+- `persist.sys.input.enable` and `persist.sys.input.dispaly` are not set (measured 2026-12-21, `s6-props.log`). The Home handler has no second display route here.
+
+The event of the controller node:
+
+- The node `/dev/input/event7` is the virtual device "Retroid Pocket Controller", at `/devices/virtual/input/input7`. Its classes are `KEYBOARD | GAMEPAD | JOYSTICK | VIBRATOR | EXTERNAL`, and its sources are `KEYBOARD | GAMEPAD | JOYSTICK` (measured 2026-12-21, `dumpsys-input.txt`, `/proc/bus/input/devices`).
+- The node declares `KEY_HOME` (102). It does not declare `KEY_HOMEPAGE` (172) (measured 2026-12-21, `getevent-lp.txt`).
+- A gamepad key arrives with the source `0x501` (`KEYBOARD | GAMEPAD`) and the device id 8. A hat or stick motion event arrives with the source `0x1000010` (measured 2026-12-21, `s2-bringup.log`). The key filter takes the `0x501` keys (see [framework](framework.md)).
+- `KEY_HOME` (102) written into the node arrives as `KEYCODE_MOVE_HOME` (122), the source `0x501`, the device id 8, and the policy flags 0x8 (measured 2026-12-21, `s3-matrix.log`, `s3-B-v0-se-short.log`). The firmware treats 122 as Home, so the system goes home.
+- `KEY_HOMEPAGE` (172) written into the node reaches nobody: the key filter logs no event and the stand-in game keeps the focus (measured 2026-12-21, `s4-latency.log`). So a script cannot send `KEYCODE_HOME` (3) through the node.
+
+Ways a script sends Home:
+
+| Way | Key filter sees it | Event at the filter | Home goes home when the filter passes it | A consumed down and up stop the home screen |
+|---|---|---|---|---|
+| `sendevent /dev/input/event7 1 102 1`, then `... 1 102 0`, each followed by `sendevent ... 0 0 0` | Yes | 122, source `0x501`, device 8 | Yes, at the key up | Yes: the stand-in game keeps the focus |
+| Driver call 8 `injectEvents` with code 102 and value 1, then 0 | Yes | The same as `sendevent` | Yes | Yes |
+| `input keyevent 3` | No | None | Yes | No: Home goes home while the filter consumes Home |
+| `input keyevent --longpress 3` | No | None | Yes | No |
+
+All rows: measured 2026-12-21, `s3-matrix.log`, files `s3-B-*`, `s3-D-*`. The injected events of `input` do not enter the key filter. So a check of the Home route sends Home with `sendevent` into the node, and a check that needs Home to reach the system with the service on uses `input keyevent 3`.
+
+Home press through the node (with the stand-in game in front):
+
+- The vendor key does not change the result. With the key at 0 and at 1, the first press goes home, and with the filter consuming it stays in the game (measured 2026-12-21, `s3-B-v0-se-short.log`, `s3-C-v1-se-short.log`, `s3-D-v1-se-short.log`). So the vendor protection does not act on an event that enters at the node. The `HOME` listener of the probe got no call from `injectEvents` either (measured 2026-12-21, `t-inject.log`): the listener sits before the node, and only the physical button passes it (inferred).
+- A press of 0.86 s gives a down and an up at the key filter, 857 ms apart, and no repeat event. The system goes home 5 ms after the up, and nothing happens at 400 ms (measured 2026-12-21, `s3-B-v0-se-long.log`). The same holds with no probe service (measured 2026-12-21, `s3-A-noprobe-se-long.log`). The firmware long press behaviour is nothing, so the long press of the Overlay needs the key filter or the listener.
+- The probe answers a Home event in 0.06 to 0.9 ms (measured 2026-12-21, `s3-*.log`, field `answerUs`).
+
+### Measured with the owner
+
+The owner pressed the physical Home button on 2026-12-21, with the stand-in game in front. The script `tools/with-device bash .scratch/checks/1.1/s10-owner-session.sh` ran four phases and sent no key. Mask 1 consumes in the key filter, mask 2 in the Controller Driver listener of the probe. Evidence: `.scratch/checks/1.1/s10-owner-session.log` and `s10-p1.log` to `s10-p4.log`.
+
+- The real button arrives at the key filter as `KEYCODE_MOVE_HOME` (122), source `0x501`, device id 8, the same as `KEY_HOME` written into the node. The listener of the probe gets the press 1 to 3 ms before the key filter. The caller is the driver, uid 1000 (measured 2026-12-21, `s10-p1.log`).
+- The listener gets the press (`value1=1`) and the release (`value1=0`) of each press, also when the vendor protection swallows the press (measured 2026-12-21, `s10-p2.log`).
+- Vendor key at 1, listener and key filter passing: the first press never reaches the key filter, and the game keeps the focus. The second press, 400 ms later, reaches the key filter and goes home (measured 2026-12-21, `s10-p2.log`). So the vendor protection acts before Android, at the Controller Driver. The long press of the Overlay needs the vendor key at 0.
+- Vendor key at 0, key filter consuming (mask 1): a short press and a hold of 5 s both give one down and one up at the key filter, and no repeat. The game keeps the focus (measured 2026-12-21, `s10-p3.log`).
+- Vendor key at 0, listener consuming (mask 2): the key filter gets no event, for the press and for the release. The game keeps the focus after a short press and a hold of 1 s (measured 2026-12-21, `s10-p4.log`).
+- Not measured: the order of the listener of the probe against the listener of Handheld Settings, with both registered and the vendor key at 1. The design holds the vendor key at 0 (design section "Home protection").
