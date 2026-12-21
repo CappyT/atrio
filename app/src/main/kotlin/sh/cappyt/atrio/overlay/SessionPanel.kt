@@ -43,7 +43,7 @@ internal fun SessionPanel(
     val rows = listOf(
         ListPanelRow(stringResource(R.string.overlay_resume), rememberVectorPainter(Glyphs.Play)),
         ListPanelRow(stringResource(R.string.overlay_screenshot), rememberVectorPainter(Glyphs.Camera)),
-        ListPanelRow(record, RecordMark),
+        ListPanelRow(record, RecordMark, tinted = false),
         ListPanelRow(stringResource(R.string.overlay_close_app), rememberVectorPainter(Glyphs.Close)),
     )
     ListPanel(
