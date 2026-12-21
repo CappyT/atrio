@@ -49,6 +49,10 @@ object ProfileEditorModel {
     const val SpeedStep = 5
     const val DefaultSpeed = 50
 
+    /** The speed of the device counts only in the custom mode: in another mode the key is stale or absent, and reads 0. */
+    private fun deviceSpeed(start: Map<ProfileValue, Int>): Int? =
+        start[ProfileValue.FanSpeed].takeIf { start[ProfileValue.FanMode] == ProfileValue.CustomFanMode }
+
     private val valueRows = mapOf(
         EditorRowId.Performance to ProfileValue.Performance,
         EditorRowId.FanMode to ProfileValue.FanMode,
@@ -71,7 +75,7 @@ object ProfileEditorModel {
                     EditorBody.Segment(value, list, list.indexOf(source[value]).takeIf { it >= 0 } ?: list.size)
                 }
                 id == EditorRowId.FanSpeed ->
-                    EditorBody.Slider(snapSpeed(source[ProfileValue.FanSpeed] ?: start[ProfileValue.FanSpeed] ?: DefaultSpeed))
+                    EditorBody.Slider(snapSpeed(existing?.values?.get(ProfileValue.FanSpeed) ?: deviceSpeed(start) ?: DefaultSpeed))
                 else -> EditorBody.Button
             }
             EditorRow(id, body, shown = true, enabled = true)

@@ -87,8 +87,8 @@ class ProfileEditorModelTest {
 
     @Test
     fun theFanSpeedIsSnappedToAStepOfFive() {
-        assertEquals(45, (fresh(start = device + (ProfileValue.FanSpeed to 43)).row(EditorRowId.FanSpeed).body as EditorBody.Slider).value)
-        assertEquals(100, (fresh(start = device + (ProfileValue.FanSpeed to 140)).row(EditorRowId.FanSpeed).body as EditorBody.Slider).value)
+        assertEquals(45, (fresh(start = device + (ProfileValue.FanMode to 6) + (ProfileValue.FanSpeed to 43)).row(EditorRowId.FanSpeed).body as EditorBody.Slider).value)
+        assertEquals(100, (fresh(start = device + (ProfileValue.FanMode to 6) + (ProfileValue.FanSpeed to 140)).row(EditorRowId.FanSpeed).body as EditorBody.Slider).value)
     }
 
     // Fan speed row
@@ -115,8 +115,16 @@ class ProfileEditorModelTest {
     private fun ProfileEditorState.keepAllButFanMode() = keepAll().custom()
 
     @Test
+    fun theDeviceSpeedCountsOnlyInTheCustomMode() {
+        val other = fresh(start = device + (ProfileValue.FanSpeed to 0)).custom()
+        assertEquals(ProfileEditorModel.DefaultSpeed, other.speed)
+        val custom = fresh(start = device + (ProfileValue.FanMode to 6) + (ProfileValue.FanSpeed to 40)).custom()
+        assertEquals(40, custom.speed)
+    }
+
+    @Test
     fun theSliderStepsByFiveAndStopsAtTheEnds() {
-        var state = fresh().custom().press(Action.MoveDown)
+        var state = fresh(start = device + (ProfileValue.FanMode to 6)).custom().press(Action.MoveDown)
         assertEquals(EditorRowId.FanSpeed, state.focus)
         state = state.press(Action.MoveRight)
         assertEquals(45, (state.row(EditorRowId.FanSpeed).body as EditorBody.Slider).value)
