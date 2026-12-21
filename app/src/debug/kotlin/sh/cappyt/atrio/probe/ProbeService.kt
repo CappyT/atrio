@@ -12,12 +12,15 @@ import android.view.accessibility.AccessibilityEvent
  * Key filter probe. It logs each key event with the tag `AtrioProbe`: action, source, device id, event time, time of
  * arrival, repeat count and the time between arrival and answer. It consumes Home down and up only while the bit 1 of
  * `Settings.Global` `atrio_probe_consume` is set. The log call runs on its own thread, so it adds nothing to the answer time.
+ * It also adds windows of type `TYPE_ACCESSIBILITY_OVERLAY` on the commands of [ProbeCommandReceiver].
  */
 class ProbeService : AccessibilityService() {
     private val logThread = HandlerThread("probe-log").apply { start() }
     private val logHandler = Handler(logThread.looper)
+    internal val windows by lazy { ProbeWindows(this) }
 
     override fun onServiceConnected() {
+        current = this
         Log.i(ProbeKeys.TAG, "service connected pid=${android.os.Process.myPid()}")
     }
 
@@ -40,6 +43,8 @@ class ProbeService : AccessibilityService() {
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         Log.i(ProbeKeys.TAG, "service unbound")
+        windows.removeAll()
+        if (current === this) current = null
         return super.onUnbind(intent)
     }
 
@@ -48,7 +53,11 @@ class ProbeService : AccessibilityService() {
         super.onDestroy()
     }
 
-    private companion object {
-        const val KEYCODE_MOVE_HOME = 122
+    companion object {
+        private const val KEYCODE_MOVE_HOME = 122
+
+        /** The bound service of this process, for the window commands. */
+        @Volatile
+        internal var current: ProbeService? = null
     }
 }
