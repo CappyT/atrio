@@ -226,7 +226,7 @@ Rejected: raw `DeviceFunction.command` calls. They skip the checks of `FunctionC
 - The value rows other than fan speed are segments: their choices, then "Do not change". Left and right change the choice.
 - The fan speed row shows only while the fan mode row is the custom mode. It is a slider from 0 to 100 in steps of 5. It always holds a value, because the custom mode needs a speed.
 - Start values: the profile when it exists. Otherwise the six values that the device holds, snapped. A start value that the choices do not hold starts on "Do not change".
-- The fan speed slider starts at the speed of the profile, then at the speed of the device, then at 50%, snapped to a step of 5.
+- The fan speed slider starts at the speed of the profile, then at the speed of the device when the device is in the custom mode, then at 50%, snapped to a step of 5. In another mode the speed key of the device is stale or absent, and reads 0: a slider that started there would save a profile that stops the fan.
 - The save row is disabled while every row is "Do not change".
 - The host gives the choices of each value with their texts, the start values, and two callbacks for save and remove. `ProfileHost` in the base package gives the choices, the texts and the summary to both hosts. `ProfileEditorBinding.kt` maps the model to the view of `ProfileEditor` and turns a tap into model steps.
 - Save writes the profile with `updateNow` on `Dispatchers.IO`, then calls `ProcessWide.profileDriver.edited`. Remove deletes it, then calls `edited`. From the Hub, the front is the Hub, so `edited` writes nothing.
