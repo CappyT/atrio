@@ -1,3 +1,5 @@
+Status: resolved
+
 # Consolidated review report: add-app-profiles
 
 Review mode of the spec review, before implementation. Stage reports: `catalyst_report.md` and `zoom_out_report.md` (stage 5), `comprehension_report.md` (stage 6), `critic_report.md` and `structural_style_report.md` (stage 7), `implementation_readiness_report.md` (tasks). Every reviewer completed. Stage 8 was folded into the rework below, because task 1.1 changed the scope (no import).
@@ -36,3 +38,18 @@ Review mode of the spec review, before implementation. Stage reports: `catalyst_
 | C23 | Proposal "five values" | zo, st, de | Fixed |
 
 Every Blocker and Major is fixed, resolved by the measurement of task 1.1, or decided by the owner. `openspec validate add-app-profiles --strict` passes.
+
+## Re-audit
+
+One round, `egm-design`, on the reworked `design.md` and `tasks.md`. C1 to C5, C7 to C12, C14 to C17, C21 and C23 fixed or resolved. Open items and new findings, all fixed:
+
+- C6 and N5 (Major): the driver had no constructor and no failure route. Fix: `ProfileDriver(store, functions, scope)`, `ProcessWide.profileDriver(context)`, `attach(fronts, say)`; a `WriteResult.Failed` or a throw calls `say` with `failedWriteText`.
+- C13 and N1 (Major): the style was fifth in the write order. Fix: `ProfileValue.writeOrder` puts `ControllerStyle` first.
+- N2 (Major): a first apply with only the performance mode left the fan where System UI put it. Fix: the target of a first apply is `device` with the values of P over it.
+- N3 (Major): a profile edited from the Device Page during a live return never applied. Fix: `Edited` carries the live flag; with active P and the Hub in front during a live return, it applies at once.
+- N4 (Major): the front and the live flag raced as two flows. Fix: the service builds each `Front` event on its main thread from one front and one live value, and clears the flag after the event of an App front.
+- C19 and N6 (Major): the rejection of base values gave no trade-off; no security risk. Fix: the trade-off is stated; a risk line says that only closed-table `Int` values reach the shell.
+- N7 (Major): task 4.2 had no way to the package in front. Fix: `ProfileDriver.front`, and `M/OverlayService.kt` in the Writes of 4.2.
+- Nit: the header of `tasks.md` said a key from the node takes the style layout; it does not.
+
+Each stage had its one re-audit. Every Blocker and Major is fixed, resolved by a measurement, or decided by the owner.

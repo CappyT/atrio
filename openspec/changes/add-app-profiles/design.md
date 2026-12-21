@@ -71,7 +71,7 @@ enum class ProfileValue { Performance, FanMode, FanSpeed, RefreshRate, Controlle
 data class AppProfile(val values: Map<ProfileValue, Int>)
 ```
 
-- The order of `ProfileValue` is the order of the writes.
+- The order of `ProfileValue` is the order of the summary. The writes follow `ProfileValue.writeOrder`: `ControllerStyle`, `TriggerMode`, `Performance`, `FanMode`, `FanSpeed`, `RefreshRate`. The style goes first, because the controller device takes up to 650 ms to come back, and the app may set up its input early.
 - A profile is valid when it has at least one value, and when it has `FanSpeed` only together with `FanMode` 6, the custom mode.
 - Each value is an `Int` of its phase 2 function: performance `0, 1, 2`; fan mode `0, 1, 4, 5, 6`; fan speed `0` to `100` in steps of 5; refresh rate `60` or the highest rate of the display; controller style `0` Xbox, `1` Retro; trigger mode `0, 1, 2`.
 
@@ -118,7 +118,7 @@ sealed interface ProfileFront {
 
 sealed interface ProfileEvent {
     data class Front(val front: ProfileFront, val returnLive: Boolean) : ProfileEvent
-    data class Edited(val packageName: String, val front: ProfileFront) : ProfileEvent
+    data class Edited(val packageName: String, val front: ProfileFront, val returnLive: Boolean) : ProfileEvent
     data object Stop : ProfileEvent
 }
 
@@ -139,20 +139,22 @@ The first row that matches gives the step. P is the package of the event.
 | `Front(Hub)` | `returnLive` | none | same |
 | `Front(Hub)`, `Front(App P)` with no profile of P, or `Stop` | an active package | the values of before | null |
 | `Front(Hub)`, `Front(App P)` with no profile of P, or `Stop` | no active package | none | null |
-| `Front(App P)`, P has a profile | no active package | the values of P | active P, before = `device` |
+| `Front(App P)`, P has a profile | no active package | `device`, with the values of P over it | active P, before = `device` |
 | `Front(App P)`, P has a profile | another active package | the values of before, with the values of P over them | active P, same before |
 | `Front(App P)`, P has a profile | active P | none | same |
-| `Edited(P)` | the front is not App P | none | same |
-| `Edited(P)`, P has a profile | the front is App P, no active package | the values of P | active P, before = `device` |
-| `Edited(P)`, P has a profile | the front is App P, an active package | the values of before, with the values of P over them | active P, same before |
-| `Edited(P)`, P has no profile | the front is App P, active P | the values of before | null |
+| `Edited(P)` | the front is neither App P nor the Hub with a live return and active P | none | same |
+| `Edited(P)`, P has a profile | the front is App P, no active package | `device`, with the values of P over it | active P, before = `device` |
+| `Edited(P)`, P has a profile | an active package | the values of before, with the values of P over them | active P, same before |
+| `Edited(P)`, P has no profile | active P | the values of before | null |
 | `Edited(P)` | any other case | none | same |
 
+- The front of an `Edited` event is App P, or the Hub with a live return while P is active: the owner edits the profile from the Device Page that the Overlay opened, and the new values apply at once.
+- After a performance write, System UI changes the fan mode. A target of `device` with the values of P over it holds the fan mode of before, so the driver writes it back when the profile does not set it.
 - The row "active P, front App P" writes nothing. So a change of the owner during a profile lasts until the app leaves: only a save in the editor writes the profile again.
 - The values of before hold every profile value that the driver could read at the first apply, also the values that the profile does not set. So a temporary change of any profile value returns at the release.
 - A value of the device that its function does not take is snapped first, by the driver: the fan speed goes to the nearest step of 5, and any other such value is dropped. A dropped value is never written back.
 
-Rejected: a fixed set of base values that the owner sets once. The owner chose the values of before (owner decision).
+Rejected: a fixed set of base values that the owner sets once. A change that the owner makes outside games would be undone at each release, and the base values would need their own editor. The values of before keep each change outside games.
 
 Rejected: write the profile again at each event while its app is in front. It ends the temporary changes of the owner, which the spec keeps.
 
@@ -161,21 +163,33 @@ Rejected: write the profile again at each event while its app is in front. It en
 `ProfileDriver` in the base package. `ProcessWide.profileDriver` holds one for the process, so the service, the Overlay and the Hub reach the same driver.
 
 ```kotlin
-class ProfileDriver {
-    fun attach(front: Flow<ProfileFront?>, returnLive: StateFlow<Boolean>)  // the service, at connect
-    fun detach()                                                             // the service, at stop: sends Stop
-    fun edited(packageName: String)                                          // the editor, after a save or a removal
+class ProfileDriver(
+    store: HubStore,
+    functions: DeviceFunctions,
+    scope: CoroutineScope,
+    afterPerformance: Duration = 300.milliseconds,
+) {
+    fun attach(fronts: Flow<ProfileEvent.Front>, say: (String) -> Unit)  // the service, at connect
+    fun detach()                                                         // the service, at stop: sends Stop
+    fun edited(packageName: String)                                      // the editor, after a save or a removal
+    val front: StateFlow<ProfileFront?>                                  // the last front, for the Overlay and the editor
 }
 ```
 
+- `ProcessWide.profileDriver(context)` builds it once, with `ProcessWide.store`, a `DeviceFunctions` on the client `root` with the highest refresh rate of the display, and `ProcessWide.scope`. A JVM test builds it with fakes.
+
 - It owns one `DeviceFunctions` on the client `root`. It writes each value with the `FunctionControl.write` of phase 2, which checks the exit code, the output and a read-back. The refresh rate function comes from that instance, with the highest rate of the display.
-- Events: a change of the package of `FrontApp`, with `distinctUntilChanged`, so a second activity of the same app is no event; `Front.Nothing` is no event. A change of the live return to false while the Hub is in front: `Front(Hub, false)`. A save or a removal in the editor. The stop of the service.
+- Events: the `Front` events of the service, a save or a removal in the editor, and the stop of the service.
+- The service builds each `Front` event on its main thread, from one front and one value of the live flag, so the two never race:
+  - A change of the package of `FrontApp` gives `Front(front, live)`, with `distinctUntilChanged` on the package. A second activity of the same app is no event. `Front.Nothing` is no event.
+  - For an App front, the service emits the event first, then clears the live flag.
+  - A change of the live flag to false while the last front is the Hub gives `Front(Hub, false)`.
 - While no service is attached, the driver sends no event: `edited` only stores the profile.
-- At each event, it reads the six values, snaps them, runs `ProfileRules.step`, saves the next state with `updateNow`, then applies the target.
-- Apply: for each value of the target, in the order of `ProfileValue`, it reads the device again and writes the value when it differs. After a write of the performance mode, it waits 300 ms before the fan mode, because System UI writes the fan mode up to 99 ms after it.
+- At each event, it reads the six values, snaps them, runs `ProfileRules.step`, saves the next state with `updateNow`, then applies the target. `edited` builds the event from `front` and the last live flag.
+- Apply: for each value of the target, in `ProfileValue.writeOrder`, it reads the device again and writes the value when it differs. After a write of the performance mode, it waits 300 ms before the fan mode, because System UI writes the fan mode up to 99 ms after it.
 - Events run one after the other on one queue in `ProcessWide.scope`, which outlives the service. A write never throws out of the driver: an exception counts as a failed write.
 - Before the apply, the driver drops each value of the target that its function does not take, such as a refresh rate that the display does not have.
-- A failed write shows "<function> did not change" through the `MessageTimer` of the service, with the texts of the failed writes of phase 2.
+- A write that gives `WriteResult.Failed`, or throws, calls `say` with the text of `failedWriteText` of phase 2 for its function. The service gives its `MessageTimer` as `say`.
 - `detach` puts `Stop` on the same queue, after the apply that runs. So the values of before return when the owner turns the service off, and no write lands after the release.
 - After a start of the process with a saved state, the first event of `FrontApp` runs the step: a release when the front has no profile.
 
@@ -187,7 +201,7 @@ Rejected: raw `DeviceFunction.command` calls. They skip the checks of `FunctionC
 
 - `PendingReturn` of phase 3 gains `live: StateFlow<Boolean>`.
 - The service sets it true together with the return target.
-- It turns false at the next `Front.App` of `FrontApp`, at a `HOME` intent, and when the Device Page closes with no return.
+- It turns false after the `Front` event of the next App front (the service clears it, section "Driver"), at a `HOME` intent, and when the Device Page closes with no return.
 - A new `HomeActivity` with no pending target sets it false.
 - So Back on the Device Page keeps it true until the app is in front again: the profile is not released in between.
 
@@ -254,12 +268,13 @@ The rules of the checks of phase 3 hold. Rules for this change:
 
 ## Risks / Trade-offs
 
-- [A style change during a game] -> The controller is replaced by a new device. The driver writes the style first, as soon as the app is in front. Task 1.2 and the owner session check it.
+- [A style change during a game] -> The controller is replaced by a new device. The driver writes the style first in `writeOrder`, as soon as the app is in front. The stand-in game kept every key (task 1.2); the owner session checks a real emulator.
 - [The process of Atrio dies with a profile active] -> The state is on disk before the first write. The first event after the restart releases.
 - [An absent key] -> The read gives a default value, so a release writes that value, and the key is no longer absent. The device behaves the same.
 - [The owner changes a value in the vendor Quick Settings during a profile] -> It is temporary: the release gives the values of before back.
 - [A failed write] -> The message window names the function. The next event reads the device again.
 - [Root writes at each change of the app in front] -> Only for apps with a profile, and only values that differ: at most six calls of about 50 ms.
+- [Profile text reaches root commands] -> A value reaches the shell only as an `Int` from the closed table of its function, and `DeviceFunction.command` refuses any other value. A package name never reaches the shell.
 
 ## Migration Plan
 

@@ -25,7 +25,7 @@ Commands:
 - The stand-in game: install the test APK, then `am start -n sh.cappyt.atrio.test/sh.cappyt.atrio.standin.StandInGame`. Its log tag is `AtrioStandIn`. Remove it at the end with `adb uninstall sh.cappyt.atrio.test`.
 - A root command from a script: the debug probe `ControllerProbeService` runs one with the action `ROOT` (see `.scratch/checks/p4-1.1/`).
 - Key codes for `input keyevent`: up 19, down 20, left 21, right 22, A 96, B 97, X 99, Y 100, L1 102, R1 103. They reach the focused window.
-- A key from the controller node: `sendevent /dev/input/event7 1 <code> 1`, `sendevent /dev/input/event7 0 0 0`, then the same with the value 0. This path takes the layout of the controller style. Home is code 102 there.
+- A key from the controller node: `sendevent /dev/input/event7 1 <code> 1`, `sendevent /dev/input/event7 0 0 0`, then the same with the value 0. This path does not pass the Controller Driver, so it does not take the layout of the controller style (`docs/device/handheld-settings.md`). Home is code 102 there.
 
 ## 1. Device measurements
 
@@ -48,6 +48,7 @@ Commands:
   - Write the model of the design section "Profile model", the codec of the section "Codec", and the rule of the section "Rule of apply and release", with the signatures of the design.
   - Check:
     - A JVM test passes for each row of the table of the section "Rule of apply and release", and for a first match where two rows could match.
+    - JVM tests pass for `writeOrder`, for a first apply of a profile with only the performance mode (the fan mode of `device` stays in the target), and for `Edited` from the Hub with a live return while P is active.
     - JVM tests pass for the release after a switch between two profiles, a removal while the app is in front, `Edited` for an app with no profile and no active package, `Stop` with and without an active package, `Front(Hub, false)` after a live return, and a value missing from `device`.
     - JVM tests pass for the validity of a profile: empty, fan speed with the custom fan mode, fan speed with another fan mode.
     - JVM tests pass for the codec: each value, an unknown name, a number that its value does not take, a refresh rate of 90, a profile that is not valid after the drop, a state with a fan speed and no custom fan mode, and a round trip of a profile and of a state.
@@ -80,15 +81,16 @@ Commands:
 - [ ] 4.1 `logic` Needs: 2.1, 2.2. Writes: `M/ProfileDriver.kt`, `M/OverlayService.kt`, `M/ProcessWide.kt`, `M/HomeActivity.kt`, `M/Hub.kt`, `M/overlay/ReturnTarget.kt`, `T/ProfileDriverTest.kt`, `T/ImportTableTest.kt`, `T/overlay/ReturnTargetTest.kt`.
   - Wire `ProfileDriver` of the design section "Driver" with its three methods, `ProcessWide.profileDriver`, the attach and the detach in the Overlay service, the live return of the section "Live return", and `profiles` in the import table with the imports of the section "Packages".
   - Check:
-    - JVM tests pass for the driver with a fake front, a fake store and fake writes: each event, the read before each write, the wait after a performance write, a failed write, an exception in a write, a value that its function does not take, a start with a saved state, `edited` with no service attached, and `detach` while an apply runs (no write after the release).
+    - JVM tests pass for the driver with a fake event flow, a fake store, fake writes and a fake `say`: each event, the read before each write, the write order, the wait after a performance write, a failed write and its text, an exception in a write, a value that its function does not take, a start with a saved state, `edited` with no service attached, and `detach` while an apply runs (no write after the release).
+    - JVM tests pass for the `Front` events of the service: an App front then the clear of the live flag, and a live flag that turns false while the Hub is in front.
     - JVM tests pass for the live return: set, an app in front, a `HOME` intent, a close with no return, and a new `HomeActivity`.
     - On the device, a profile of the stand-in game with the High Performance mode and the Sport fan mode, set with `atrio.set`, applies within 2 s after the stand-in game is in front, and the values of before return within 2 s after a short Home press.
     - On the device, a change of the fan mode in the Overlay over the stand-in game stays until Home, then the values of before return.
     - On the device, the Device Page opened from the Overlay and B keep the profile: the performance mode does not change in between (`settings get` each 100 ms).
     - On the device, the Device Page opened from the Overlay and a Home press give the values of before.
     - On the device, the service turned off during a profile gives the values of before.
-- [ ] 4.2 `UI` Needs: 3.2, 4.1. Writes: `M/overlay/OverlayModel.kt`, `M/overlay/OverlayScreen.kt`, `M/overlay/SessionPanel.kt`, `T/overlay/**`, `M/OverlayHost.kt`, `M/OverlayController.kt`, `T/OverlayControllerTest.kt`, `R/values/strings_overlay.xml`, `R/values-it/strings_overlay.xml`.
-  - Wire the session panel of the design section "Session panel": the summary, the row "Edit profile", and the editor in place of the panel.
+- [ ] 4.2 `UI` Needs: 3.2, 4.1. Writes: `M/overlay/OverlayModel.kt`, `M/overlay/OverlayScreen.kt`, `M/overlay/SessionPanel.kt`, `T/overlay/**`, `M/OverlayHost.kt`, `M/OverlayController.kt`, `M/OverlayService.kt`, `T/OverlayControllerTest.kt`, `R/values/strings_overlay.xml`, `R/values-it/strings_overlay.xml`.
+  - Wire the session panel of the design section "Session panel": the summary, the row "Edit profile", and the editor in place of the panel. The host gets the package of the app in front from `ProfileDriver.front`.
   - Check:
     - JVM tests pass for the rows, the editor mode of `OverlayModel`, the focus after back from the editor, and `Home` and `Library` with the editor open.
     - On the device, the editor opens over the stand-in game, a save of the High Performance mode applies it, and B shows the session panel with the summary.
