@@ -214,7 +214,7 @@ Commands:
   - Run the frame check of the design section "Checks". Measure the CPU time of the process of Atrio over 60 s with the bar window on and off, over the stand-in game.
   - Check:
     - At most 5% janky frames, and the numbers of the load are in `verification.md`.
-- [ ] 5.6 `logic` Needs: 5.5. Writes: `openspec/changes/add-overlay/verification.md`.
+- [x] 5.6 `logic` Needs: 5.5. Writes: `openspec/changes/add-overlay/verification.md`.
   - Owner session: the owner opens the Overlay over a real game, changes the fan mode, resumes, takes a screenshot, records 30 s with sound, closes the game, and looks at the bar window.
   - Check:
     - `verification.md` holds what the owner saw for each step.

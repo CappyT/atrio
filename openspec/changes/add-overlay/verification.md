@@ -212,3 +212,22 @@ equal to the start list with no Atrio entry, `accessibility_enabled` 1, vendor k
 - **session-actions / Close a game** (pass): close row, one A: pidof sh.cappyt.atrio.test was 5315 and prints nothing now, the Hub is the top activity, no message window (shot v5-session-home-after-close.png)
 - **session-actions / App that the system protects** (owner session): Needs an app that the firmware does not let the Hub stop (an app with an enabled accessibility service). The stand-in game is stopped by the row. A real protected app is an app of the owner: no key or stop goes to it in a check.
 - **session-actions / Recording cannot start** (owner session): the system does not refuse here: with appops PROJECT_MEDIA at deny the stand-in game shows the system dialog 'Vuoi avviare la registrazione' (shot v5-session-refused.png, focus trace v5-session-focus-trace.txt). Refusing needs ANNULLA or Back on that SystemUI dialog, a key outside the guard (stand-in, Hub or Atrio window). No message window shows while the dialog is up (0), no notification (0), no file. The path is covered by the JVM test of task 2....
+
+## Owner session (task 5.6)
+
+The owner played on the device on 2026-12-21 with the release build, in two rounds. Evidence: `.scratch/checks/5.6/`.
+
+Round 1, build `ea17a6e8`, over a streamed game (Steam Big Picture):
+
+- The long press of Home opened the Overlay. The fan mode, the volume keys, B, the recording without the voice of the owner, the Home protection, the return from the Device Page and the lock screen worked as the checklist says.
+- A recording of 68 s holds video and the sound of the app (mean level -36 dB), and no frame of the Overlay (`Atrio_20261221_140514.mp4`, frames at 10 s, 30 s and 60 s).
+- The owner asked for three changes. X needed R1 first, so `Options` now opens the Device Page from both panels. The switch of the bar is now also a tile "Barra" of the Device Panel. The bar is named "Barra performance" in every text. Task 5.7 made the changes.
+
+Round 2, build `46cc6b76` with task 5.7:
+
+- X from the session panel opened the Device Page, and B brought the game back.
+- The tile "Barra" switched the performance bar, and the settings switch "Barra performance" followed it.
+- The screenshot row saved a screenshot.
+- The owner accepted the build: "funziona tutto perfettamente".
+
+The owner session also covers the scenarios that the checks of task 5.4 left to it: the lock screen, no microphone sound, and a real game under the Overlay. The scenarios "App that the system protects" and "Recording cannot start" rest on their JVM tests.
