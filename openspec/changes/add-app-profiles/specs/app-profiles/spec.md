@@ -16,7 +16,7 @@ An App Profile SHALL belong to one Android package. It SHALL hold a value or "do
 - **THEN** the save action is not available
 
 ### Requirement: Apply when the app comes to the front
-When an app with a profile comes to the front, Atrio SHALL write each value of the profile that differs from the value that the device holds. It SHALL write the performance mode before the fan mode.
+When an app with a profile comes to the front, Atrio SHALL write each value of the profile that differs from the value that the device holds. It SHALL write the performance mode before the fan mode. Atrio SHALL NOT write a value that it cannot read on the device, so it can always give the value back.
 
 #### Scenario: Start a game with a profile
 - **WHEN** the profile of Dolphin holds the High Performance mode and the Sport fan mode, the device holds Standard and Smart, and the owner starts Dolphin
@@ -47,6 +47,10 @@ A change of a value that a profile can hold, made while a profile is active, SHA
 #### Scenario: Change the fan in the Overlay
 - **WHEN** Dolphin with its profile is in the front, the owner sets the Quiet fan mode in the Overlay, and then goes home
 - **THEN** the device holds the fan mode of before Dolphin, and the profile of Dolphin still holds Sport
+
+#### Scenario: Save during a temporary change
+- **WHEN** Dolphin with a profile of only the High Performance mode is in the front, the owner sets the Quiet fan mode in the Overlay, and saves the profile with the Digital trigger mode added
+- **THEN** the device holds the Quiet fan mode until Dolphin leaves the front
 
 #### Scenario: Change the brightness in a game
 - **WHEN** Dolphin with its profile is in the front, the owner sets the brightness to 80% in the Overlay, and then goes home

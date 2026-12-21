@@ -105,7 +105,7 @@ object ProfileCodec {
 
 - A profile is `performance=2;fan_mode=5`: the names of `ProfileValue` in snake case, then `=` and the number.
 - A pair with an unknown name, or a number that its value does not take, is dropped. The codec does not know the rates of the display: it takes any refresh rate from 1 to 1000, and the driver drops a rate that the display does not have. A profile that is then not valid gives null, and the store drops it.
-- A state is `active=<package>;` and the values of before with the prefix `before.`, for example `active=org.dolphinemu;before.performance=0;before.fan_mode=1`. The values of before follow no validity rule: they may hold a fan speed with any fan mode.
+- A state is `active=<package>;`, the values of before with the prefix `before.`, and the values that the active profile set as `applied=` with the names joined by `,`, for example `active=org.dolphinemu;before.performance=0;before.fan_mode=1;applied=performance`. A state with no `applied` takes the values of the profile of the active package. The values of before follow no validity rule: they may hold a fan speed with any fan mode.
 
 ### Rule of apply and release
 
@@ -123,7 +123,7 @@ sealed interface ProfileEvent {
     data object Stop : ProfileEvent
 }
 
-data class ProfileState(val active: String?, val before: Map<ProfileValue, Int>)
+data class ProfileState(val active: String?, val before: Map<ProfileValue, Int>, val applied: Set<ProfileValue>)
 data class ProfileStep(val target: Map<ProfileValue, Int>, val next: ProfileState?)
 
 fun step(state: ProfileState?, event: ProfileEvent, profiles: Map<String, AppProfile>, device: Map<ProfileValue, Int>): ProfileStep
@@ -140,18 +140,20 @@ The first row that matches gives the step. P is the package of the event.
 | `Front(Hub)` | `returnLive` | none | same |
 | `Front(Hub)`, `Front(App P)` with no profile of P, or `Stop` | an active package | the values of before | null |
 | `Front(Hub)`, `Front(App P)` with no profile of P, or `Stop` | no active package | none | null |
-| `Front(App P)`, P has a profile | no active package | `device`, with the values of P over it | active P, before = `device` |
-| `Front(App P)`, P has a profile | another active package | the values of before, with the values of P over them | active P, same before |
+| `Front(App P)`, P has a profile | no active package | `device`, with the values of P over it | active P, before = `device`, applied = P |
+| `Front(App P)`, P has a profile | another active package | the values of before, with the values of P over them | active P, same before, applied = P |
 | `Front(App P)`, P has a profile | active P | none | same |
 | `Edited(P)` | the front is neither App P nor the Hub with a live return and active P | none | same |
-| `Edited(P)`, P has a profile | the front is App P, no active package | `device`, with the values of P over it | active P, before = `device` |
-| `Edited(P)`, P has a profile | an active package | the values of before, with the values of P over them | active P, same before |
+| `Edited(P)`, P has a profile | the front is App P, no active package | `device`, with the values of P over it | active P, before = `device`, applied = P |
+| `Edited(P)`, P has a profile | an active package | `device`, with the values of P over it, and the value of before for each value in `applied` that P does not hold | active P, same before, applied = P |
 | `Edited(P)`, P has no profile | active P | the values of before | null |
 | `Edited(P)` | any other case | none | same |
 
 - The front of an `Edited` event is App P, or the Hub with a live return while P is active: the owner edits the profile from the Device Page that the Overlay opened, and the new values apply at once.
 - After a performance write, System UI changes the fan mode. A target of `device` with the values of P over it holds the fan mode of before, so the driver writes it back when the profile does not set it.
 - The row "active P, front App P" writes nothing. So a change of the owner during a profile lasts until the app leaves: only a save in the editor writes the profile again.
+- A save keeps the temporary changes too: its target starts at `device`. A value that the old profile set and the new one does not goes back to its value of before.
+- A value of P is part of a target only when the values of before hold that value. So the driver never writes a value that it cannot give back: a key that the driver cannot read, or a value outside the table of its function, such as the Disconnect style of the vendor tile, stays as it is.
 - The values of before hold every profile value that the driver could read at the first apply, also the values that the profile does not set. So a temporary change of any profile value returns at the release.
 - A value of the device that its function does not take is snapped first, by the driver: the fan speed goes to the nearest step of 5, and any other such value is dropped. A dropped value is never written back.
 
@@ -193,7 +195,9 @@ class ProfileDriver(
 - While no service is attached, the driver sends no event: `edited` only stores the profile.
 - At each event, it reads the six values, snaps them, runs `ProfileRules.step`, saves the next state with `updateNow`, then applies the target. `edited` builds the event from `front` and the last live flag.
 - Apply: for each value of the target, in `ProfileValue.writeOrder`, it reads the device again and writes the value when it differs. After a write of the performance mode, it waits 300 ms before the fan mode, because System UI writes the fan mode up to 99 ms after it.
-- Events run one after the other on one queue in `ProcessWide.scope`, which outlives the service. A write never throws out of the driver: an exception counts as a failed write.
+- Events run one after the other on one queue in `ProcessWide.scope`, which outlives the service.
+- `edited` puts a request on the queue. The queue builds the `Edited` event with its own last front and live flag when it takes the request, so a save never races a change of the front.
+- At `attach`, when the store holds an active state, the service reads the top resumed activity once on the client `root` (the read of section "Device Page from the Overlay and back" of phase 3) and sends one `Front` event for it, so a restart with the Hub in front releases at once. A failed read waits for the next event. A write never throws out of the driver: an exception counts as a failed write.
 - Before the apply, the driver drops each value of the target that its function does not take, such as a refresh rate that the display does not have.
 - A write that gives `WriteResult.Failed`, or throws, calls `say` with the text of `failedWriteText` of phase 2 for its function. The service gives its `MessageTimer` as `say`.
 - `detach` puts `Stop` on the same queue, after the apply that runs. So the values of before return when the owner turns the service off, and no write lands after the release.
@@ -210,6 +214,7 @@ Rejected: raw `DeviceFunction.command` calls. They skip the checks of `FunctionC
 - It turns false after the `Front` event of the next App front (the service clears it, section "Driver"), at a `HOME` intent, and when the Device Page closes with no return.
 - A new `HomeActivity` with no pending target sets it false (`PendingReturn.activityCreated`). `ReturnTarget` calls `PendingReturn.endLive` when it clears, and when the page closes with no return.
 - So Back on the Device Page keeps it true until the app is in front again: the profile is not released in between.
+- When no App front comes within 3 s after the Hub brings the app back, for example because the app ended while the Device Page was open, the Hub ends the live return, and the driver releases.
 
 ### Editor
 
@@ -224,7 +229,7 @@ Rejected: raw `DeviceFunction.command` calls. They skip the checks of `FunctionC
 - The fan speed slider starts at the speed of the profile, then at the speed of the device, then at 50%, snapped to a step of 5.
 - The save row is disabled while every row is "Do not change".
 - The host gives the choices of each value with their texts, the start values, and two callbacks for save and remove. `ProfileHost` in the base package gives the choices, the texts and the summary to both hosts. `ProfileEditorBinding.kt` maps the model to the view of `ProfileEditor` and turns a tap into model steps.
-- Save writes the profile with `updateNow`, then calls `ProcessWide.profileDriver.edited`. Remove deletes it, then calls `edited`. From the Hub, the front is the Hub, so `edited` writes nothing.
+- Save writes the profile with `updateNow` on `Dispatchers.IO`, then calls `ProcessWide.profileDriver.edited`. Remove deletes it, then calls `edited`. From the Hub, the front is the Hub, so `edited` writes nothing.
 - When the Overlay service is off, the editor shows `profile_needs_service` above the rows. Save still stores the profile.
 
 Rejected: an editor for each surface. One model and one composable serve the Overlay and the Device Page.

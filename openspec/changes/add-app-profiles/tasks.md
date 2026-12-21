@@ -105,7 +105,7 @@ Commands:
 - [x] 5.1 `logic` Needs: 4.1, 4.2, 4.3. Writes: `README.md`.
   - Describe App Profiles in `README.md`: what a profile holds, when it applies and when the values of before return, the three ways to the editor, the store fields, and the rollback of the design section "Migration Plan".
   - Check: the README names each new store field and the rollback.
-- [ ] 5.2 `logic` Needs: 4.1, 4.2, 4.3. Writes: `openspec/changes/add-app-profiles/review/**`.
+- [x] 5.2 `logic` Needs: 4.1, 4.2, 4.3. Writes: `openspec/changes/add-app-profiles/review/**`.
   - Independent code review of the change against its specs and design.
   - Check: the report lists each finding with its file, its severity and a failure scenario.
 - [ ] 5.3 `logic` Needs: 5.2. Writes: the paths that the main session lists for each accepted finding.
