@@ -109,13 +109,14 @@ Rejected: the service in a process of its own. It would need a second store, sec
 - `OverlayService` extends `AccessibilityService`.
 - Its config `app/src/main/res/xml/overlay_service.xml` sets `canRequestFilterKeyEvents`, `canTakeScreenshot`, the flag `flagRequestFilterKeyEvents`, the event type `typeWindowStateChanged`, no `packageNames`, no `canRetrieveWindowContent`, and the description `overlay_service_description`.
 - The manifest entry has the permission `android.permission.BIND_ACCESSIBILITY_SERVICE`, so only the system binds it.
+- The Overlay window passes each key that the key map does not use back to the system, so the volume keys still change the volume.
 - `onKeyEvent` answers on the main thread within 5 ms. It consumes only the Home button, as the section "Home key" says. Every other key goes on, so the Overlay window gets the gamepad keys.
 - `onAccessibilityEvent` feeds `FrontApp`. It does no binder call: `FrontApp` runs the activity check on a thread of its own.
 - The service sets `ProcessWide.overlayConnected` to true in `onServiceConnected` and to false in `onUnbind`. The settings show that flag.
 - The service runs the take, the watch and the give back of the section "Home protection". A take whose root write fails runs again 1 s later, at most 3 times. The give back runs in a scope that outlives the service.
 - The receiver of `ACTION_SCREEN_OFF` and `ACTION_USER_PRESENT` is exported: System UI sends `ACTION_USER_PRESENT`, and a receiver that is not exported does not get it (measured). Both actions are protected broadcasts, so no app can send them.
 - The service holds the three windows, the `OverlayHost` and a `MessageTimer`.
-- At `ACTION_SCREEN_OFF`, the service closes the Overlay, removes the bar window and stops the readings. `Recorder` stops a recording on its own. At `ACTION_USER_PRESENT`, the service shows the bar window again when the rules of the section "Windows" allow it.
+- At `ACTION_SCREEN_OFF`, the service cancels an open Home press and its long press timer, removes the Overlay window at once (also during its close), removes the bar window and stops the readings. The long press timer opens the Overlay only while the screen is on and unlocked. `Recorder` stops a recording on its own. At `ACTION_USER_PRESENT`, the service shows the bar window again when the rules of the section "Windows" allow it.
 - When the service disconnects, it removes its windows.
 
 ### Home key
@@ -321,8 +322,9 @@ Rejected: the reads on the client `root`. A call that hangs holds the slot of it
 ### Device Page from the Overlay and back
 
 - `Options` with the Device Panel in focus reads the task id of the app on the client `root`, with a limit of 1 s: `dumpsys activity activities | grep -m1 topResumedActivity`. The Overlay window leaves the app as the top resumed activity (measured).
+- The service keeps the return target in `ProcessWide`, not in the intent: an intent of another app opens the Device Page with no return target.
 - `topTaskId` in `overlay/TopTask.kt` takes the id from the text ` t<id>}` of the line that names the package of the app. It ignores the exit code: `grep -m1` can end `dumpsys` with a broken pipe (measured). Any other output gives no id.
-- The service then closes the Overlay. It starts `HomeActivity` with the action `sh.cappyt.atrio.DEVICE_PAGE`, the extra `return` with the component of the launcher activity of the app, and the extra `returnTask` with the task id when it has one.
+- The service then closes the Overlay. It stores the return target (the component of the launcher activity of the app, and the task id when it has one) and starts `HomeActivity` with the action `sh.cappyt.atrio.DEVICE_PAGE`. The Hub takes the target once.
 - The Hub opens the Device Page over the home screen and keeps the return target in memory. A new activity of the Hub loses it, and `Back` then shows the home screen.
 - `Back` returns to the app. Each other way that closes the page clears the target.
 - `Back` on the Device Page with a return target closes the page. With a task id, the Hub calls `ActivityManager.moveTaskToFront(id, 0)`, which needs the permission `REORDER_TASKS`. With no task id, it starts the component with `Apps.start` of phase 1.
@@ -367,6 +369,8 @@ The action "Turn on" of the settings:
 - When a command fails, it opens `Settings.ACTION_ACCESSIBILITY_SETTINGS`.
 
 Each step keeps every other service of the list. The list text goes into the command in single quotes, and a service name holds no quote.
+
+The list can name the service in the short form `sh.cappyt.atrio/.OverlayService` or in the full form `sh.cappyt.atrio/sh.cappyt.atrio.OverlayService`: the accessibility settings of the system write the full form. Each step and `HomeHandover.atStart` treat both forms as the service. "Turn on" removes every form of the entry, then adds the short form once. It runs in a scope of the process, so leaving the page does not stop it between the two writes.
 
 ### Strings
 
