@@ -124,6 +124,43 @@ body.export .fr{display:none}
 body.export .fr.show{display:block}
 body.export .fr h3,body.export .fr p{display:none}
 body.export .s{width:1920px;border-radius:0}
+.pedit{left:14px;top:50px;bottom:14px;right:auto;width:348px;box-shadow:4px 6px 0 #0c0b2073}
+.pedit.b{width:264px}
+.lw{position:relative;flex:1;min-height:0;margin:-5px -6px 0}
+.lst{height:100%;box-sizing:border-box;overflow:hidden;padding:5px 6px 0;display:flex;flex-direction:column;gap:9px;-webkit-mask-image:linear-gradient(#000 calc(100% - 24px),#0000);mask-image:linear-gradient(#000 calc(100% - 24px),#0000)}
+.lst>*{flex:none}
+.thumb{position:absolute;right:-4px;top:5px;width:3px;border-radius:2px;background:#fff6e966}
+.pedit .lst{gap:9px}
+.pedit.b .lst{gap:6px}
+.act{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:var(--ink2);font-size:16px;font-weight:650;box-sizing:border-box}
+.vrow .val.keep{font-weight:600}
+.pedit.b .vrow2,.pedit.b .act,.pedit.b .srow2{box-sizing:border-box}
+.vrow2{height:50px;border-radius:14px;background:var(--ink2);padding:4px 8px 4px 14px;display:flex;flex-direction:column}
+.vrow2 label{font-size:14px;font-weight:600;line-height:16px;opacity:.82}
+.vrow2 .val2{display:flex;align-items:center;justify-content:space-between;height:26px;border-radius:9px;padding:0 6px;font-size:16px;font-weight:700;margin:0 -2px 0 -6px}
+.vrow2 .val2 svg{width:16px;height:16px;opacity:.7}
+.vrow2.on{outline:3px solid var(--acc);outline-offset:2px}
+.vrow2.on .val2{background:var(--paper);color:var(--ink)}
+.srow2{height:46px;border-radius:14px;background:var(--ink2);padding:4px 14px 0;font-size:14px;font-weight:600;line-height:16px}
+.srow2 div{display:flex;justify-content:space-between}
+.srow2 div span:first-child{opacity:.82}
+.srow2 div span:last-child{font-size:16px;font-weight:700}
+.srow2 .slider{margin-top:9px}
+.pedit.b .act{height:40px}
+.pg{left:256px;right:36px;top:28px;display:grid;gap:12px}
+.pg .head{display:flex;justify-content:space-between;align-items:baseline;height:34px}
+.pg .head b{font-size:28px;font-weight:750;letter-spacing:-.02em}
+.pg .head span{font-size:16px;font-weight:600;opacity:.88}
+.pg .lw{height:342px;flex:none;margin:-5px -6px 0}
+.pg .lst{gap:8px}
+.prow{display:flex;align-items:center;gap:14px;height:64px;box-sizing:border-box;border-radius:14px;background:#14132bd9;padding:0 14px}
+.prow .pl{width:40px;height:40px;border-radius:10px;background:var(--plate,#5a4a8e);display:grid;place-items:center;flex:none}
+.prow .pl svg{width:22px;height:22px}
+.prow b{display:block;font-size:16px;font-weight:650;line-height:20px}
+.prow span{display:block;font-size:14px;font-weight:500;line-height:18px;opacity:.82}
+.prow.on{outline:3px solid var(--acc);outline-offset:2px}
+.sess a .rec{width:20px;height:20px;display:grid;place-items:center;flex:none}
+.sess a .rec i{width:8px;height:8px;border-radius:50%;background:#ff5a5f}
 </style>
 </head>
 <body>
@@ -161,6 +198,8 @@ body.export .s{width:1920px;border-radius:0}
     <symbol id="i-memory" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="10" rx="2"/><path d="M7 10v2M12 10v2M17 10v2M7 16v3M12 16v3M17 16v3"/></symbol>
     <symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h10.5M18.5 6H21M3 12h2.5M10.5 12H21M3 18h5.5M13.5 18H21"/><circle cx="16" cy="6" r="2.5"/><circle cx="8" cy="12" r="2.5"/><circle cx="11" cy="18" r="2.5"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   </defs>
 </svg>
 
@@ -330,6 +369,93 @@ body.export .s{width:1920px;border-radius:0}
   </div></div>
 </section>
 
+<section class="fr">
+  <h3>9. Profile editor, variant A, in the Overlay</h3>
+  <p>One row per value: the label at the left, the value with its arrows at the right, as in the Device Panel. Rows of 52 dp, the slider row of 60 dp (shown for the fan mode Personalizzata). The panel is 348 dp wide, from the performance bar to the bottom. It scrolls: 5 rows in view, the list fade and the scroll thumb show the rest. The Device Panel stays at the right.</p>
+  <div class="s"><div class="c">
+    <svg class="bg game" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil game"></div>
+    <div class="rb r1 v1" data-rb="1"></div>
+    <div class="panel pedit"><header><b>Dolphin</b><span>Profilo app</span></header><div class="lw"><div class="lst"><div class="vrow on"><span>Prestazioni</span><span class="val"><svg class="g"><use href="#i-l"/></svg>Massima<svg class="g"><use href="#i-r"/></svg></span></div><div class="vrow"><span>Ventola</span><span class="val"><svg class="g"><use href="#i-l"/></svg>Personalizzata<svg class="g"><use href="#i-r"/></svg></span></div><div class="srow"><div><span>Velocit&agrave; manuale</span><span>40%</span></div><div class="slider"><u style="width:40%"></u><s style="left:40%"></s></div></div><div class="vrow"><span>Frequenza</span><span class="val keep"><svg class="g"><use href="#i-l"/></svg>Non cambiare<svg class="g"><use href="#i-r"/></svg></span></div><div class="vrow"><span>Stile</span><span class="val"><svg class="g"><use href="#i-l"/></svg>Retro<svg class="g"><use href="#i-r"/></svg></span></div><div class="vrow"><span>Grilletti</span><span class="val"><svg class="g"><use href="#i-l"/></svg>Digitale<svg class="g"><use href="#i-r"/></svg></span></div><div class="act">Salva profilo</div><div class="act">Rimuovi profilo</div></div><i class="thumb" style="height:190px"></i></div><footer><span><i class="key">A</i>Conferma</span><span><i class="key">B</i>Indietro</span></footer></div>
+    <div class="panel" data-panel="idle"></div>
+  </div></div>
+</section>
+
+<section class="fr">
+  <h3>10. Profile editor, variant B, in the Overlay</h3>
+  <p>The label above the value, in a two-line row of 50 dp (label 14 sp, value pill of 26 dp). The slider row is 46 dp, the action rows 40 dp. The panel is 264 dp wide, as the session panel. It scrolls: 5 rows and a part of the sixth in view.</p>
+  <div class="s"><div class="c">
+    <svg class="bg game" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil game"></div>
+    <div class="rb r1 v1" data-rb="1"></div>
+    <div class="panel pedit b"><header><b>Dolphin</b><span>Profilo app</span></header><div class="lw"><div class="lst"><div class="vrow2 on"><label>Prestazioni</label><span class="val2"><svg class="g"><use href="#i-l"/></svg>Massima<svg class="g"><use href="#i-r"/></svg></span></div><div class="vrow2"><label>Ventola</label><span class="val2"><svg class="g"><use href="#i-l"/></svg>Personalizzata<svg class="g"><use href="#i-r"/></svg></span></div><div class="srow2"><div><span>Velocit&agrave; manuale</span><span>40%</span></div><div class="slider"><u style="width:40%"></u><s style="left:40%"></s></div></div><div class="vrow2"><label>Schermo</label><span class="val2"><svg class="g"><use href="#i-l"/></svg>Non cambiare<svg class="g"><use href="#i-r"/></svg></span></div><div class="vrow2"><label>Stile controller</label><span class="val2"><svg class="g"><use href="#i-l"/></svg>Retro<svg class="g"><use href="#i-r"/></svg></span></div><div class="vrow2"><label>Grilletti</label><span class="val2"><svg class="g"><use href="#i-l"/></svg>Digitale<svg class="g"><use href="#i-r"/></svg></span></div><div class="act">Salva profilo</div><div class="act">Rimuovi profilo</div></div><i class="thumb" style="height:222px"></i></div><footer><span><i class="key">A</i>Conferma</span><span><i class="key">B</i>Indietro</span></footer></div>
+    <div class="panel" data-panel="idle"></div>
+  </div></div>
+</section>
+
+<section class="fr">
+  <h3>11. Device Page, section Profili app</h3>
+  <p>The list: one row of 64 dp for each profile, in the order of the Library. The plate shows the icon of the app, the second line the summary.</p>
+  <div class="s"><div class="c">
+    <svg class="bg scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil deep"></div>
+    <div class="nav">
+      <h4>Device</h4>
+      <a><svg class="g"><use href="#i-bolt"/></svg>Prestazioni</a>
+      <a><svg class="g"><use href="#i-fan"/></svg>Ventola</a>
+      <a><svg class="g"><use href="#i-led"/></svg>Luci</a>
+      <a><svg class="g"><use href="#i-batt"/></svg>Batteria</a>
+      <a><svg class="g"><use href="#i-pad"/></svg>Controller</a>
+      <a><svg class="g"><use href="#i-screen"/></svg>Schermo</a>
+      <a><svg class="g"><use href="#i-term"/></svg>Comandi</a>
+      <a class="on"><svg class="g"><use href="#i-sliders"/></svg>Profili app</a>
+    </div>
+    <div class="pg"><div class="head"><b>Profili app</b><span>3 profili</span></div><div class="lw" style="height:auto"><div class="lst" style="padding-bottom:0;-webkit-mask-image:none;mask-image:none"><div class="prow on"><div class="pl"><svg class="g"><use href="#i-fold"/></svg></div><div><b>Azahar</b><span>Massima, ventola Sport</span></div></div><div class="prow"><div class="pl"><svg class="g"><use href="#i-chip"/></svg></div><div><b>ARMSX2</b><span>Prestazioni, 60 Hz, Retro</span></div></div><div class="prow"><div class="pl"><svg class="g"><use href="#i-swirl"/></svg></div><div><b>Dolphin</b><span>Massima, ventola 40%, 120 Hz, Xbox, grilletti Digitale</span></div></div></div></div></div>
+    <div class="legend"><span><i class="key">A</i>Modifica</span><span><i class="key">B</i>Indietro</span></div>
+  </div></div>
+</section>
+
+<section class="fr">
+  <h3>12. Device Page, section Profili app, editor open</h3>
+  <p>Variant A in the content side, 540 dp wide. It scrolls: 5 rows and a part of the sixth in view.</p>
+  <div class="s"><div class="c">
+    <svg class="bg scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil deep"></div>
+    <div class="nav">
+      <h4>Device</h4>
+      <a><svg class="g"><use href="#i-bolt"/></svg>Prestazioni</a>
+      <a><svg class="g"><use href="#i-fan"/></svg>Ventola</a>
+      <a><svg class="g"><use href="#i-led"/></svg>Luci</a>
+      <a><svg class="g"><use href="#i-batt"/></svg>Batteria</a>
+      <a><svg class="g"><use href="#i-pad"/></svg>Controller</a>
+      <a><svg class="g"><use href="#i-screen"/></svg>Schermo</a>
+      <a><svg class="g"><use href="#i-term"/></svg>Comandi</a>
+      <a class="on"><svg class="g"><use href="#i-sliders"/></svg>Profili app</a>
+    </div>
+    <div class="pg"><div class="head"><b>Dolphin</b><span>Profilo app</span></div><div class="lw"><div class="lst"><div class="vrow on"><span>Prestazioni</span><span class="val"><svg class="g"><use href="#i-l"/></svg>Massima<svg class="g"><use href="#i-r"/></svg></span></div><div class="vrow"><span>Ventola</span><span class="val"><svg class="g"><use href="#i-l"/></svg>Personalizzata<svg class="g"><use href="#i-r"/></svg></span></div><div class="srow"><div><span>Velocit&agrave; manuale</span><span>40%</span></div><div class="slider"><u style="width:40%"></u><s style="left:40%"></s></div></div><div class="vrow"><span>Frequenza</span><span class="val keep"><svg class="g"><use href="#i-l"/></svg>Non cambiare<svg class="g"><use href="#i-r"/></svg></span></div><div class="vrow"><span>Stile</span><span class="val"><svg class="g"><use href="#i-l"/></svg>Retro<svg class="g"><use href="#i-r"/></svg></span></div><div class="vrow"><span>Grilletti</span><span class="val"><svg class="g"><use href="#i-l"/></svg>Digitale<svg class="g"><use href="#i-r"/></svg></span></div><div class="act">Salva profilo</div><div class="act">Rimuovi profilo</div></div><i class="thumb" style="height:220px"></i></div></div>
+    <div class="legend"><span><i class="key">A</i>Conferma</span><span><i class="key">B</i>Indietro</span></div>
+  </div></div>
+</section>
+
+<section class="fr">
+  <h3>13. Session panel with a profile</h3>
+  <p>The summary under the name of the app, and five rows. The new row Modifica profilo has the glyph Sliders and the focus.</p>
+  <div class="s"><div class="c">
+    <svg class="bg game" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+    <div class="veil game"></div>
+    <div class="rb r1 v1" data-rb="1"></div>
+    <div class="sess">
+      <b>Dolphin</b><span>Profilo: Massima, ventola Sport</span>
+      <a><svg class="g"><use href="#i-play"/></svg>Riprendi</a>
+      <a><svg class="g"><use href="#i-camera"/></svg>Screenshot</a>
+      <a><span class="rec"><i></i></span>Registra</a>
+      <a class="on"><svg class="g"><use href="#i-sliders"/></svg>Modifica profilo</a>
+      <a><svg class="g"><use href="#i-x"/></svg>Chiudi app</a>
+    </div>
+    <div class="panel" data-panel="idle"></div>
+  </div></div>
+</section>
+
 </div>
 
 <script>
@@ -393,7 +519,8 @@ document.querySelectorAll('[data-panel]').forEach(el=>{el.innerHTML=
  '<div class="srow"><div><span>Luminosita</span><span>58%</span></div><div class="slider"><u style="width:58%"></u><s style="left:58%"></s></div></div>'+
  '<div class="srow"><div><span>Volume</span><span>35%</span></div><div class="slider"><u style="width:35%"></u><s style="left:35%"></s></div></div>'+
  '<div class="tiles"><div class="tile">'+ic('led')+'LED</div><div class="tile on">'+ic('hz')+'120 Hz</div><div class="tile on">'+ic('batt')+'80%</div><div class="tile">'+ic('shield')+'VPN</div><div class="tile">'+ic('sync')+'Sync</div></div>'+
- '<footer><span><i class="key">X</i>Tutte le impostazioni</span><span><i class="key">B</i>Chiudi</span></footer>'});
+ '<footer><span><i class="key">X</i>Tutte le impostazioni</span><span><i class="key">B</i>Chiudi</span></footer>';
+ if(el.dataset.panel==='idle')el.querySelectorAll('.vrow.on').forEach(r=>r.classList.remove('on'))});
 
 document.querySelectorAll('[data-rb]').forEach(el=>{
   const v=+el.dataset.rb,rec='rec' in el.dataset;
@@ -407,7 +534,7 @@ document.querySelectorAll('[data-rb]').forEach(el=>{
 
 // Fit each 832 x 468 dp screen to its frame.
 function fit(){document.querySelectorAll('.s').forEach(s=>{const c=s.firstElementChild;c.style.transform='scale('+(s.clientWidth/832)+')'})}
-const m=location.hash.match(/^#export=(\d)$/);
+const m=location.hash.match(/^#export=(\d+)$/);
 if(m){document.body.classList.add('export');const f=document.querySelectorAll('.fr')[+m[1]-1];if(f)f.classList.add('show')}
 fit();window.addEventListener('resize',fit);
 if(window.ResizeObserver)new ResizeObserver(fit).observe(document.body);

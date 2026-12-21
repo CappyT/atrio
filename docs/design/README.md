@@ -14,10 +14,14 @@ The owner approved this design on 2026-12-17. It is the reference for every scre
 | Overlay | [5-overlay.png](screens/5-overlay.png) |
 | Performance bar, picked | [6-performance-bar-1.png](screens/6-performance-bar-1.png) |
 | Performance bar, not picked | [6-performance-bar-2.png](screens/6-performance-bar-2.png), [6-performance-bar-3.png](screens/6-performance-bar-3.png) |
+| Profile editor in the Overlay, picked | [7-profile-1.png](screens/7-profile-1.png) |
+| Profile editor in the Overlay, not picked | [7-profile-2.png](screens/7-profile-2.png) |
+| Device Page, App profiles | [7-profile-3.png](screens/7-profile-3.png), [7-profile-4.png](screens/7-profile-4.png) |
+| Session panel with a profile | [7-profile-5.png](screens/7-profile-5.png) |
 
 The glyphs in the mock are placeholders. The app shows the real icon of each app.
 
-Eleven glyphs and the record mark are not in the other screens of the mock. The glyphs have its line style: a box of 24 units, a stroke of 1.9 units, round caps and joins.
+Twelve glyphs and the record mark are not in the other screens of the mock. The glyphs have its line style: a box of 24 units, a stroke of 1.9 units, round caps and joins.
 
 | Glyph | Shape | Use |
 |---|---|---|
@@ -31,6 +35,7 @@ Eleven glyphs and the record mark are not in the other screens of the mock. The 
 | `Rocket` | A rocket that points up and to the right, with one round window and two fins | Glyph of a Command Tile |
 | `Memory` | A memory stick: a rounded rectangle of 18 x 10 units, three short ticks inside, three feet below | Performance bar: memory in use |
 | `Bars` | Three vertical bars of 6, 11 and 16 units on one base line | Device Panel: tile of the performance bar |
+| `Sliders` | Three horizontal lines, each with a round knob of radius 2.5 units, at x = 16, 8 and 11 | Edit profile, App profile, the Device Page section App profiles |
 | `Camera` | A camera body with a round lens and a small bump on top | Session panel: screenshot |
 | Record mark | A filled circle of 8 dp in Record, not a line glyph | Performance bar and session panel: recording |
 
@@ -162,6 +167,13 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 | List panel subtitle | 14 sp, weight 500, opacity 0.85, 6 dp under the title, 10 dp to the first row |
 | List panel row | 44 dp high, 12 dp padding at each side, radius 12 dp, glyph 20 dp, 10 dp to the label. The row in focus is Paper with Ink content |
 | Veil over a game | `#0A0A14` at 0.65 |
+| Profile editor (variant A) | In place of the list panel: 14 dp from the left and the bottom, from 14 dp under the performance bar, 348 dp wide, Ink at 0.96, radius 20 dp, padding 16 dp |
+| Profile editor header | Title 24 sp weight 750, the label "Profilo app" at the right, 14 sp, opacity 0.85 |
+| Profile editor row | 52 dp high, the label at the left, the value with its arrows at the right, as a Device Panel row. A value of "Non cambiare" at opacity 0.7 |
+| Profile editor slider row | 60 dp high, the label and the value on one line, the slider under them |
+| Profile editor action row | 44 dp high, as a list panel row |
+| Profile editor list | It scrolls, with `listFade` and `scrollThumb` |
+| Profile editor footer | The legend of `Confirm` and `Back`, as in the Device Panel |
 
 ### Lists that scroll
 
@@ -275,4 +287,4 @@ A small set of original, synthesized sounds (focus move, confirm, back, panel op
 
 ## Renders
 
-To make the PNG files again, open `mock.html#export=N` (N from 1 to 8) in a headless Chromium with a 1920 x 1080 window and take a screenshot.
+To make the PNG files again, open `mock.html#export=N` (N from 1 to 13) in a headless Chromium with a 1920 x 1080 window and take a screenshot.
