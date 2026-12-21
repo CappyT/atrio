@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="probe_service_description">Debug probe of the key filter. It logs keys and consumes Home only while a debug setting asks for it.</string>
+</resources>

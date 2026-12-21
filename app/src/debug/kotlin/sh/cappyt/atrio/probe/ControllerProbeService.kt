@@ -1,0 +1,209 @@
+package sh.cappyt.atrio.probe
+
+import android.app.Service
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.Binder
+import android.os.IBinder
+import android.os.Parcel
+import android.os.Process
+import android.os.SystemClock
+import android.util.Log
+
+/**
+ * Probe of the Controller Driver listener for the input id `HOME`. It runs in its own process, so a script ends it with
+ * the action `STOP`, which kills the process and so unregisters the listener at the driver. The build has no AIDL: the
+ * calls are `Binder.transact` on the interface `com.ro.mapping.sdk.IServerApi` of `com.rp.mapping`.
+ *
+ * Actions: `REGISTER` binds the driver and registers the listener. `UNREGISTER` unregisters it. `STOP` unregisters it
+ * and kills the process. `INJECT` sends one press or release of the extra `code` (a Linux key code, default 102) with the
+ * extra `value` (1 or 0) through the driver call `injectEvents`. The listener consumes only while the bit 2 of
+ * `Settings.Global` `atrio_probe_consume` is set. `ROOT` runs the string extra `cmd` through the Root Helper as a script
+ * file and logs the first line of the reply.
+ */
+class ControllerProbeService : Service() {
+    private var driver: IBinder? = null
+    private var pending: (() -> Unit)? = null
+
+    private val listener = object : Binder() {
+        init {
+            attachInterface(null, LISTENER)
+        }
+
+        override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+            if (code != ON_INPUT_EVENT) return super.onTransact(code, data, reply, flags)
+            val arrival = SystemClock.uptimeMillis()
+            val started = System.nanoTime()
+            data.enforceInterface(LISTENER)
+            var line = "listener null event"
+            var consume = false
+            if (data.readInt() != 0) {
+                val id = data.readString()
+                val value1 = data.readInt()
+                val value2 = data.readInt()
+                val fd = data.readInt()
+                val type = data.readInt()
+                val eventCode = data.readInt()
+                val value = data.readInt()
+                consume = id == HOME && ProbeKeys.consumes(contentResolver, ProbeKeys.LISTENER)
+                line = "listener id=$id value1=$value1 value2=$value2 fd=$fd type=$type code=$eventCode value=$value " +
+                    "arrival=$arrival consume=$consume callingPid=${getCallingPid()} callingUid=${getCallingUid()}"
+            }
+            val answerUs = (System.nanoTime() - started) / 1000
+            reply?.writeNoException()
+            reply?.writeInt(if (consume) 1 else 0)
+            Log.i(ProbeKeys.TAG, "$line answerUs=$answerUs")
+            return true
+        }
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            REGISTER -> withDriver { register() }
+            UNREGISTER -> withDriver { unregister() }
+            INJECT -> {
+                val code = intent.getIntExtra("code", KEY_HOME)
+                val value = intent.getIntExtra("value", 1)
+                withDriver { inject(code, value) }
+            }
+            ROOT -> root(intent.getStringExtra("cmd") ?: "")
+            STOP -> {
+                if (driver != null) unregister()
+                Log.i(ProbeKeys.TAG, "controller probe stops")
+                Process.killProcess(Process.myPid())
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun withDriver(action: () -> Unit) {
+        if (driver != null) return action()
+        pending = action
+        val intent = Intent(DRIVER_ACTION).setPackage(DRIVER_PACKAGE)
+        val bound = bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        Log.i(ProbeKeys.TAG, "bind driver result=$bound")
+    }
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, service: IBinder) {
+            driver = service
+            Log.i(ProbeKeys.TAG, "driver connected descriptor=${service.interfaceDescriptor}")
+            pending?.invoke()
+            pending = null
+        }
+
+        override fun onServiceDisconnected(name: ComponentName) {
+            driver = null
+            Log.i(ProbeKeys.TAG, "driver disconnected")
+        }
+    }
+
+    /** One call on the driver. It returns the first int of the reply, or null when the call fails or has no reply. */
+    private fun call(code: Int, name: String, write: (Parcel) -> Unit): Int? {
+        val binder = checkNotNull(driver)
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
+        return try {
+            data.writeInterfaceToken(DRIVER)
+            write(data)
+            val started = System.nanoTime()
+            binder.transact(code, data, reply, 0)
+            val us = (System.nanoTime() - started) / 1000
+            if (reply.dataSize() == 0) {
+                Log.i(ProbeKeys.TAG, "driver call $code ($name) done in $us us, empty reply")
+                return null
+            }
+            reply.readException()
+            val result = if (reply.dataAvail() >= 4) reply.readInt() else null
+            Log.i(ProbeKeys.TAG, "driver call $code ($name) returns $result in $us us")
+            result
+        } catch (e: Exception) {
+            Log.e(ProbeKeys.TAG, "driver call $code ($name) failed", e)
+            null
+        } finally {
+            data.recycle()
+            reply.recycle()
+        }
+    }
+
+    private fun register() {
+        call(GET_VERSION, "version") {}
+        call(ADD_LISTENER, "add listener") {
+            it.writeStrongBinder(listener)
+            it.writeStringArray(arrayOf(HOME))
+        }
+    }
+
+    private fun unregister() {
+        call(REMOVE_LISTENER, "remove listener") { it.writeStrongBinder(listener) }
+    }
+
+    private fun inject(code: Int, value: Int) {
+        Log.i(ProbeKeys.TAG, "inject code=$code value=$value at ${SystemClock.uptimeMillis()}")
+        call(INJECT_EVENTS, "inject events") { it.writeTypedList(listOf(InjectedEvent(code, value))) }
+    }
+
+    private fun root(command: String) {
+        val script = java.io.File(filesDir, "probe-root.sh")
+        script.writeText(command + "\n")
+        val serviceManager = Class.forName("android.os.ServiceManager")
+        val helper = serviceManager.getMethod("getService", String::class.java).invoke(null, "PServerBinder") as IBinder?
+        if (helper == null) {
+            Log.e(ProbeKeys.TAG, "root helper not found")
+            return
+        }
+        val d = Parcel.obtain()
+        val r = Parcel.obtain()
+        try {
+            d.writeStringArray(arrayOf("sh ${script.absolutePath}", "1"))
+            val started = System.nanoTime()
+            helper.transact(0, d, r, 0)
+            val reply = r.createByteArray()
+            Log.i(ProbeKeys.TAG, "root reply in ${(System.nanoTime() - started) / 1_000_000} ms: ${String(reply ?: ByteArray(0)).trim()}")
+        } catch (e: Exception) {
+            Log.e(ProbeKeys.TAG, "root call failed", e)
+        } finally {
+            d.recycle()
+            r.recycle()
+            script.delete()
+        }
+    }
+
+    /** The parcel layout of `com.ro.mapping.base.protocol.InputEvent`, with only `code` and `value` set. */
+    private class InjectedEvent(private val code: Int, private val value: Int) : android.os.Parcelable {
+        override fun describeContents() = 0
+
+        override fun writeToParcel(dest: Parcel, flags: Int) {
+            dest.writeString("")
+            dest.writeInt(0)
+            dest.writeInt(0)
+            dest.writeInt(0)
+            dest.writeInt(0)
+            dest.writeInt(code)
+            dest.writeInt(value)
+        }
+    }
+
+    private companion object {
+        const val DRIVER = "com.ro.mapping.sdk.IServerApi"
+        const val LISTENER = "com.ro.mapping.sdk.listener.OnInputEventListener"
+        const val DRIVER_ACTION = "com.ro.mapping.action.MAPPING_SERVICE"
+        const val DRIVER_PACKAGE = "com.rp.mapping"
+        const val GET_VERSION = 1
+        const val ADD_LISTENER = 2
+        const val REMOVE_LISTENER = 3
+        const val INJECT_EVENTS = 8
+        const val ON_INPUT_EVENT = 1
+        const val HOME = "HOME"
+        const val KEY_HOME = 102
+        const val REGISTER = "sh.cappyt.atrio.probe.REGISTER"
+        const val UNREGISTER = "sh.cappyt.atrio.probe.UNREGISTER"
+        const val INJECT = "sh.cappyt.atrio.probe.INJECT"
+        const val ROOT = "sh.cappyt.atrio.probe.ROOT"
+        const val STOP = "sh.cappyt.atrio.probe.STOP"
+    }
+}
