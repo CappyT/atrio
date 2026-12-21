@@ -42,7 +42,6 @@ import sh.cappyt.atrio.backdrop.landscapeColors
 import sh.cappyt.atrio.backdrop.landscapePalettes
 import sh.cappyt.atrio.backdrop.wallpaperColors
 import sh.cappyt.atrio.design.Glyphs
-import sh.cappyt.atrio.design.LegendCap
 import sh.cappyt.atrio.design.LegendEntry
 import sh.cappyt.atrio.design.Reading
 import sh.cappyt.atrio.design.alphaMaskPainter
@@ -61,12 +60,9 @@ import sh.cappyt.atrio.icons.IconResolver
 import sh.cappyt.atrio.icons.MASK_SIZE
 import sh.cappyt.atrio.icons.OwnerImages
 import sh.cappyt.atrio.input.Action
-import sh.cappyt.atrio.input.ButtonKind
-import sh.cappyt.atrio.input.KeyMap
 import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.panel.PanelHost
 import sh.cappyt.atrio.setup.homeSetup
-import sh.cappyt.atrio.store.HubStore
 
 /** The id of the stack entry whose page is composing. The activity provides it, and [Hub.ActionHandler] reads it. */
 internal val LocalPageId = compositionLocalOf { -1 }
@@ -88,7 +84,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
             clockFlow.value = value
         }
 
-    val store = HubStore.open(appContext)
+    val store = ProcessWide.store(appContext)
 
     private var iconPack by mutableStateOf(store.state.value.iconPack)
     private var iconEpoch by mutableIntStateOf(0)
@@ -206,15 +202,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     }
 
     /** Plays the feedback of an outcome that came from a touch. */
-    override fun report(outcome: Outcome) {
-        when (feedbackFor(outcome)) {
-            FeedbackCall.FocusMove -> feedback.focusMove()
-            FeedbackCall.Confirm -> feedback.confirm()
-            FeedbackCall.Back -> feedback.back()
-            FeedbackCall.PageOpen -> feedback.pageOpen()
-            null -> Unit
-        }
-    }
+    override fun report(outcome: Outcome) = feedback.play(outcome)
 
     /** Shows [text] at the bottom left for 4 s. It replaces the message on the screen. */
     override fun say(text: String) = message.say(text)
@@ -300,14 +288,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
      * A legend entry that shows the letter of the key code that [action] uses, in the cap of the kind of that button.
      */
     @Composable
-    override fun legendEntry(action: Action, text: String): LegendEntry {
-        val cap = when (KeyMap.kindFor(action)) {
-            ButtonKind.LeftShoulder -> LegendCap.BumperLeft
-            ButtonKind.RightShoulder -> LegendCap.BumperRight
-            ButtonKind.Face, ButtonKind.Start, null -> LegendCap.Round
-        }
-        return LegendEntry(KeyMap.labelFor(action).orEmpty(), text, cap) { act(action) }
-    }
+    override fun legendEntry(action: Action, text: String): LegendEntry = legendEntryFor(action, text) { act(action) }
 
     /** The debug option `atrio.set`. */
     internal fun applyDebugSetting(intent: Intent) = store.update { DebugOptions.setting(intent, it) }

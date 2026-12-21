@@ -4,7 +4,6 @@ import android.content.Intent
 import android.hardware.input.InputManager
 import android.os.Bundle
 import android.os.SystemClock
-import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
@@ -47,8 +46,6 @@ import sh.cappyt.atrio.design.Sizes
 import sh.cappyt.atrio.devicepage.DevicePage
 import sh.cappyt.atrio.home.HomeScreen
 import sh.cappyt.atrio.input.Action
-import sh.cappyt.atrio.input.KeyMap
-import sh.cappyt.atrio.input.RepeatLimit
 import sh.cappyt.atrio.library.LibraryPage
 import sh.cappyt.atrio.settings.SettingsPage
 import sh.cappyt.atrio.setup.SetupResult
@@ -60,10 +57,8 @@ private val MessageMaxWidth = 380.dp
 class HomeActivity : ComponentActivity() {
     private lateinit var pages: PageStack
     private val wallClock = { LocalDateTime.now() }
-    private val repeatLimit = RepeatLimit()
-    private val keyPresses = KeyPresses(repeatLimit)
     private lateinit var hub: Hub
-    private lateinit var sticks: StickInput
+    private lateinit var input: InputAdapter
     private val roleDialog = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
 
     // A change of the controller style replaces the input device under a new id: a held direction must not repeat.
@@ -72,14 +67,14 @@ class HomeActivity : ComponentActivity() {
 
         override fun onInputDeviceChanged(deviceId: Int) {}
 
-        override fun onInputDeviceRemoved(deviceId: Int) = sticks.stop()
+        override fun onInputDeviceRemoved(deviceId: Int) = input.stop()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pages = PageStack(savedInstanceState?.getIntArray(STACK_KEY))
         hub = Hub(this, pages, wallClock)
-        sticks = StickInput(lifecycleScope, SystemClock::uptimeMillis, hub::act, repeatLimit)
+        input = InputAdapter(lifecycleScope, SystemClock::uptimeMillis, hub::act) { hub.textFocus }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -106,7 +101,7 @@ class HomeActivity : ComponentActivity() {
 
     override fun onPause() {
         getSystemService(InputManager::class.java).unregisterInputDeviceListener(inputDevices)
-        sticks.stop()
+        input.stop()
         hub.pause()
         super.onPause()
     }
@@ -118,7 +113,7 @@ class HomeActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        sticks.onWindowFocusChanged(hasFocus)
+        input.onWindowFocusChanged(hasFocus)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -131,35 +126,10 @@ class HomeActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        DebugOptions.logKey(event)
-        if (KeyMap.takesWithNoAction(event.keyCode)) return true
-        val action = KeyMap.actionFor(event.keyCode)
-        if (action == null || keyGoesToText(hub.textFocus, action)) return super.dispatchKeyEvent(event)
-        if (event.action == KeyEvent.ACTION_DOWN && keyPresses.shouldRun(action, event.repeatCount, event.eventTime)) {
-            hub.act(action)
-        }
-        return true
-    }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = input.key(event) || super.dispatchKeyEvent(event)
 
-    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        val joystick = event.source and InputDevice.SOURCE_JOYSTICK == InputDevice.SOURCE_JOYSTICK
-        if (!joystick || event.action != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(event)
-        if (hub.textFocus) {
-            // The platform turns the motion into D-pad keys, which move the cursor of the text field.
-            sticks.stop()
-            return super.dispatchGenericMotionEvent(event)
-        }
-        // The D-pad can come as hat axes. The platform would turn an event that nothing consumed into D-pad keys,
-        // and it repeats them for ever when it misses the release. So the hat moves through its own driver.
-        sticks.update(
-            event.getAxisValue(MotionEvent.AXIS_X),
-            event.getAxisValue(MotionEvent.AXIS_Y),
-            event.getAxisValue(MotionEvent.AXIS_HAT_X),
-            event.getAxisValue(MotionEvent.AXIS_HAT_Y),
-        )
-        return true
-    }
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
+        input.motion(event) || super.dispatchGenericMotionEvent(event)
 
     private fun handle(intent: Intent) {
         if (intent.hasCategory(Intent.CATEGORY_HOME)) hub.homeIntent()

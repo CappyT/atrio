@@ -1,0 +1,143 @@
+package sh.cappyt.atrio
+
+import sh.cappyt.atrio.overlay.Foreground
+import sh.cappyt.atrio.overlay.HomeEffect
+import sh.cappyt.atrio.overlay.HomePress
+import sh.cappyt.atrio.overlay.KeyAnswer
+
+/** What the service does to the system. A JVM test gives a fake that records the calls. */
+interface OverlaySystem {
+    fun addOverlayWindow()
+
+    /** The app takes the focus at once. The window stays until its close animation ends. */
+    fun fadeOverlayWindow()
+
+    fun removeOverlayWindow()
+
+    fun addBarWindow()
+
+    fun removeBarWindow()
+
+    fun goHome()
+
+    fun warnHomeAgain(millis: Long)
+
+    fun clearWarning()
+
+    fun startLongPressTimer(millis: Long)
+
+    fun cancelLongPressTimer()
+}
+
+/**
+ * The state of the Overlay and the rule for the Home button, apart from the system. The service gives it the Home key
+ * events, the end of the long press timer and the facts that the bar window depends on, and [system] does what it asks.
+ * The bar window shows when the switch is on, the Overlay is closed, an app is in front, and the screen is on and unlocked.
+ */
+class OverlayController(
+    private val system: OverlaySystem,
+    private val press: HomePress,
+    private val foreground: () -> Foreground,
+    private val homeProtection: () -> Boolean?,
+    private val now: () -> Long,
+) {
+    var overlayOpen = false
+        private set
+
+    private var readingsOverApps = false
+    private var appInFront = false
+    private var unlocked = false
+    private var barShown = false
+
+    /** True when the service consumes the Home event. [eventAt] is the time of the event in the clock of [now]. */
+    fun homeKey(down: Boolean, eventAt: Long): Boolean {
+        val result = if (down) {
+            press.down(eventAt, now(), foreground(), overlayOpen, homeProtection())
+        } else {
+            system.cancelLongPressTimer()
+            press.up(now())
+        }
+        run(result.effect)
+        return result.answer == KeyAnswer.Consume
+    }
+
+    fun longPressTimerEnded() = run(press.timerEnded())
+
+    fun close() {
+        if (!overlayOpen) return
+        overlayOpen = false
+        // The bar window comes first: the bar readings then keep running through the close.
+        syncBar()
+        system.fadeOverlayWindow()
+    }
+
+    /** The screen went off: the Overlay goes at once, and the bar window stays away until the owner unlocks. */
+    fun screenOff() {
+        unlocked = false
+        closeAtOnce()
+        syncBar()
+    }
+
+    /** The service disconnects: no window stays. */
+    fun stop() {
+        system.cancelLongPressTimer()
+        closeAtOnce()
+        unlocked = false
+        appInFront = false
+        syncBar()
+    }
+
+    fun setUnlocked(on: Boolean) {
+        unlocked = on
+        syncBar()
+    }
+
+    fun setReadingsOverApps(on: Boolean) {
+        readingsOverApps = on
+        syncBar()
+    }
+
+    fun setAppInFront(on: Boolean) {
+        appInFront = on
+        syncBar()
+    }
+
+    private fun run(effect: HomeEffect) {
+        when (effect) {
+            HomeEffect.None -> Unit
+            is HomeEffect.StartTimer -> system.startLongPressTimer(effect.millis)
+            HomeEffect.OpenOverlay -> open()
+            HomeEffect.GoHome -> goHome()
+            HomeEffect.CloseOverlayAndGoHome -> {
+                close()
+                goHome()
+            }
+            is HomeEffect.ShowWarning -> system.warnHomeAgain(effect.millis)
+        }
+    }
+
+    private fun open() {
+        if (overlayOpen) return
+        overlayOpen = true
+        system.addOverlayWindow()
+        syncBar()
+    }
+
+    private fun goHome() {
+        system.clearWarning()
+        system.goHome()
+    }
+
+    private fun closeAtOnce() {
+        if (!overlayOpen) return
+        overlayOpen = false
+        system.removeOverlayWindow()
+    }
+
+    private fun syncBar() {
+        val wanted = readingsOverApps && !overlayOpen && appInFront && unlocked
+        if (wanted == barShown) return
+        barShown = wanted
+        if (wanted) system.addBarWindow() else system.removeBarWindow()
+    }
+}

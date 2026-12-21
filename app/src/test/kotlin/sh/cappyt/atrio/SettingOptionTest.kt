@@ -20,6 +20,37 @@ class SettingOptionTest {
     }
 
     @Test
+    fun theKeysOfTheOverlayWriteTheirFields() {
+        assertEquals(true, state.withSetting("readings_over_apps=true")?.readingsOverApps)
+        assertEquals(false, state.withSetting("readings_over_apps=true")?.withSetting("readings_over_apps=false")?.readingsOverApps)
+        assertEquals(true, state.withSetting("home_protection=true")?.homeProtection)
+        assertEquals(false, state.withSetting("home_protection=false")?.homeProtection)
+        assertEquals(true, state.withSetting("overlay_setup_done=true")?.overlaySetupDone)
+        assertEquals(false, state.withSetting("overlay_setup_done=true")?.withSetting("overlay_setup_done=false")?.overlaySetupDone)
+    }
+
+    @Test
+    fun homeProtectionNullReturnsTheFieldToItsDefault() {
+        val set = state.withSetting("home_protection=true")
+        assertEquals(true, set?.homeProtection)
+        val cleared = set?.withSetting("home_protection=null")
+        assertEquals(HubState(), cleared)
+        assertNull(cleared?.homeProtection)
+        assertEquals(HubState(), state.withSetting("home_protection=null"))
+    }
+
+    @Test
+    fun aValueThatDoesNotFitAnOverlayKeyGivesNull() {
+        assertNull(state.withSetting("readings_over_apps=null"))
+        assertNull(state.withSetting("readings_over_apps=yes"))
+        assertNull(state.withSetting("home_protection=maybe"))
+        assertNull(state.withSetting("home_protection="))
+        assertNull(state.withSetting("home_protection=NULL"))
+        assertNull(state.withSetting("overlay_setup_done=1"))
+        assertNull(state.withSetting("overlay_setup_done=null"))
+    }
+
+    @Test
     fun pinnedAndHiddenTakeAListOfComponents() {
         val pinned = state.withSetting("pinned=a/b,c/d")
         assertEquals(listOf("a/b", "c/d"), pinned?.pinned)

@@ -7,7 +7,7 @@ import sh.cappyt.atrio.store.HubState
 /**
  * The state after the setting `key=value` of the debug option `atrio.set`, or null when the key is unknown or
  * the value does not fit it. `pinned` and `hidden` take launch components with commas between them: a component with
- * no slash is ignored.
+ * no slash is ignored. `home_protection=null` returns the field to its default.
  */
 fun HubState.withSetting(entry: String): HubState? {
     if ('=' !in entry) return null
@@ -19,6 +19,10 @@ fun HubState.withSetting(entry: String): HubState? {
         "sounds" -> value.toBooleanStrictOrNull()?.let { copy(sounds = it) }
         "haptics" -> value.toBooleanStrictOrNull()?.let { copy(haptics = it) }
         "setup_done" -> value.toBooleanStrictOrNull()?.let { copy(setupDone = it) }
+        "readings_over_apps" -> value.toBooleanStrictOrNull()?.let { copy(readingsOverApps = it) }
+        "home_protection" ->
+            if (value == "null") copy(homeProtection = null) else value.toBooleanStrictOrNull()?.let { copy(homeProtection = it) }
+        "overlay_setup_done" -> value.toBooleanStrictOrNull()?.let { copy(overlaySetupDone = it) }
         "pinned" -> components(value)?.let { copy(pinned = it, hidden = hidden - it.toSet()) }
         "hidden" -> components(value)?.toSet()?.let { copy(hidden = it, pinned = pinned - it) }
         else -> null

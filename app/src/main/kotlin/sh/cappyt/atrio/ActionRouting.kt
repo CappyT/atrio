@@ -1,5 +1,6 @@
 package sh.cappyt.atrio
 
+import sh.cappyt.atrio.feedback.Feedback
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.input.RepeatLimit
@@ -34,6 +35,17 @@ fun feedbackFor(outcome: Outcome): FeedbackCall? = when (outcome) {
     Outcome.Confirmed -> FeedbackCall.Confirm
     Outcome.Closed -> FeedbackCall.Back
     Outcome.Opened -> FeedbackCall.PageOpen
+}
+
+/** Plays the feedback of [outcome]. */
+internal fun Feedback.play(outcome: Outcome) {
+    when (feedbackFor(outcome)) {
+        FeedbackCall.FocusMove -> focusMove()
+        FeedbackCall.Confirm -> confirm()
+        FeedbackCall.Back -> back()
+        FeedbackCall.PageOpen -> pageOpen()
+        null -> Unit
+    }
 }
 
 val Action.isMove: Boolean

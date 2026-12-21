@@ -1,0 +1,234 @@
+package sh.cappyt.atrio
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Context
+import android.graphics.PixelFormat
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
+import android.widget.FrameLayout
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import sh.cappyt.atrio.design.Message
+import sh.cappyt.atrio.design.ReadingsBar
+import sh.cappyt.atrio.design.Sizes
+import sh.cappyt.atrio.overlay.OverlayScreen
+import sh.cappyt.atrio.overlay.rememberBarTexts
+import sh.cappyt.atrio.panel.DevicePanel
+
+private val MessageTop = 16.dp
+private val MessageMaxWidth = 380.dp
+
+/** The three windows of the service, all of type `TYPE_ACCESSIBILITY_OVERLAY`, each with one `ComposeView`. */
+internal class OverlayWindows(
+    private val service: AccessibilityService,
+    private val host: OverlayHost,
+    private val input: InputAdapter,
+) {
+    private val manager = service.getSystemService(WindowManager::class.java)
+    private val owner = ViewOwner()
+    private val density = service.resources.displayMetrics.density
+    private var overlay: View? = null
+    private var bar: View? = null
+    private var messageView: View? = null
+    private var messageText by mutableStateOf("")
+
+    fun addOverlay() {
+        removeOverlay()
+        val view = OverlayView(service, input)
+        view.attach()
+        view.content.setContent {
+            val readings by host.readings.collectAsState()
+            OverlayScreen(
+                state = host.state,
+                appLabel = host.appLabel,
+                readings = readings,
+                recordedMillis = null,
+                legendEntry = { action, text -> host.legendEntry(action, text) },
+                onRun = host::tap,
+                onClose = host::tapOutside,
+                devicePanel = { inFocus, focusKey -> DevicePanel(host, inFocus, focusKey) },
+                open = host.isOpen,
+                onClosed = { if (overlay === view) removeOverlay() },
+            )
+        }
+        manager.addView(view, overlayParams())
+        overlay = view
+        view.post { view.hideBars() }
+    }
+
+    /** The app takes the focus and the touch at once, and the window stays until its close ends. */
+    fun fadeOverlay() {
+        val view = overlay ?: return
+        val params = view.layoutParams as WindowManager.LayoutParams
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        manager.updateViewLayout(view, params)
+    }
+
+    fun removeOverlay() {
+        overlay?.let(::remove)
+        overlay = null
+    }
+
+    fun addBar() {
+        removeBar()
+        val view = wrapping {
+            val readings by host.readings.collectAsState()
+            ReadingsBar(rememberBarTexts(readings))
+        }
+        val params = passive(WindowManager.LayoutParams.WRAP_CONTENT, "AtrioBar").apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = (Sizes.BarEdge.value * density).toInt()
+            y = x
+        }
+        manager.addView(view, params)
+        bar = view
+    }
+
+    fun removeBar() {
+        bar?.let(::remove)
+        bar = null
+    }
+
+    /** Shows [text] in the message window, or removes the window for null. */
+    fun showMessage(text: String?) {
+        if (text == null) {
+            messageView?.let(::remove)
+            messageView = null
+            return
+        }
+        messageText = text
+        if (messageView != null) return
+        val view = wrapping { Message(messageText, Modifier.widthIn(max = MessageMaxWidth)) }
+        val params = passive(WindowManager.LayoutParams.WRAP_CONTENT, "AtrioMessage").apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = (MessageTop.value * density).toInt()
+        }
+        manager.addView(view, params)
+        messageView = view
+    }
+
+    fun removeAll() {
+        removeOverlay()
+        removeBar()
+        showMessage(null)
+        owner.destroy()
+    }
+
+    private fun remove(view: View) {
+        if (view.isAttachedToWindow) manager.removeView(view)
+    }
+
+    private fun wrapping(content: @Composable () -> Unit): View {
+        val root = WrapRoot(service, service.resources.displayMetrics.widthPixels)
+        root.attach()
+        root.addView(ComposeView(service).apply { setContent(content) })
+        return root
+    }
+
+    private fun View.attach() {
+        setViewTreeLifecycleOwner(owner)
+        setViewTreeSavedStateRegistryOwner(owner)
+    }
+
+    private fun overlayParams() = WindowManager.LayoutParams(
+        WindowManager.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.MATCH_PARENT,
+        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.TRANSLUCENT,
+    ).apply {
+        title = "AtrioOverlay"
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        setFitInsetsTypes(0)
+    }
+
+    /** A window that takes no focus and no touch. */
+    private fun passive(size: Int, title: String) = WindowManager.LayoutParams(
+        size,
+        size,
+        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        PixelFormat.TRANSLUCENT,
+    ).apply {
+        this.title = title
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        setFitInsetsTypes(0)
+    }
+}
+
+/**
+ * The root of a window with the size of its content. The system measures a window that wraps its content with a width
+ * limit of about a dialog, and a Compose root does not report that the content was too wide for it: the bar would be
+ * cut. So the root measures with the width of the screen.
+ */
+private class WrapRoot(context: Context, private val limit: Int) : FrameLayout(context) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
+        super.onMeasure(MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST), heightMeasureSpec)
+}
+
+/** The root of the Overlay window. It gives each key and each gamepad motion event to [input] and keeps them from the app. */
+private class OverlayView(context: Context, private val input: InputAdapter) : FrameLayout(context) {
+    val content = ComposeView(context).also { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        input.key(event)
+        return true
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
+        input.motion(event) || super.dispatchGenericMotionEvent(event)
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        input.onWindowFocusChanged(hasWindowFocus)
+    }
+
+    /** Asks the insets controller to hide the system bars, so a game in immersive mode keeps its look. */
+    fun hideBars() {
+        windowInsetsController?.let {
+            it.hide(WindowInsets.Type.systemBars())
+            it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+}
+
+/** The lifecycle and the saved state that a `ComposeView` outside an activity needs. It runs from the first window. */
+private class ViewOwner : LifecycleOwner, SavedStateRegistryOwner {
+    private val registry = LifecycleRegistry(this)
+    private val saved = SavedStateRegistryController.create(this)
+
+    init {
+        saved.performAttach()
+        saved.performRestore(null)
+        registry.currentState = Lifecycle.State.RESUMED
+    }
+
+    override val lifecycle: Lifecycle get() = registry
+
+    override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
+
+    fun destroy() {
+        registry.currentState = Lifecycle.State.DESTROYED
+    }
+}

@@ -19,6 +19,8 @@ class ImportTableTest {
         "setup" to setOf("root", "store"),
         "commands" to setOf("root"),
         "panel" to setOf("device", "commands", "design", "input", "feedback"),
+        "overlay" to setOf("device", "design", "input", "feedback", "panel", "root"),
+        "capture" to setOf(),
     )
     private val shared = table.keys
     private val pages = setOf("home", "library", "settings", "devicepage")
@@ -75,6 +77,9 @@ class ImportTableTest {
             "src/main/kotlin/sh/cappyt/atrio/panel/DevicePanel.kt" to "import ${prefix}device.DeviceFunctions\nimport ${prefix}commands.CommandTile\nimport ${prefix}input.Action",
             "src/main/kotlin/sh/cappyt/atrio/commands/CommandTiles.kt" to "import ${prefix}root.RootResult",
             "src/main/kotlin/sh/cappyt/atrio/devicepage/DevicePage.kt" to "import ${prefix}Hub\nimport ${prefix}commands.CommandTile\nimport ${prefix}device.DeviceFunctions",
+            "src/main/kotlin/sh/cappyt/atrio/overlay/OverlayScreen.kt" to "import ${prefix}panel.DevicePanel\nimport ${prefix}design.Sizes\nimport ${prefix}R",
+            "src/main/kotlin/sh/cappyt/atrio/capture/Recorder.kt" to "import ${prefix}R",
+            "src/main/kotlin/sh/cappyt/atrio/OverlayService.kt" to "import ${prefix}overlay.HomePress\nimport ${prefix}capture.Recorder\nimport ${prefix}store.HubStore",
         )
         assertEquals(emptyList(), violations(sources))
     }
@@ -94,6 +99,28 @@ class ImportTableTest {
             "src/main/kotlin/sh/cappyt/atrio/devicepage/CommandEditor.kt" to "import ${prefix}library.LibraryPage",
         )
         assertEquals(sources.size, violations(sources).size)
+    }
+
+    @Test
+    fun aFileInOverlayThatImportsCaptureFails() {
+        val sources = mapOf("src/main/kotlin/sh/cappyt/atrio/overlay/SessionPanel.kt" to "import ${prefix}capture.RecordState")
+        assertEquals(1, violations(sources).size)
+    }
+
+    @Test
+    fun overlayMayNotImportTheStoreOrABaseType() {
+        val sources = mapOf(
+            "src/main/kotlin/sh/cappyt/atrio/overlay/OverlayModel.kt" to "import ${prefix}store.HubStore",
+            "src/main/kotlin/sh/cappyt/atrio/overlay/OverlayScreen.kt" to "import ${prefix}Hub",
+            "src/main/kotlin/sh/cappyt/atrio/overlay/HomePress.kt" to "import ${prefix}commands.CommandTile",
+        )
+        assertEquals(3, violations(sources).size)
+    }
+
+    @Test
+    fun aFileInCaptureThatImportsASharedPackageFails() {
+        val sources = mapOf("src/main/kotlin/sh/cappyt/atrio/capture/Recorder.kt" to "import ${prefix}root.RootShell")
+        assertEquals(1, violations(sources).size)
     }
 
     @Test
