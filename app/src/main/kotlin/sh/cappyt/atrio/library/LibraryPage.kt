@@ -88,6 +88,7 @@ fun LibraryPage(hub: Hub) {
             }
             is LibraryEffect.Pin -> true.also { hub.store.update { it.pin(effect.component) } }
             is LibraryEffect.Hide -> true.also { hub.store.update { it.hide(effect.component) } }
+            is LibraryEffect.Profile -> true.also { hub.openAppProfile(effect.packageName) }
             is LibraryEffect.AppInfo -> startAppInfo(context, effect.component).also { if (!it) hub.say(cannotOpen) }
         }
         return if (done) step.outcome else Outcome.Silent
@@ -191,11 +192,13 @@ private fun legendText(item: LibraryLegend): Int = when (item) {
 private fun optionText(option: LibraryOption): Int = when (option) {
     LibraryOption.Pin -> R.string.library_pin
     LibraryOption.Hide -> R.string.library_hide
+    LibraryOption.Profile -> R.string.library_profile
     LibraryOption.AppInfo -> R.string.library_info
 }
 
 private fun optionIcon(option: LibraryOption): ImageVector = when (option) {
     LibraryOption.Pin -> Glyphs.Box
     LibraryOption.Hide -> Glyphs.Hidden
+    LibraryOption.Profile -> Glyphs.Sliders
     LibraryOption.AppInfo -> Glyphs.Info
 }

@@ -25,7 +25,7 @@ data class HomeState(
     val options: List<PlateOption> get() = optionsFor(app != null)
 }
 
-enum class PlateOption { Move, Unpin, Hide, AppInfo, Settings }
+enum class PlateOption { Move, Unpin, Hide, Profile, AppInfo, Settings }
 
 /** The rows of the options panel. The Library plate has no panel: its options button opens the settings. */
 fun optionsFor(app: Boolean): List<PlateOption> = if (app) PlateOption.entries else emptyList()
@@ -35,6 +35,7 @@ sealed interface Effect {
     data class Start(val component: String) : Effect
     data object OpenLibrary : Effect
     data object OpenSettings : Effect
+    data class Profile(val packageName: String) : Effect
     data class AppInfo(val component: String) : Effect
     data class Unpin(val component: String) : Effect
     data class Hide(val component: String) : Effect
@@ -173,6 +174,7 @@ private fun HomeState.run(option: PlateOption): Step {
         option == PlateOption.Settings -> Step(closed, Outcome.Opened, Effect.OpenSettings)
         component == null -> Step(closed, Outcome.Silent)
         option == PlateOption.Move -> Step(closed.copy(moveFrom = focus), Outcome.Opened)
+        option == PlateOption.Profile -> Step(closed, Outcome.Confirmed, Effect.Profile(component.substringBefore('/')))
         option == PlateOption.AppInfo -> Step(closed, Outcome.Confirmed, Effect.AppInfo(component))
         // The app leaves the dock at once: the plate does not wait for the store.
         option == PlateOption.Unpin -> Step(closed.withPinned(pinned - component), Outcome.Confirmed, Effect.Unpin(component))

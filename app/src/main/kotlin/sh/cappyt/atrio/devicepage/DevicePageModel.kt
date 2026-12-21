@@ -15,6 +15,7 @@ enum class Section(val title: Int) {
     Controller(R.string.devicepage_section_controller),
     Screen(R.string.devicepage_section_screen),
     Commands(R.string.devicepage_section_commands),
+    AppProfiles(R.string.profiles_section),
 }
 
 /** Left and right change a [Segment], a [Slider] or the [Colors]. Confirm changes a [Switch] and opens a [Row]. */

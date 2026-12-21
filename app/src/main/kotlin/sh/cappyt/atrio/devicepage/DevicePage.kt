@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,6 +40,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import sh.cappyt.atrio.Hub
 import sh.cappyt.atrio.R
@@ -70,6 +74,10 @@ import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.FocusMenu
 import sh.cappyt.atrio.input.MenuFocus
 import sh.cappyt.atrio.input.Outcome
+import sh.cappyt.atrio.profiles.ProfileCodec
+import sh.cappyt.atrio.profiles.ProfileEditor
+import sh.cappyt.atrio.profiles.ProfileEditorModel
+import sh.cappyt.atrio.profiles.view
 
 private val FocusSaver = listSaver<MenuFocus, Any>(
     save = { listOf(it.entry, it.inContent, it.row) },
@@ -92,6 +100,7 @@ private val Section.glyph: ImageVector
         Section.Controller -> Glyphs.Pad
         Section.Screen -> Glyphs.Screen
         Section.Commands -> Glyphs.Terminal
+        Section.AppProfiles -> Glyphs.Sliders
     }
 
 private fun hexColor(digits: String) = Color(0xFF000000 or digits.toLong(16))
@@ -194,13 +203,49 @@ fun DevicePage(hub: Hub) {
     var lastHue by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(ledColour) { ledColour?.let { lastHue = StickColour.lastHue(it, lastHue) } }
 
-    var focus by rememberSaveable(stateSaver = FocusSaver) { mutableStateOf(MenuFocus()) }
+    // The start request is read once: a new activity of the Hub has none, and the saved focus stays.
+    val start = remember { hub.takeDeviceStart() }
+    var focus by rememberSaveable(stateSaver = FocusSaver) {
+        mutableStateOf(start?.let { MenuFocus(it.section.ordinal, inContent = true) } ?: MenuFocus())
+    }
     val section = Section.entries[focus.entry.coerceIn(Section.entries.indices)]
     val rows = controls(section)
     val tiles by hub.commandTiles.tiles.collectAsState()
     var editor by rememberSaveable(stateSaver = EditorSaver) { mutableStateOf<Editor?>(null) }
     val inCommands = section == Section.Commands
-    val current = FocusMenu.clamp(focus, Section.entries.size, if (inCommands) commandRows(tiles) else rows.size)
+    val inProfiles = section == Section.AppProfiles
+
+    val locale = LocalConfiguration.current.locales[0]
+    val storedProfiles by remember { hub.store.state.map { it.profiles }.distinctUntilChanged() }
+        .collectAsState(hub.store.state.value.profiles)
+    val installed by remember { combine(hub.apps.pinned, hub.apps.library, hub.apps.hidden) { a, b, c -> a + b + c } }
+        .collectAsState(null)
+    val profileEntries = remember(storedProfiles, installed, locale) { profileList(storedProfiles, installed.orEmpty(), locale) }
+    var profileSession by remember { mutableStateOf<ProfileSession?>(null) }
+    // The editor of the start request opens when the app list is there: its label comes from it.
+    var startWaiting by remember { mutableStateOf(start != null) }
+
+    fun openSession(packageName: String, label: String): ProfileSession {
+        val existing = hub.store.state.value.profiles[packageName]?.let(ProfileCodec::profile)
+        return ProfileSession(packageName, label, ProfileEditorModel.start(hub.profileChoices(), hub.profileStart(), existing))
+    }
+    LaunchedEffect(installed) {
+        val apps = installed
+        if (start != null && startWaiting && apps != null) {
+            profileSession = openSession(start.packageName, appLabel(apps, start.packageName, locale))
+            startWaiting = false
+        }
+    }
+
+    val current = FocusMenu.clamp(
+        focus,
+        Section.entries.size,
+        when {
+            inCommands -> commandRows(tiles)
+            inProfiles -> profileEntries.size
+            else -> rows.size
+        },
+    )
 
     val typing = editor?.typing == true
     DisposableEffect(typing) {
@@ -267,9 +312,29 @@ fun DevicePage(hub: Hub) {
         return handled.outcome
     }
 
+    /** Runs the result of the section "App profiles": the focus, the editor and the store. */
+    fun profilesApply(handled: ProfilesHandled): Outcome {
+        focus = handled.state.focus
+        profileSession = handled.state.session
+        when (val effect = handled.effect) {
+            is ProfilesEffect.Save -> {
+                hub.saveProfile(effect.packageName, effect.profile)
+                val saved = profileList(hub.store.state.value.profiles, installed.orEmpty(), locale)
+                focus = focus.copy(inContent = true, row = profileRow(saved, effect.packageName))
+            }
+            is ProfilesEffect.Remove -> hub.removeProfile(effect.packageName)
+            null -> Unit
+        }
+        return handled.outcome
+    }
+
+    val openEntry: (ProfileEntry) -> ProfileSession = { openSession(it.packageName, it.label) }
+
     hub.ActionHandler { action ->
         if (inCommands) {
             commandAct(action)
+        } else if (inProfiles) {
+            profilesApply(handleProfiles(action, ProfilesState(focus, profileSession), profileEntries, openEntry))
         } else {
             val handled = handle(action, current, ::state)
             focus = handled.focus
@@ -303,7 +368,12 @@ fun DevicePage(hub: Hub) {
     }
 
     val commandTouch: ((CommandsState) -> CommandsState, Action) -> Unit = { from, action -> hub.report(commandAct(action, from)) }
-    val items = if (inCommands) commandLegend(CommandsState(current, editor), tiles).map { it.action to it.text } else legend(current).map { it.action to it.text }
+    val profilesState = ProfilesState(current, profileSession)
+    val items = when {
+        inCommands -> commandLegend(CommandsState(current, editor), tiles).map { it.action to it.text }
+        inProfiles -> profilesLegend(profilesState, profileEntries.size).map { it.action to it.text }
+        else -> legend(current).map { it.action to it.text }
+    }
 
     val entries = Section.entries.map { MenuEntry(stringResource(it.title), rememberVectorPainter(it.glyph)) }
     Box(Modifier.fillMaxSize()) {
@@ -313,18 +383,41 @@ fun DevicePage(hub: Hub) {
             selected = current.entry,
             onSelect = {
                 val to = MenuFocus(it)
-                if (to != current || editor != null) {
+                if (to != current || editor != null || profileSession != null) {
                     focus = to
                     editor = null
+                    profileSession = null
                     hub.report(Outcome.Moved)
                 }
             },
-            heading = entries[current.entry].label,
+            // The editor of a profile has its own header, over the heading row.
+            heading = if (inProfiles && profileSession != null) "" else entries[current.entry].label,
             legend = items.map { (action, text) -> hub.legendEntry(action, stringResource(text)) },
             info = info,
         ) {
             val open = editor
-            if (inCommands) {
+            if (inProfiles) {
+                val session = profileSession
+                when {
+                    startWaiting -> Unit
+                    session == null -> ProfileList(hub, profileEntries, current.row.takeIf { current.inContent }) { row ->
+                        hub.report(profilesApply(profilesState.tapRow(row, profileEntries, openEntry)))
+                    }
+                    else -> {
+                        val serviceOn by hub.overlayConnected.collectAsState()
+                        val texts = remember(session.label) { hub.profileTexts(session.label) }
+                        ProfileEditor(
+                            state = session.state.view(texts, serviceOn),
+                            legendEntry = { action, text -> hub.legendEntry(action, text) },
+                            onChange = { row, step -> hub.report(profilesApply(profilesState.tapChange(row, step))) },
+                            onConfirm = { row -> hub.report(profilesApply(profilesState.tapConfirm(row))) },
+                            modifier = Modifier.weight(1f).overHeading(),
+                            titleStyle = Type.SectionTitle,
+                            tagStyle = Type.Label,
+                        )
+                    }
+                }
+            } else if (inCommands) {
                 key(open != null) {
                     if (open == null) {
                         CommandList(CommandsState(current), tiles, commandTouch)

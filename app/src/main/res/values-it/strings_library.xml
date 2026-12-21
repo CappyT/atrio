@@ -22,5 +22,6 @@
     <string name="library_device">Device</string>
     <string name="library_select">Seleziona</string>
     <string name="library_close">Chiudi</string>
+    <string name="library_profile">Profilo app</string>
     <string name="library_info">Info app</string>
 </resources>

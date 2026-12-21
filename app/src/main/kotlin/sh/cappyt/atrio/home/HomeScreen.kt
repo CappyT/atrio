@@ -309,6 +309,7 @@ private fun optionLabel(option: PlateOption): String = stringResource(
         PlateOption.Move -> R.string.home_move
         PlateOption.Unpin -> R.string.home_option_unpin
         PlateOption.Hide -> R.string.home_option_hide
+        PlateOption.Profile -> R.string.home_option_profile
         PlateOption.AppInfo -> R.string.home_option_info
         PlateOption.Settings -> R.string.home_option_settings
     },
@@ -320,6 +321,7 @@ private fun optionIcon(option: PlateOption): Painter = rememberVectorPainter(
         PlateOption.Move -> Glyphs.Move
         PlateOption.Unpin -> Glyphs.Close
         PlateOption.Hide -> Glyphs.Hidden
+        PlateOption.Profile -> Glyphs.Sliders
         PlateOption.AppInfo -> Glyphs.Info
         PlateOption.Settings -> Glyphs.Cog
     },
@@ -341,6 +343,7 @@ private fun perform(effect: Effect, hub: Hub, context: Context, messages: Messag
     }
     Effect.OpenLibrary -> true.also { hub.pages.push(Page.Library) }
     Effect.OpenSettings -> true.also { hub.pages.push(Page.Settings) }
+    is Effect.Profile -> true.also { hub.openAppProfile(effect.packageName) }
     is Effect.AppInfo -> startAppInfo(context, effect.component).also { if (!it) hub.say(messages.cannotOpen) }
     is Effect.Unpin -> true.also { hub.store.update { it.unpin(effect.component) } }
     is Effect.Hide -> true.also { hub.store.update { it.hide(effect.component) } }

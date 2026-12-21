@@ -55,6 +55,9 @@ import sh.cappyt.atrio.device.DeviceState
 import sh.cappyt.atrio.device.ModeValue
 import sh.cappyt.atrio.device.VendorSettings
 import sh.cappyt.atrio.device.Volume
+import sh.cappyt.atrio.devicepage.DeviceStart
+import sh.cappyt.atrio.devicepage.DeviceStartRequest
+import sh.cappyt.atrio.devicepage.Section
 import sh.cappyt.atrio.feedback.Feedback
 import sh.cappyt.atrio.icons.DeviceIconSources
 import sh.cappyt.atrio.icons.IconResolver
@@ -65,6 +68,10 @@ import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.overlay.ReturnStep
 import sh.cappyt.atrio.overlay.ReturnTarget
 import sh.cappyt.atrio.panel.PanelHost
+import sh.cappyt.atrio.profiles.AppProfile
+import sh.cappyt.atrio.profiles.ProfileCodec
+import sh.cappyt.atrio.profiles.ProfileEditorTexts
+import sh.cappyt.atrio.profiles.ProfileValue
 import sh.cappyt.atrio.setup.OverlaySetup
 import sh.cappyt.atrio.setup.homeSetup
 
@@ -179,6 +186,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     private val feedback = Feedback(appContext, store.sounds, store.haptics)
     private val router = ActionRouter(pages, ::report, DebugOptions::logAction, panel)
     private val returnTarget = ReturnTarget(ProcessWide.pendingReturn::endLive)
+    private val deviceStart = DeviceStart()
 
     init {
         scope.launch {
@@ -252,6 +260,55 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
         pages.reset()
         pages.push(Page.Device)
         returnTarget.set(pages.topId, component, taskId)
+    }
+
+    /** Pushes the Device Page. It opens on [section], and on the editor of [packageName] for the section of the app profiles. */
+    fun openDeviceSection(section: Section, packageName: String) {
+        deviceStart.set(section, packageName)
+        pages.push(Page.Device)
+    }
+
+    /** Opens the editor of the App Profile of [packageName] in the Device Page. */
+    fun openAppProfile(packageName: String) = openDeviceSection(Section.AppProfiles, packageName)
+
+    /** The start request of the Device Page. The page takes it once: a new activity of the Hub has none. */
+    fun takeDeviceStart(): DeviceStartRequest? = deviceStart.take()
+
+    /** The choices of each profile value, for the editor. */
+    internal fun profileChoices(): Map<ProfileValue, List<Int>> = ProfileHost.choices(appContext)
+
+    /** The texts of the editor of the profile of the app named [appLabel]. */
+    internal fun profileTexts(appLabel: String): ProfileEditorTexts = ProfileHost.texts(appContext, appLabel)
+
+    /** The summary of [profile], as the session panel shows it. */
+    internal fun profileSummary(profile: AppProfile): String = ProfileHost.summary(appContext, profile)
+
+    /** The profile values that the device holds now, read again, for an editor with no profile. */
+    internal fun profileStart(): Map<ProfileValue, Int> = buildMap {
+        val controls = mapOf(
+            ProfileValue.Performance to functions.performanceMode,
+            ProfileValue.FanMode to functions.fanMode,
+            ProfileValue.FanSpeed to functions.fanSpeed,
+            ProfileValue.RefreshRate to functions.refreshRate,
+            ProfileValue.ControllerStyle to functions.controllerStyle,
+            ProfileValue.TriggerMode to functions.triggerMode,
+        )
+        for ((value, control) in controls) {
+            control.refresh()
+            control.state.value?.let { put(value, it) }
+        }
+    }
+
+    /** Stores the profile of [packageName] and tells the driver. */
+    internal fun saveProfile(packageName: String, profile: AppProfile) {
+        store.updateNow { it.copy(profiles = it.profiles + (packageName to ProfileCodec.text(profile))) }
+        ProcessWide.profileDriver(appContext).edited(packageName)
+    }
+
+    /** Removes the profile of [packageName] and tells the driver. */
+    internal fun removeProfile(packageName: String) {
+        store.updateNow { it.copy(profiles = it.profiles - packageName) }
+        ProcessWide.profileDriver(appContext).edited(packageName)
     }
 
     /** The activity stopped. The panel closes. */

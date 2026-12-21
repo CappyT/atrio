@@ -30,6 +30,7 @@
     <string name="home_key_dpad">D-pad</string>
     <string name="home_option_unpin">Remove from Home</string>
     <string name="home_option_hide">Hide</string>
+    <string name="home_option_profile">App profile</string>
     <string name="home_option_info">App info</string>
     <string name="home_option_settings">Atrio settings</string>
 </resources>

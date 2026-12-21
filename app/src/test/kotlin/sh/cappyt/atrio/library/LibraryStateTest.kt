@@ -21,6 +21,7 @@ class LibraryStateTest {
     private class Page(private val installed: List<AppEntry>, var store: HubState = HubState()) {
         var state = LibraryState()
         val info = mutableListOf<String>()
+        val profiles = mutableListOf<String>()
 
         init {
             load()
@@ -37,6 +38,7 @@ class LibraryStateTest {
             when (val effect = step.effect) {
                 is LibraryEffect.Pin -> store = store.pin(effect.component)
                 is LibraryEffect.Hide -> store = store.hide(effect.component)
+                is LibraryEffect.Profile -> profiles += effect.packageName
                 is LibraryEffect.AppInfo -> info += effect.component
                 is LibraryEffect.Start, null -> Unit
             }
@@ -95,21 +97,21 @@ class LibraryStateTest {
     @Test
     fun optionsOpensThePanelOnItsFirstRow() {
         assertEquals(LibraryStep(open(8, focus = 2), Outcome.Opened), libraryAct(state(8, focus = 2), Action.Options))
-        assertEquals(listOf(LibraryOption.Pin, LibraryOption.Hide, LibraryOption.AppInfo), LibraryOption.entries)
+        assertEquals(listOf(LibraryOption.Pin, LibraryOption.Hide, LibraryOption.Profile, LibraryOption.AppInfo), LibraryOption.entries)
     }
 
     @Test
     fun upAndDownMoveBetweenTheRowsAndStopAtTheEnds() {
         assertEquals(LibraryStep(open(8, row = 1), Outcome.Moved), libraryAct(open(8), Action.MoveDown))
-        assertEquals(LibraryStep(open(8, row = 2), Outcome.Moved), libraryAct(open(8, row = 1), Action.MoveDown))
-        assertEquals(LibraryStep(open(8, row = 2), Outcome.Silent), libraryAct(open(8, row = 2), Action.MoveDown))
-        assertEquals(LibraryStep(open(8, row = 1), Outcome.Moved), libraryAct(open(8, row = 2), Action.MoveUp))
+        assertEquals(LibraryStep(open(8, row = 3), Outcome.Moved), libraryAct(open(8, row = 2), Action.MoveDown))
+        assertEquals(LibraryStep(open(8, row = 3), Outcome.Silent), libraryAct(open(8, row = 3), Action.MoveDown))
+        assertEquals(LibraryStep(open(8, row = 2), Outcome.Moved), libraryAct(open(8, row = 3), Action.MoveUp))
         assertEquals(LibraryStep(open(8), Outcome.Silent), libraryAct(open(8), Action.MoveUp))
     }
 
     @Test
     fun eachRowClosesThePanelAndGivesItsEffect() {
-        val effects = listOf(LibraryEffect.Pin("p2/.Main"), LibraryEffect.Hide("p2/.Main"), LibraryEffect.AppInfo("p2/.Main"))
+        val effects = listOf(LibraryEffect.Pin("p2/.Main"), LibraryEffect.Hide("p2/.Main"), LibraryEffect.Profile("p2"), LibraryEffect.AppInfo("p2/.Main"))
         effects.forEachIndexed { row, effect ->
             assertEquals(
                 LibraryStep(state(8, focus = 2), Outcome.Confirmed, effect),
@@ -156,6 +158,16 @@ class LibraryStateTest {
         page.state = page.state.focusOn("p7/.Main")
         page.select(LibraryOption.Hide)
         assertEquals("p6/.Main", page.state.focus)
+    }
+
+    @Test
+    fun appProfileRowChangesNoLevelAndNamesThePackage() {
+        val page = Page(apps(8))
+        page.state = page.state.focusOn("p3/.Main")
+        assertEquals(Outcome.Confirmed, page.select(LibraryOption.Profile))
+        assertEquals(listOf("p3"), page.profiles)
+        assertEquals(HubState(), page.store)
+        assertEquals(state(8, focus = 3), page.state)
     }
 
     @Test
@@ -235,7 +247,8 @@ class LibraryStateTest {
     @Test
     fun tapOnARowRunsIt() {
         assertEquals(LibraryStep(state(8), Outcome.Confirmed, LibraryEffect.Hide("p0/.Main")), open(8).tapOption(1))
-        assertEquals(LibraryStep(open(8), Outcome.Silent), open(8).tapOption(3))
+        assertEquals(LibraryStep(state(8), Outcome.Confirmed, LibraryEffect.Profile("p0")), open(8).tapOption(2))
+        assertEquals(LibraryStep(open(8), Outcome.Silent), open(8).tapOption(4))
         assertEquals(LibraryStep(state(8), Outcome.Silent), state(8).tapOption(0))
     }
 

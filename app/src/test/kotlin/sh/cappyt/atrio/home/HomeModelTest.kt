@@ -80,9 +80,9 @@ class HomeModelTest {
     // Options
 
     @Test
-    fun anAppHasFiveOptionsAndTheLibraryPlateNone() {
+    fun anAppHasSixOptionsAndTheLibraryPlateNone() {
         assertEquals(
-            listOf(PlateOption.Move, PlateOption.Unpin, PlateOption.Hide, PlateOption.AppInfo, PlateOption.Settings),
+            listOf(PlateOption.Move, PlateOption.Unpin, PlateOption.Hide, PlateOption.Profile, PlateOption.AppInfo, PlateOption.Settings),
             home.options,
         )
         assertEquals(emptyList(), library.options)
@@ -98,9 +98,9 @@ class HomeModelTest {
         val open = home.copy(panel = 0)
         assertEquals(Step(open, Outcome.Silent), open.handle(Action.MoveUp))
         assertEquals(Step(open.copy(panel = 1), Outcome.Moved), open.handle(Action.MoveDown))
-        val last = open.copy(panel = 4)
+        val last = open.copy(panel = 5)
         assertEquals(Step(last, Outcome.Silent), last.handle(Action.MoveDown))
-        assertEquals(Step(open.copy(panel = 3), Outcome.Moved), last.handle(Action.MoveUp))
+        assertEquals(Step(open.copy(panel = 4), Outcome.Moved), last.handle(Action.MoveUp))
         val one = library.copy(panel = 0)
         assertEquals(Step(one, Outcome.Silent), one.handle(Action.MoveDown))
     }
@@ -140,13 +140,25 @@ class HomeModelTest {
     }
 
     @Test
+    fun theProfileRowOpensTheProfileOfThePackage() {
+        assertEquals(Step(home, Outcome.Confirmed, Effect.Profile("a")), home.copy(panel = 3).handle(Action.Confirm))
+        assertEquals(Step(home.copy(focus = 1), Outcome.Confirmed, Effect.Profile("b")), home.copy(focus = 1, panel = 3).handle(Action.Confirm))
+    }
+
+    @Test
+    fun theProfileRowComesBeforeTheInfoRow() {
+        val options = home.options
+        assertEquals(options.indexOf(PlateOption.Profile) + 1, options.indexOf(PlateOption.AppInfo))
+    }
+
+    @Test
     fun theInfoRowOpensTheAppInfo() {
-        assertEquals(Step(home, Outcome.Confirmed, Effect.AppInfo("a/A")), home.copy(panel = 3).handle(Action.Confirm))
+        assertEquals(Step(home, Outcome.Confirmed, Effect.AppInfo("a/A")), home.copy(panel = 4).handle(Action.Confirm))
     }
 
     @Test
     fun theSettingsRowOpensTheSettingsForAnApp() {
-        assertEquals(Step(home, Outcome.Opened, Effect.OpenSettings), home.copy(panel = 4).handle(Action.Confirm))
+        assertEquals(Step(home, Outcome.Opened, Effect.OpenSettings), home.copy(panel = 5).handle(Action.Confirm))
     }
 
     @Test
@@ -329,8 +341,9 @@ class HomeModelTest {
 
     @Test
     fun aTapOnARowOfThePanelRunsIt() {
-        assertEquals(Step(home, Outcome.Confirmed, Effect.AppInfo("a/A")), home.copy(panel = 0).tapOption(3))
+        assertEquals(Step(home, Outcome.Confirmed, Effect.Profile("a")), home.copy(panel = 0).tapOption(3))
+        assertEquals(Step(home, Outcome.Confirmed, Effect.AppInfo("a/A")), home.copy(panel = 0).tapOption(4))
         assertEquals(Step(home, Outcome.Silent), home.tapOption(3))
-        assertEquals(Step(home.copy(panel = 0), Outcome.Silent), home.copy(panel = 0).tapOption(5))
+        assertEquals(Step(home.copy(panel = 0), Outcome.Silent), home.copy(panel = 0).tapOption(6))
     }
 }

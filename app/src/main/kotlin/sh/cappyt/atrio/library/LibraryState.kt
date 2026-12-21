@@ -9,7 +9,7 @@ import sh.cappyt.atrio.input.Outcome
 const val LIBRARY_COLUMNS = 6
 
 /** The rows of the options panel, in their order. */
-enum class LibraryOption { Pin, Hide, AppInfo }
+enum class LibraryOption { Pin, Hide, Profile, AppInfo }
 
 /**
  * What the Library page shows: its apps in name order, the count of Hidden Apps, and the component in focus.
@@ -45,6 +45,7 @@ sealed interface LibraryEffect {
     data class Start(val component: String) : LibraryEffect
     data class Pin(val component: String) : LibraryEffect
     data class Hide(val component: String) : LibraryEffect
+    data class Profile(val packageName: String) : LibraryEffect
     data class AppInfo(val component: String) : LibraryEffect
 }
 
@@ -117,6 +118,7 @@ private fun panelAct(state: LibraryState, action: Action, row: Int, component: S
         when (LibraryOption.entries[FocusRow.clamp(row, LibraryOption.entries.size)]) {
             LibraryOption.Pin -> LibraryEffect.Pin(component)
             LibraryOption.Hide -> LibraryEffect.Hide(component)
+            LibraryOption.Profile -> LibraryEffect.Profile(component.substringBefore('/'))
             LibraryOption.AppInfo -> LibraryEffect.AppInfo(component)
         },
     )
