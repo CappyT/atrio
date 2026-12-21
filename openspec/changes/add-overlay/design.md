@@ -243,7 +243,7 @@ Rejected: `Home` "Session" in the legend of the Device Panel. With the three ent
 
 Screenshot:
 
-- The service calls `takeScreenshot` on the default display. Atrio writes the image as PNG to `MediaStore.Images`, folder `Pictures/Screenshots`, name `Screenshot_<yyyyMMdd-HHmmss>_<package>.png`.
+- The service waits until the Overlay window is gone, at most 1 s, then 50 ms more. It then calls `takeScreenshot` on the default display. The file name uses the package that was in front at the confirm. Atrio writes the image as PNG to `MediaStore.Images`, folder `Pictures/Screenshots`, name `Screenshot_<yyyyMMdd-HHmmss>_<package>.png`.
 - `onFailure` of the callback, or a failed write, shows "Screenshot failed".
 
 Rejected: `performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)`. It works, but the screenshot UI of the system takes the focus from the app for about 4 s (measured).
@@ -252,7 +252,8 @@ Close the app:
 
 - The close command runs on the client `root` with a limit of 5 s: `am force-stop <package>; sleep 0.3; pidof <package>`. An output that is not empty means the app still runs.
 - `SessionCommands` in `overlay` builds the command. It refuses a package that does not match `[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+`, and sends nothing for it.
-- When the app still runs, the message window shows "<label> did not close" over the home screen. The firmware does not stop an app that has an enabled accessibility service (decompiled).
+- When the app still runs, when the package check refuses the package, or when the root call fails, the Hub goes home and the message window shows "<label> did not close".
+- With nothing in front, the screenshot and the close only close the Overlay. The firmware does not stop an app that has an enabled accessibility service (decompiled).
 
 The record row shows "Record", or "Stop recording" during a recording. The time of the recording shows only in the bar, after the record mark. It counts only the recorded frames, as `mm:ss`, and as `h:mm:ss` from one hour.
 
@@ -274,7 +275,8 @@ Start:
 
 Pause:
 
-- The service calls `setPaused(true)` when the Overlay opens, and `setPaused(false)` when it closes.
+- The service calls `setPaused(true)` before it adds the Overlay window, and `setPaused(false)` after it removes the window, at the end of the close.
+- A recording that starts from the Overlay is paused until the Overlay window is gone.
 - While paused, the encoders drop the video frames and the sound. The muxer shifts the next timestamps by the paused time, so the file has no gap and no frame of the Overlay.
 - A stop from the Overlay therefore ends the file at the moment the Overlay opened.
 

@@ -171,7 +171,7 @@ Commands:
     - On the device, a long press of Home on the home screen does not open the Overlay.
     - Each Home of these checks goes through `sendevent`, as the header says.
     - On the device, with the service on, `settings put system prevent_press_home_accidentally 1` turns `homeProtection` on and the vendor key back to 0 within 2 s. With the service turned off through the list, the vendor key is 1. The script sets the start values again.
-- [ ] 4.2 `logic` Needs: 4.1, 2.4. Writes: `M/*.kt`, `T/*.kt`, `app/src/main/AndroidManifest.xml`.
+- [x] 4.2 `logic` Needs: 4.1, 2.4. Writes: `M/*.kt`, `T/*.kt`, `app/src/main/AndroidManifest.xml`.
   - Wire the session actions of the design section "Session actions" in `OverlayService`, and the recording: the manifest entries of `CaptureActivity` and `RecordService`, the permissions of the recording, the notification, the pause while the Overlay is open, the record mark of the bar, and the events as messages.
   - Check:
     - On the device, the screenshot row over the stand-in game makes one new file in `Pictures/Screenshots`, and the image has no part of the Overlay, the bar or a message. The script removes the file.
