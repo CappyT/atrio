@@ -72,7 +72,7 @@ Atrio takes the Home protection over from the vendor key.
 - Give back: in `onUnbind`, the service writes 1 to the vendor key when `homeProtection` is true. The vendor protection then acts while Atrio cannot.
 - At each start of the process of the Hub, `HomeHandover.atStart` covers a process that died without `onUnbind`. When `enabled_accessibility_services` does not hold the entry of the service and `homeProtection` is true, it writes 1 to the vendor key. The Hub runs it before the setup step.
 - The Overlay section of the settings has the switch "Home protection". It changes only `homeProtection`.
-- When the owner turns the vendor key on again in Handheld Settings, the next start of the Hub takes it over again.
+- When the owner turns the vendor key on again in Handheld Settings, the watch takes it over again at once.
 - `VendorKeys.HomeProtection` names the key.
 
 Rejected: read the vendor key and apply its rule in the service. With the vendor key at 1, the vendor listener likely swallows the first press before the key filter sees it. The rule of Atrio would then never run.
@@ -92,7 +92,7 @@ The import table of phase 1 gains two shared packages and changes one.
 - `ProcessWide` gains the store of the process and the client `readRoot`. `Hub` and the service use the same store.
 - The service runs in the process of Atrio.
 - A file of the base package, the manifest and the Gradle files have one owner at a time: the wiring task of `tasks.md`.
-- The version catalog gets no new entry. The service hosts Compose with `ComposeView`. It is its own `LifecycleOwner` and `SavedStateRegistryOwner`, with the libraries that the app has.
+- The version catalog gets no new entry. The service hosts Compose with `ComposeView`. A small owner object of the windows is the `LifecycleOwner` and the `SavedStateRegistryOwner`, with the libraries that the app has.
 
 Rejected: the service in a process of its own. It would need a second store, second clients and a second set of Command Tiles, and the two processes would write the same files.
 
@@ -113,7 +113,7 @@ Rejected: the service in a process of its own. It would need a second store, sec
 - `onKeyEvent` answers on the main thread within 5 ms. It consumes only the Home button, as the section "Home key" says. Every other key goes on, so the Overlay window gets the gamepad keys.
 - `onAccessibilityEvent` feeds `FrontApp`. It does no binder call: `FrontApp` runs the activity check on a thread of its own.
 - The service sets `ProcessWide.overlayConnected` to true in `onServiceConnected` and to false in `onUnbind`. The settings show that flag.
-- The service runs the take, the watch and the give back of the section "Home protection". A take whose root write fails runs again 1 s later, at most 3 times. The give back runs in a scope that outlives the service.
+- The service runs the take, the watch and the give back of the section "Home protection". A take makes at most 3 attempts, 1 s apart, when its root write fails. The give back runs in a scope that outlives the service.
 - The receiver of `ACTION_SCREEN_OFF` and `ACTION_USER_PRESENT` is exported: System UI sends `ACTION_USER_PRESENT`, and a receiver that is not exported does not get it (measured). Both actions are protected broadcasts, so no app can send them.
 - The service holds the three windows, the `OverlayHost` and a `MessageTimer`.
 - At `ACTION_SCREEN_OFF`, the service cancels an open Home press and its long press timer, removes the Overlay window at once (also during its close), removes the bar window and stops the readings. The long press timer opens the Overlay only while the screen is on and unlocked. `Recorder` stops a recording on its own. At `ACTION_USER_PRESENT`, the service shows the bar window again when the rules of the section "Windows" allow it.
@@ -190,7 +190,8 @@ Layout, as in `docs/design/screens/5-overlay.png`, with the sizes of the section
 - The bar sits at the top left, at the place of the bar window.
 - The session panel is a `ListPanel` with the label of the app as its title. It sits 14 dp from the left and the bottom, and slides in from the left over 150 ms.
 - The Device Panel sits at the right, as on the home screen. It slides in from the right over 150 ms.
-- The close fades and slides out over 120 ms. The open gives the sound of a page that opens. The close gives the sound of `Back`.
+- The close fades and slides out over 120 ms. The open gives the sound of a page that opens. Each close, the Home button included, gives the sound and the haptic of `Back`.
+- The service builds the sound tracks at the Home down that starts the long press timer, so the open sound is ready at the open. It frees them when the press ends with no open, and at the close.
 - The key that closes the Overlay acts on its down. The Overlay window keeps the focus until the up of that key, or for at most 300 ms, so the app gets no up without a down. Then it stops taking the focus, and the app gets it back.
 
 The Device Panel gains two parameters, and their defaults keep phase 2 as it is:
@@ -282,7 +283,7 @@ Start:
 - Video: a virtual display of 1920 x 1080 into the input surface of an H.264 encoder: profile High, 16 Mbit/s, a key frame each second, at most 60 frames a second.
 - Sound: `AudioRecord` with an `AudioPlaybackCaptureConfiguration` for the usages game, media and unknown, into an AAC-LC encoder: 48 kHz, stereo, 192 kbit/s.
 - `MediaMuxer` writes MPEG-4 into a pending `MediaStore.Video` item: folder `Movies/Atrio`, name `Atrio_<yyyyMMdd_HHmmss>.mp4`.
-- Without the microphone permission, the recording has no sound, and `events` gives `NoSound`.
+- Without the microphone permission, or when the system refuses the capture of app sound, the recording has no sound, and `events` gives `NoSound`.
 - When the capture intent comes back with no result, or the projection fails, the state returns to `Idle`, the notification goes, and `events` gives `Failed`.
 
 Pause:
@@ -441,7 +442,7 @@ The rules of the checks of phases 1 and 2 hold. Rules for this change:
 - [The service sees the key events of each app] -> It acts only on the Home button and keeps no key. Atrio sends nothing off the device.
 - [The service gets the window events of each app] -> It keeps only the package of the app in front.
 - [An app forbids the capture of its sound] -> The recording of that app has no sound, and Android gives no sign of it. The owner hears it in the file.
-- [The setup step writes system settings at each start] -> It writes only when a value differs. It keeps every other accessibility service. The owner can turn the service off in the system settings, and the service then gives the Home protection back to the vendor key.
+- [The setup step writes system settings] -> It writes until all its commands succeed once, then never again. `HomeHandover.atStart` only reads the list at each start. It keeps every other accessibility service. The owner can turn the service off in the system settings, and the service then gives the Home protection back to the vendor key.
 - [The process dies, and the owner turns the service off before it starts again] -> No `onUnbind` runs. The next start of the Hub gives the Home protection back to the vendor key.
 - [The microphone permission looks like a microphone use] -> The recording uses only the capture of the apps. The spec of `privacy` states it.
 - [A recording fills the storage] -> It stops under 500 MB free.
