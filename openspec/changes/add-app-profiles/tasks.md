@@ -52,7 +52,7 @@ Commands:
     - JVM tests pass for the release after a switch between two profiles, a removal while the app is in front, `Edited` for an app with no profile and no active package, `Stop` with and without an active package, `Front(Hub, false)` after a live return, and a value missing from `device`.
     - JVM tests pass for the validity of a profile: empty, fan speed with the custom fan mode, fan speed with another fan mode.
     - JVM tests pass for the codec: each value, an unknown name, a number that its value does not take, a refresh rate of 90, a profile that is not valid after the drop, a state with a fan speed and no custom fan mode, and a round trip of a profile and of a state.
-- [ ] 2.2 `logic` Needs: 2.1. Writes: `M/store/**`, `T/store/**`, `M/SettingOption.kt`, `T/SettingOptionTest.kt`.
+- [x] 2.2 `logic` Needs: 2.1. Writes: `M/store/**`, `T/store/**`, `M/SettingOption.kt`, `T/SettingOptionTest.kt`.
   - Add the two fields of the design section "Store" to `HubState` and `HubStore`, `HubStore.updateNow`, and the keys of `atrio.set`. `atrio.set` checks a profile text with `ProfileCodec.profile`.
   - Check:
     - JVM tests pass: a store of phase 3 loads with the defaults, each field survives `updateNow` and a new read, and `removePackage` keeps the profile.

@@ -88,7 +88,7 @@ data class AppProfile(val values: Map<ProfileValue, Int>)
 - The values are texts of `ProfileCodec`.
 - `HubStore` gains `updateNow(transform)`: it writes with `commit()`. The driver and the editor use it, so the state is on disk before the first write to the device.
 - `removePackage` of phase 1 does not touch `profiles`: a profile of an app that is not installed stays.
-- The debug option `atrio.set` takes `profile:<package>=<codec text>`, `profile:<package>=null` and `profile_state=null`.
+- The debug option `atrio.set` takes `profile:<package>=<codec text>`, `profile:<package>=null` and `profile_state=null`. It stores the codec text of the parsed profile, so a pair that the codec drops never reaches the store.
 
 ### Codec
 
