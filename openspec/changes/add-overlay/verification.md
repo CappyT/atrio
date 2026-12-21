@@ -27,7 +27,7 @@ window of Atrio).
 |---|---|---|---|
 | device-functions | Readings are available | pass | `.scratch/checks/5.4/v1-hub.log`, `.scratch/checks/5.4/v1-hub-panel0.png`, `.scratch/checks/5.4/v1-hub-panel[0-3].xml` |
 | device-functions | Another app is in front | pass | `.scratch/checks/5.4/v4-bar.log` |
-| device-functions | Readings bar over apps | pass | `.scratch/checks/5.4/v4-bar.log` |
+| device-functions | Performance bar over apps | pass | `.scratch/checks/5.4/v4-bar.log` |
 | gamepad-navigation | Back on the home screen | pass | `.scratch/checks/5.4/v1-hub.log`, `.scratch/checks/5.4/v1-hub-home0.xml`, `.scratch/checks/5.4/v1-hub-home1.xml` |
 | gamepad-navigation | Back from the Library | pass | `.scratch/checks/5.4/v1-hub.log`, `.scratch/checks/5.4/v1-hub-home-right.png`, `.scratch/checks/5.4/v1-hub-home-back.png` |
 | gamepad-navigation | Device button on the Library | pass | `.scratch/checks/5.4/v1-hub.log`, `.scratch/checks/5.4/v1-hub-library-panel.png` |
@@ -68,13 +68,13 @@ window of Atrio).
 | overlay | Owner turned the service off | pass | `.scratch/checks/5.4/v7-service.log`, `.scratch/checks/5.4/v7-service-settings-owner-off.png` |
 | privacy | Owner speaks during a recording | owner session | - |
 | privacy | Saved recording | pass | `.scratch/checks/5.4/v6-record.log` |
-| readings-bar | All readings | pass | `.scratch/checks/5.4/v4-bar.log`, `.scratch/checks/5.4/v4-bar-bar-over-game.png` |
-| readings-bar | Frame rate cannot be read | pass | `.scratch/checks/5.4/v4-bar.log`, `.scratch/checks/5.4/v4-bar-first[1-4].png` |
-| readings-bar | Frame rate of a game (display at 60 Hz) | pass | `.scratch/checks/5.4/v4-bar.log`, `.scratch/checks/5.4/v4-bar-fps[1-6].png` |
-| readings-bar | Height | pass | `.scratch/checks/5.4/v4-bar.log` |
-| readings-bar | Game with the bar on | pass | `.scratch/checks/5.4/v4-bar.log`, `.scratch/checks/5.4/v4-bar-touch-bar.txt` |
-| readings-bar | Back to the Hub | pass | `.scratch/checks/5.4/v4-bar.log`, `.scratch/checks/5.4/v4-bar-bar-hub.png` |
-| readings-bar | Bar off | pass | `.scratch/checks/5.4/v4-bar.log` |
+| performance-bar | All readings | pass | `.scratch/checks/5.4/v4-bar.log`, `.scratch/checks/5.4/v4-bar-bar-over-game.png` |
+| performance-bar | Frame rate cannot be read | pass | `.scratch/checks/5.4/v4-bar.log`, `.scratch/checks/5.4/v4-bar-first[1-4].png` |
+| performance-bar | Frame rate of a game (display at 60 Hz) | pass | `.scratch/checks/5.4/v4-bar.log`, `.scratch/checks/5.4/v4-bar-fps[1-6].png` |
+| performance-bar | Height | pass | `.scratch/checks/5.4/v4-bar.log` |
+| performance-bar | Game with the bar on | pass | `.scratch/checks/5.4/v4-bar.log`, `.scratch/checks/5.4/v4-bar-touch-bar.txt` |
+| performance-bar | Back to the Hub | pass | `.scratch/checks/5.4/v4-bar.log`, `.scratch/checks/5.4/v4-bar-bar-hub.png` |
+| performance-bar | Bar off | pass | `.scratch/checks/5.4/v4-bar.log` |
 | session-actions | Panel over a game | pass | `.scratch/checks/5.4/v3-overlay.log`, `.scratch/checks/5.4/v3-overlay-open.png` |
 | session-actions | Panel during a recording | pass | `.scratch/checks/5.4/v8-long.log`, `.scratch/checks/5.4/v8-long-L-overlay.png` |
 | session-actions | Resume a game | pass | `.scratch/checks/5.4/v3-overlay.log` |
@@ -151,7 +151,7 @@ equal to the start list with no Atrio entry, `accessibility_enabled` 1, vendor k
 
 - **device-functions / Readings are available** (pass): the Device Panel shows temperature, fan speed and power (''39°, 3900 giri, 0,0 W' '); after fan_mode 5 the text changed to ''38°, 8100 giri, 0,3 W' ' within about 6 s
 - **device-functions / Another app is in front** (pass): bar off and Overlay closed over the stand-in game: the process of Atrio used +0 CPU ticks in 12 s (pservice +0); with the bar on it used +25 (pservice +0). Indirect evidence: no readings loop runs while nothing shows readings
-- **device-functions / Readings bar over apps** (pass): bar over apps on: the process of Atrio does the readings work (+25 ticks in 12 s against +0 with the bar off) and the bar shows the six readings with no fan speed. That the fan speed is not read is covered by the JVM test of task 2.1 only: no device probe sees a single root read
+- **device-functions / Performance bar over apps** (pass): bar over apps on: the process of Atrio does the readings work (+25 ticks in 12 s against +0 with the bar off) and the bar shows the six readings with no fan speed. That the fan speed is not read is covered by the JVM test of task 2.1 only: no device probe sees a single root read
 - **gamepad-navigation / Back on the home screen** (pass): B on the home screen: the Hub stays in front and the dump of the screen does not change (home0.xml, home1.xml)
 - **gamepad-navigation / Back from the Library** (pass): B from the Library shows the home screen with the same focused plate ('Punktfunk' 'Aperto 3 giorni fa' )
 - **gamepad-navigation / Device button on the Library** (pass): Y on the Library opens the Device Panel (Tutte le impostazioni, Chiudi in the dump); the Hub is still the top activity
@@ -166,7 +166,7 @@ equal to the start list with no Atrio entry, `accessibility_enabled` 1, vendor k
 - **home-screen / Owner turns the vendor setting on again** (pass): protection off (switch off), settings put system prevent_press_home_accidentally 1: the vendor key is 0 again after 0.03 s and the Home protection switch reads on (shot v7-service-protection-after-take.png)
 - **home-screen / Service off (Home protection)** (pass): Home protection on, service taken out of the list: the vendor key is 1 after 0.03 s (the list write and the poll included)
 - **hub-settings / Open the settings** (pass): Start opens the settings: sections Sfondo, Icone, Suoni e vibrazione, Overlay, App nascoste, Informazioni; the first section pill is lit (pixel 253 246 234; second 38 41 64)
-- **hub-settings / Turn the bar on** (pass): switch of 'Letture sopra le app' turned on in the page (shots v4-bar-sw-bar-on-*.png), stand-in game started: AtrioBar window shown over it, focus stays on the game (shot v4-bar-bar-over-game.png)
+- **hub-settings / Turn the bar on** (pass): switch of 'Barra performance' turned on in the page (shots v4-bar-sw-bar-on-*.png), stand-in game started: AtrioBar window shown over it, focus stays on the game (shot v4-bar-bar-over-game.png)
 - **hub-settings / Switch state survives** (pass): bar switch on; service off, am force-stop (process gone), service on, Hub started: the switch reads on in a screenshot of the page (shots v4-bar-sw-bar-survives-before.png). No device reboot: adb reboot is forbidden here
 - **hub-settings / Turn the Home protection off** (pass): switch turned off in the page (screenshots v2-home-sw-protection-off-*.png); one short press over the stand-in game shows the Hub
 - **hub-settings / Service off (Overlay section)** (pass): service off: the row read [| Spento ]; A on the row wrote the list with the service and kept the other three; the row reads [| Attivo ] (shots v7-service-settings-off.png, v7-service-settings-after-turn-on.png)
@@ -192,13 +192,13 @@ equal to the start list with no Atrio entry, `accessibility_enabled` 1, vendor k
 - **overlay / Owner turned the service off** (pass): service taken out of the list (setup was done), process ended with am force-stop, Hub started again: the list is still the start list after 6 s and the row reads [Spento ]
 - **privacy / Owner speaks during a recording** (owner session): Needs the owner to speak near the device during a recording. The recorder uses only the playback capture of the apps (design, Recording): no microphone source. The recording had no voice input in any run here.
 - **privacy / Saved recording** (pass): the file is in Movies/Atrio of the shared storage (media row relative_path above); Atrio does not request android.permission.INTERNET and its process has no inet group (3003): Groups:1015 1078 1079 9997 20216 50216 
-- **readings-bar / All readings** (pass): bar over the game, OCR [GOfps 18% @W33GB § 40° 7+03W 13:38 ]: frame rate, CPU load, memory, temperature, power and the clock, in that order (shot v4-bar-bar-over-game.png)
-- **readings-bar / Frame rate cannot be read** (pass): Indirect. A failing frame read cannot be forced on the device. The first read of the Overlay bar has no frame rate and no CPU load by design, so the bar shows the others with no gap. Screenshots taken while the Home key was still held, OCR of the bar: | 1: [@33GB § 43° 7 O5W 13:39 ] | 2: [@33GB & 43° 417W 13:39 ] | 3: [@33GB & 43° 417W 13:39 ] | 4: [59fps 118% W33GB § 46° 726W 13:39 ]. The failing-call path is covered by the JVM tests of task 2.1 only.
-- **readings-bar / Frame rate of a game (display at 60 Hz)** (pass): display at 60 Hz, stand-in draws every frame: bar frame rate samples (OCR of 6 screenshots, 1 s apart): 60 60 61 60 61 60, all within 55 to 62
-- **readings-bar / Height** (pass): AtrioBar window frame frame=[32,32][929,97] is 65 px high at density 369: 28 dp is 64.6 px, which a window rounds up to 65 px (28.2 dp by division). Six readings shown
-- **readings-bar / Game with the bar on** (pass): bar over apps on, stand-in game started from am start: bar window at the top left, no focus on it, game keeps the focus Also RB-bar-no-touch: touch held at the centre of the bar (480,64): the dispatcher gave it to name='2581e30 sh.cappyt.atrio.test/sh.cappyt.atrio.standin.StandInGame' only
-- **readings-bar / Back to the Hub** (pass): bar on over the game, short Home: the Hub is in front and there is no AtrioBar window (shot v4-bar-bar-hub.png)
-- **readings-bar / Bar off** (pass): readings bar over apps off (switch default), stand-in game in front, Overlay closed: no AtrioBar window Also RB-bar-off-again: switch turned off in the page, stand-in game in front: no AtrioBar window
+- **performance-bar / All readings** (pass): bar over the game, OCR [GOfps 18% @W33GB § 40° 7+03W 13:38 ]: frame rate, CPU load, memory, temperature, power and the clock, in that order (shot v4-bar-bar-over-game.png)
+- **performance-bar / Frame rate cannot be read** (pass): Indirect. A failing frame read cannot be forced on the device. The first read of the Overlay bar has no frame rate and no CPU load by design, so the bar shows the others with no gap. Screenshots taken while the Home key was still held, OCR of the bar: | 1: [@33GB § 43° 7 O5W 13:39 ] | 2: [@33GB & 43° 417W 13:39 ] | 3: [@33GB & 43° 417W 13:39 ] | 4: [59fps 118% W33GB § 46° 726W 13:39 ]. The failing-call path is covered by the JVM tests of task 2.1 only.
+- **performance-bar / Frame rate of a game (display at 60 Hz)** (pass): display at 60 Hz, stand-in draws every frame: bar frame rate samples (OCR of 6 screenshots, 1 s apart): 60 60 61 60 61 60, all within 55 to 62
+- **performance-bar / Height** (pass): AtrioBar window frame frame=[32,32][929,97] is 65 px high at density 369: 28 dp is 64.6 px, which a window rounds up to 65 px (28.2 dp by division). Six readings shown
+- **performance-bar / Game with the bar on** (pass): bar over apps on, stand-in game started from am start: bar window at the top left, no focus on it, game keeps the focus Also RB-bar-no-touch: touch held at the centre of the bar (480,64): the dispatcher gave it to name='2581e30 sh.cappyt.atrio.test/sh.cappyt.atrio.standin.StandInGame' only
+- **performance-bar / Back to the Hub** (pass): bar on over the game, short Home: the Hub is in front and there is no AtrioBar window (shot v4-bar-bar-hub.png)
+- **performance-bar / Bar off** (pass): performance bar over apps off (switch default), stand-in game in front, Overlay closed: no AtrioBar window Also RB-bar-off-again: switch turned off in the page, stand-in game in front: no AtrioBar window
 - **session-actions / Panel over a game** (pass): session panel shows the title [eh cannut atrio tect ] and the rows Riprendi, Screenshot, Registra, Chiudi app. The stand-in has no application label, so the title is its package name
 - **session-actions / Panel during a recording** (pass): Overlay opened 120.3 s after the start of a recording: the record row reads 'Ferma registrazione' (OCR [sh.cappuyt.atrio.test (o) Screenshot ® Ferma registrazione X Chiudi app ]) and the bar of the Overlay reads 02:00 (OCR [© 02:00 120fps 1' 27% @W33GB § 46° 409\ ]; the recorded time counts frames, and the display updates each second, so 01:59 to 02:01 is the 2 minute mark) (shot v8-long-L-overlay.png)
 - **session-actions / Resume a game** (pass): A on the resume row closed the Overlay (focus StandInGame); the next A reached the stand-in game (2 log lines)

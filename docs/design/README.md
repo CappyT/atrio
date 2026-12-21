@@ -12,8 +12,8 @@ The owner approved this design on 2026-12-17. It is the reference for every scre
 | Device Panel | [3-device-panel.png](screens/3-device-panel.png) |
 | Device Page | [4-device-page.png](screens/4-device-page.png) |
 | Overlay | [5-overlay.png](screens/5-overlay.png) |
-| Readings bar, picked | [6-readings-bar-1.png](screens/6-readings-bar-1.png) |
-| Readings bar, not picked | [6-readings-bar-2.png](screens/6-readings-bar-2.png), [6-readings-bar-3.png](screens/6-readings-bar-3.png) |
+| Performance bar, picked | [6-performance-bar-1.png](screens/6-performance-bar-1.png) |
+| Performance bar, not picked | [6-performance-bar-2.png](screens/6-performance-bar-2.png), [6-performance-bar-3.png](screens/6-performance-bar-3.png) |
 
 The glyphs in the mock are placeholders. The app shows the real icon of each app.
 
@@ -29,9 +29,9 @@ Ten glyphs and the record mark are not in the other screens of the mock. The gly
 | `Power` | A circle that is open at the top, with a vertical line through the opening | Glyph of a Command Tile |
 | `Network` | A globe: a circle with a horizontal line and a vertical ellipse | Glyph of a Command Tile |
 | `Rocket` | A rocket that points up and to the right, with one round window and two fins | Glyph of a Command Tile |
-| `Memory` | A memory stick: a rounded rectangle of 18 x 10 units, three short ticks inside, three feet below | Readings bar: memory in use |
+| `Memory` | A memory stick: a rounded rectangle of 18 x 10 units, three short ticks inside, three feet below | Performance bar: memory in use |
 | `Camera` | A camera body with a round lens and a small bump on top | Session panel: screenshot |
-| Record mark | A filled circle of 8 dp in Record, not a line glyph | Readings bar and session panel: recording |
+| Record mark | A filled circle of 8 dp in Record, not a line glyph | Performance bar and session panel: recording |
 
 ## Direction: Diorama
 
@@ -153,7 +153,7 @@ Sizes that the style sheet of the mock gives. Positions are from the screen edge
 
 | Element | Size |
 |---|---|
-| Readings bar | 14 dp from the left and the top, 28 dp high, Ink at 0.92, radius 14 dp, 12 dp padding at each side |
+| Performance bar | 14 dp from the left and the top, 28 dp high, Ink at 0.92, radius 14 dp, 12 dp padding at each side |
 | Reading in the bar | 15 sp, weight 650, glyph 16 dp, 4 dp to its text, 13 dp between readings. Order: frame rate, CPU load, memory in use, temperature, power, clock. Frame rate and clock have no glyph |
 | Record mark in the bar | First in the bar, 6 dp to the time of the recording, 13 dp to the frame rate |
 | List panel | 14 dp from the left and the bottom, 264 dp wide, Ink at 0.96, radius 20 dp, padding 16 dp |

@@ -53,6 +53,10 @@ _Avoid_: Settings, handheld settings
 The **Device Panel** drawn over a running app, plus live readings such as frame rate and temperature. The owner opens it with a long press of the Home button.
 _Avoid_: Floating window, game assistant, HUD
 
+**Performance bar**:
+The bar of live readings at the top left of the **Overlay**: frame rate, CPU load, memory in use, temperature, power and clock. A switch keeps it over each app while the Overlay is closed.
+_Avoid_: Readings bar, readings over apps, HUD
+
 **App Profile**:
 The **Device Function** and **Tuning** values that apply while one app is in the foreground. The previous values return when the app leaves it.
 _Avoid_: Per-game config, scheme

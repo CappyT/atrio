@@ -20,11 +20,11 @@ When an app other than the Hub is in front and the screen is unlocked, a long pr
 - **THEN** the Overlay does not open
 
 ### Requirement: Layout
-The Overlay SHALL draw a veil over the app, the readings bar at the top left, the session panel at the bottom left and the Device Panel at the right. The Device Panel SHALL have the content and the behaviour of the Device Panel of the home screen.
+The Overlay SHALL draw a veil over the app, the performance bar at the top left, the session panel at the bottom left and the Device Panel at the right. The Device Panel SHALL have the content and the behaviour of the Device Panel of the home screen.
 
 #### Scenario: Overlay opens
 - **WHEN** the Overlay opens over an app
-- **THEN** the readings bar, the session panel with the name of the app, and the Device Panel are shown over the veil
+- **THEN** the performance bar, the session panel with the name of the app, and the Device Panel are shown over the veil
 
 ### Requirement: The app gets no input
 While the Overlay is open, no button press and no touch SHALL reach the app below it.
@@ -64,10 +64,14 @@ In the Overlay, L1 SHALL move the focus to the session panel and R1 SHALL move i
 - **THEN** the device holds the Sport fan mode, and the game stays below the Overlay
 
 ### Requirement: Way to the Device Page
-With the Device Panel in focus, the options button SHALL close the Overlay and open the Device Page of the Hub. Back from that Device Page SHALL bring the app back to the front, in the state it had.
+In the Overlay, the options button SHALL close the Overlay and open the Device Page of the Hub, with either panel in focus. Back from that Device Page SHALL bring the app back to the front, in the state it had.
 
 #### Scenario: All settings from the Overlay
 - **WHEN** the Device Panel of the Overlay has the focus and the owner presses X
+- **THEN** the Overlay closes, and the Device Page of the Hub is shown
+
+#### Scenario: All settings from the session panel
+- **WHEN** the Overlay opens and the owner presses X with the resume row in focus
 - **THEN** the Overlay closes, and the Device Page of the Hub is shown
 
 #### Scenario: Back to the game

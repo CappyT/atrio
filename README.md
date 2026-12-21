@@ -115,7 +115,7 @@ A Command Tile runs a shell command that the owner writes in the Commands sectio
 
 The Overlay is a layer over the app in front. A long press of the Home button opens it. It does not open over the Hub or the lock screen.
 
-- The readings bar sits at the top left. The session panel sits at the bottom left, and the Device Panel at the right.
+- The performance bar sits at the top left. The session panel sits at the bottom left, and the Device Panel at the right.
 - The session panel has four rows: Resume, Screenshot, Record and Close app.
 - Screenshot saves a PNG to `Pictures/Screenshots`, with no part of the Overlay in it.
 - Record saves an MP4 with the sound of the apps to `Movies/Atrio`. The file has no frame of the Overlay. Record again, or the action of the notification, stops it. A screen off or less than 500 MB free also stops it.
@@ -124,9 +124,9 @@ The Overlay is a layer over the app in front. A long press of the Home button op
 
 The app below the Overlay loses the focus and gets no key. A game that pauses on a focus loss pauses.
 
-## Readings bar
+## Performance bar
 
-The readings bar shows the frame rate, the CPU load, the memory in use, the temperature, the power and the clock. During a recording it starts with a red mark and the time of the recording. The switch "Readings over apps" in the Overlay section of the settings keeps the bar over each app while the Overlay is closed. The bar takes no touch and no key.
+The performance bar shows the frame rate, the CPU load, the memory in use, the temperature, the power and the clock. During a recording it starts with a red mark and the time of the recording. The switch "Performance bar" in the Overlay section of the settings keeps the bar over each app while the Overlay is closed. The bar takes no touch and no key.
 
 ## Home button and Home protection
 
@@ -137,7 +137,7 @@ The readings bar shows the frame rate, the CPU load, the memory in use, the temp
 
 ## Overlay service and setup
 
-The Overlay needs the accessibility service `sh.cappyt.atrio/.OverlayService`. It takes the Home button from the key filter and draws the Overlay, the readings bar and the messages.
+The Overlay needs the accessibility service `sh.cappyt.atrio/.OverlayService`. It takes the Home button from the key filter and draws the Overlay, the performance bar and the messages.
 
 At each start, after the home role step, the Hub runs these steps through the Root Helper until they all succeed once:
 
@@ -150,7 +150,7 @@ Store fields of this phase:
 
 | Field | Default | Meaning |
 |---|---|---|
-| `readingsOverApps` | false | The readings bar shows over apps |
+| `readingsOverApps` | false | The performance bar shows over apps |
 | `homeProtection` | none | The Home protection of Atrio. None until the service read the vendor setting |
 | `overlaySetupDone` | false | The setup steps above succeeded |
 

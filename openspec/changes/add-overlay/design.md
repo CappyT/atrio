@@ -7,7 +7,7 @@ This change is phase 3 of `docs/roadmap.md`. The motivation is in `proposal.md`,
 - Phases 1 and 2 are the base. Their designs are `openspec/changes/archive/2026-12-18-add-home-hub/design.md` and `openspec/changes/archive/2026-12-18-add-device-panel/design.md`. This file names only what changes or is new.
 - The static facts for this phase are in `docs/device/framework.md`, `docs/device/input.md` (section "Home key path") and `docs/device/game-assistant.md` (sections "Readings" and "Overlay"). They come from decompiled code, AOSP and settings dumps. Group 1 of `tasks.md` measures them.
 - The approved render is `docs/design/screens/5-overlay.png`, with its sizes in the section "Overlay" of `docs/design/README.md`.
-- The owner asked for a readings bar that is more compact than the bar of the render. It adds the CPU load and the memory in use. Task 3.1 draws it.
+- The owner asked for a performance bar that is more compact than the bar of the render. It adds the CPU load and the memory in use. Task 3.1 draws it.
 - `CLAUDE.md` holds the rules of a device script.
 
 Terms of this file:
@@ -15,7 +15,7 @@ Terms of this file:
 - Atrio is the app. The Hub is its home screen and its pages. The service is the accessibility service of Atrio, `OverlayService`.
 - The app in front is the app whose activity has the focus of the system, when that app is not Atrio. In this file, "the app" alone means the app in front.
 - The Overlay window, the bar window and the message window are the three windows that the service draws.
-- The bar is the readings bar. The bar window shows it while the Overlay is closed. The switch "Readings over apps" turns the bar window on.
+- The bar is the performance bar. The bar window shows it while the Overlay is closed. The switch "Performance bar" turns the bar window on.
 - The vendor key is the setting `Settings.System.prevent_press_home_accidentally`. The Home protection is the rule of Atrio that asks for a second short press of the Home button within 2 s. The store field `homeProtection` holds its switch.
 - The client `root` and the client `commandRoot` are the two Root Helper clients of phase 2. This change adds the client `readRoot`.
 - The stand-in game is the activity `StandInGame` of the test APK `sh.cappyt.atrio.test`. A device check uses it in place of a game of the owner.
@@ -208,7 +208,7 @@ The Device Panel gains two parameters, and their defaults keep phase 2 as it is:
 | `Home` (L1) | Nothing, no sound | Focus to the session panel, on the resume row |
 | `Library` (R1) | Focus to the Device Panel: a new `focusKey` | Nothing, no sound |
 | `Back`, `Secondary` (Y) | Close the Overlay | Close the Overlay |
-| `Options` (X) | Nothing, no sound | Close the Overlay and open the Device Page |
+| `Options` (X) | Close the Overlay and open the Device Page | Close the Overlay and open the Device Page |
 | `Settings` | Nothing, no sound | Nothing, no sound |
 
 - The handler of the Device Panel is the handler that the panel registers with `PanelActionHandler`. `OverlayHost` keeps it and gives it to `OverlayModel`, and its outcome passes through.
@@ -232,6 +232,17 @@ Rejected: `Home` "Session" in the legend of the Device Panel. With the three ent
 - It collects the failed writes of its `DeviceFunctions` while the Overlay is open, and says them.
 - `report` plays the sound and the haptic of phase 1, with the switches of the store. It calls `Feedback.acquire` at the open and `Feedback.release` at the close.
 - `say` gives the text to the `MessageTimer` of the service. The warning of the Home protection lasts 2 s, and a go home clears it at once.
+
+### Tile of the performance bar
+
+The Device Panel gains a tile for the performance bar, after the tile of the charge limit and before the Command Tiles. The owner asked to switch the bar from the Overlay.
+
+- The tile shows the glyph `Bars` (new: three vertical bars of 6, 11 and 16 units, on one base line) and the label "Barra" (English: "Bar"). It is active, in Accent, while `readingsOverApps` is true.
+- Confirm or a tap switches `readingsOverApps` in the store of the process. The bar window follows the store at once.
+- `PanelHost` gains `performanceBar: StateFlow<Boolean>` and `setPerformanceBar(on: Boolean)`. `Hub` and `OverlayHost` both give the store of the process.
+- The tile shows on the home screen and in the Overlay. It is a setting of Atrio, not a Device Function: the Device Page does not show it.
+
+Rejected: a row of the session panel. The owner chose the tile, which the Device Panel of the home screen shows too.
 
 ### Session actions
 
@@ -321,7 +332,7 @@ Rejected: the reads on the client `root`. A call that hangs holds the slot of it
 
 ### Device Page from the Overlay and back
 
-- `Options` with the Device Panel in focus reads the task id of the app on the client `root`, with a limit of 1 s: `dumpsys activity activities | grep -m1 topResumedActivity`. The Overlay window leaves the app as the top resumed activity (measured).
+- `Options`, with either panel in focus, reads the task id of the app on the client `root`, with a limit of 1 s: `dumpsys activity activities | grep -m1 topResumedActivity`. The Overlay window leaves the app as the top resumed activity (measured).
 - The service keeps the return target in `ProcessWide`, not in the intent: an intent of another app opens the Device Page with no return target.
 - `topTaskId` in `overlay/TopTask.kt` takes the id from the text ` t<id>}` of the line that names the package of the app. It ignores the exit code: `grep -m1` can end `dumpsys` with a broken pipe (measured). Any other output gives no id.
 - The service then closes the Overlay. It stores the return target (the component of the launcher activity of the app, and the task id when it has one) and starts `HomeActivity` with the action `sh.cappyt.atrio.DEVICE_PAGE`. The Hub takes the target once.
@@ -337,7 +348,7 @@ Rejected: `Apps.start` alone. For an app that a Frontend started with a componen
 
 The settings page gains the section "Overlay" between sound and haptics and Hidden Apps. It holds three rows:
 
-- The switch "Readings over apps", for `readingsOverApps`.
+- The switch "Performance bar", for `readingsOverApps`. The store field keeps the name `readingsOverApps`. Only the texts say "performance bar".
 - The switch "Home protection", for `homeProtection`.
 - The row "Overlay service". It shows "On" when `ProcessWide.overlayConnected` is true. Otherwise it shows "Off" with the action "Turn on" in the legend of the row.
 - The switch "Home protection" changes only the store. With the service off, the vendor key keeps its value until the next take.
@@ -395,13 +406,13 @@ The Overlay reuses `panel_legend_page` ("All settings") and `panel_legend_close`
 | `record_notification` | Recording | Registrazione in corso |
 | `record_stop` | Stop | Ferma |
 | `settings_overlay` | Overlay | Overlay |
-| `settings_readings_over_apps` | Readings over apps | Letture sopra le app |
+| `settings_readings_over_apps` | Performance bar | Barra performance |
 | `settings_home_protection` | Home protection | Protezione Home |
 | `settings_overlay_service` | Overlay service | Servizio Overlay |
 | `settings_overlay_on` | On | Attivo |
 | `settings_overlay_off` | Off | Spento |
 | `settings_overlay_turn_on` | Turn on | Attiva |
-| `overlay_service_description` | Opens the Overlay with a long press of Home and shows the readings over apps. | Apre l'Overlay con una pressione lunga di Home e mostra le letture sopra le app. |
+| `overlay_service_description` | Opens the Overlay with a long press of Home and shows the performance bar. | Apre l'Overlay con una pressione lunga di Home e mostra la barra performance sopra le app. |
 
 ### Checks
 

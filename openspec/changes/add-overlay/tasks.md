@@ -120,9 +120,9 @@ Commands:
 
 - [x] 3.1 `UI` Needs: none. Writes: `docs/design/mock.html`, `docs/design/screens/**`, `docs/design/README.md`.
   - Draw three variants of the compact bar of the design section "Readings of the bar" in a new section of `docs/design/mock.html`, over the game background of the Overlay screen. Each variant has a copy with the record mark.
-  - Render each variant at 1920 x 1080 to `docs/design/screens/6-readings-bar-<n>.png` with `google-chrome --headless`.
+  - Render each variant at 1920 x 1080 to `docs/design/screens/6-performance-bar-<n>.png` with `google-chrome --headless`.
   - The owner picks one in the main session, and the main session writes the choice in the README section "Overlay".
-  - Then replace the bar row of the README section "Overlay" with a table "Readings bar": sizes, place, and the colour token of the record mark. Add the shapes of `Memory`, `Camera` and the record mark to the glyph table.
+  - Then replace the bar row of the README section "Overlay" with a table "Performance bar": sizes, place, and the colour token of the record mark. Add the shapes of `Memory`, `Camera` and the record mark to the glyph table.
   - Check:
     - Each variant is at most 28 dp high and shows the six readings in the order of the design.
     - The README holds the sizes and the place of the picked variant, the record mark colour, and the three glyphs.
@@ -185,7 +185,7 @@ Commands:
     - JVM tests pass for the task id from the `topResumedActivity` line: the line of the package, a line of another package, a broken pipe after the line, an empty output.
     - On the device, X in the Device Panel of the Overlay shows the Device Page. B brings the stand-in game back to the front, and `pidof` does not change.
     - On the device, the same holds for the stand-in game started with `am start -n <component> -f 0x10000000`, and `dumpsys activity activities` shows one instance of the stand-in game.
-    - On the device, with "Readings over apps" on, the bar shows over the stand-in game, a tap on the bar reaches the game, and the bar is gone on the home screen. After screen off and unlock, the bar shows again.
+    - On the device, with "Performance bar" on, the bar shows over the stand-in game, a tap on the bar reaches the game, and the bar is gone on the home screen. After screen off and unlock, the bar shows again.
     - On the device, the setup step on a store with `overlaySetupDone` false adds the service and keeps each service of the start list.
     - On the device, the Overlay section shows the state of the service, and its action turns the service on.
     - The script ends with the start values of the list, `accessibility_enabled`, the vendor key, the permissions and the app operation of Atrio, and with `overlaySetupDone`, `homeProtection` and `readingsOverApps` at their defaults.
@@ -218,6 +218,15 @@ Commands:
   - Owner session: the owner opens the Overlay over a real game, changes the fan mode, resumes, takes a screenshot, records 30 s with sound, closes the game, and looks at the bar window.
   - Check:
     - `verification.md` holds what the owner saw for each step.
+- [ ] 5.7 `UI` Needs: 5.6. Writes: `M/*.kt`, `T/*.kt`, `M/overlay/OverlayModel.kt`, `T/overlay/OverlayModelTest.kt`, `M/panel/**`, `T/panel/**`, `M/design/Glyphs.kt`, `D/design/**`, `R/values/strings_*.xml`, `R/values-it/strings_*.xml`, `docs/design/README.md`.
+  - The owner session asked for three changes, now in the design: `Options` opens the Device Page from both panels of the Overlay (section "Overlay layout and focus"); the tile of the performance bar (section "Tile of the performance bar"); the name "Barra performance" / "Performance bar" in each text of the app.
+  - Check:
+    - JVM tests pass for `Options` with the session panel in focus, and for the tile: off to on, on to off, and the state from the store.
+    - `./gw :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` passes.
+    - On the device, X on the resume row of the Overlay over the stand-in game opens the Device Page, and B brings the game back.
+    - On the device, the tile in the Device Panel of the Overlay switches the bar window on and off, and the settings switch follows.
+    - No text of the app says "Letture" or "Readings" for the bar.
+    - The glyph `Bars` is in the glyph table of `docs/design/README.md`.
 
 ## Workflow follow-up
 

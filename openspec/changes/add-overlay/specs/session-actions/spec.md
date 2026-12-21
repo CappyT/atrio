@@ -5,7 +5,7 @@ The session actions act on the app in front from the session panel of the Overla
 ## ADDED Requirements
 
 ### Requirement: Session panel
-The session panel SHALL show the name of the app in front and these rows, from the top: resume, screenshot, record, close the app. While a recording runs, the record row SHALL stop the recording, and the readings bar of the Overlay SHALL show the time of the recording.
+The session panel SHALL show the name of the app in front and these rows, from the top: resume, screenshot, record, close the app. While a recording runs, the record row SHALL stop the recording, and the performance bar of the Overlay SHALL show the time of the recording.
 
 #### Scenario: Panel over a game
 - **WHEN** the Overlay opens over Dolphin and no recording runs
@@ -13,7 +13,7 @@ The session panel SHALL show the name of the app in front and these rows, from t
 
 #### Scenario: Panel during a recording
 - **WHEN** the Overlay opens while a recording of 2 minutes runs
-- **THEN** the record row offers to stop the recording, and the readings bar shows 02:00
+- **THEN** the record row offers to stop the recording, and the performance bar shows 02:00
 
 ### Requirement: Resume
 Confirm on the resume row SHALL close the Overlay and give the focus back to the app.
@@ -23,11 +23,11 @@ Confirm on the resume row SHALL close the Overlay and give the focus back to the
 - **THEN** the Overlay closes, and the game gets the button presses again
 
 ### Requirement: Screenshot
-Confirm on the screenshot row SHALL close the Overlay and save an image of the screen to the screenshots folder of the shared pictures of the device. The image SHALL show the app with no Overlay and no readings bar.
+Confirm on the screenshot row SHALL close the Overlay and save an image of the screen to the screenshots folder of the shared pictures of the device. The image SHALL show the app with no Overlay and no performance bar.
 
 #### Scenario: Screenshot of a game
 - **WHEN** the screenshot row has the focus and the owner presses A
-- **THEN** the Overlay closes, a new image is in the screenshots folder within 3 seconds, and the image shows the game with no part of the Overlay or of the readings bar
+- **THEN** the Overlay closes, a new image is in the screenshots folder within 3 seconds, and the image shows the game with no part of the Overlay or of the performance bar
 
 ### Requirement: Start a recording
 Confirm on the record row SHALL close the Overlay and start a recording of the screen and of the sound of the apps. No system dialog SHALL show. A notification SHALL show while the recording runs.
@@ -59,10 +59,10 @@ A recording SHALL hold no frame and no sound of the time while the Overlay is op
 - **THEN** no frame shows the Overlay, and the file is about 10 seconds shorter than the time between start and stop
 
 ### Requirement: Recording is visible
-While a recording runs, the readings bar SHALL show a record mark with the time of the recording.
+While a recording runs, the performance bar SHALL show a record mark with the time of the recording.
 
 #### Scenario: Bar during a recording
-- **WHEN** a recording runs and the readings bar over apps is on
+- **WHEN** a recording runs and the performance bar over apps is on
 - **THEN** the bar shows the record mark and the time of the recording
 
 ### Requirement: Close the app
