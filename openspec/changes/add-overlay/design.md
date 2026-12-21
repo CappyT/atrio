@@ -110,9 +110,10 @@ Rejected: the service in a process of its own. It would need a second store, sec
 - Its config `app/src/main/res/xml/overlay_service.xml` sets `canRequestFilterKeyEvents`, `canTakeScreenshot`, the flag `flagRequestFilterKeyEvents`, the event type `typeWindowStateChanged`, no `packageNames`, no `canRetrieveWindowContent`, and the description `overlay_service_description`.
 - The manifest entry has the permission `android.permission.BIND_ACCESSIBILITY_SERVICE`, so only the system binds it.
 - `onKeyEvent` answers on the main thread within 5 ms. It consumes only the Home button, as the section "Home key" says. Every other key goes on, so the Overlay window gets the gamepad keys.
-- `onAccessibilityEvent` feeds `FrontApp`. It does no binder call: `FrontApp` reads the activity check from a cache that a background thread fills.
+- `onAccessibilityEvent` feeds `FrontApp`. It does no binder call: `FrontApp` runs the activity check on a thread of its own.
 - The service sets `ProcessWide.overlayConnected` to true in `onServiceConnected` and to false in `onUnbind`. The settings show that flag.
-- The service runs the take, the watch and the give back of the section "Home protection".
+- The service runs the take, the watch and the give back of the section "Home protection". A take whose root write fails runs again 1 s later, at most 3 times. The give back runs in a scope that outlives the service.
+- The receiver of `ACTION_SCREEN_OFF` and `ACTION_USER_PRESENT` is exported: System UI sends `ACTION_USER_PRESENT`, and a receiver that is not exported does not get it (measured). Both actions are protected broadcasts, so no app can send them.
 - The service holds the three windows, the `OverlayHost` and a `MessageTimer`.
 - At `ACTION_SCREEN_OFF`, the service closes the Overlay, removes the bar window and stops the readings. `Recorder` stops a recording on its own. At `ACTION_USER_PRESENT`, the service shows the bar window again when the rules of the section "Windows" allow it.
 - When the service disconnects, it removes its windows.
@@ -159,6 +160,7 @@ Rejected: a long press of M1 or M2 at the Controller Driver. The owner maps thos
 - The lock screen comes from `KeyguardManager.isKeyguardLocked` at the down event, not from events.
 - The label comes from the package manager.
 - Before the first event, nothing is in front.
+- Package visibility limits the activity check to apps with a launcher activity. An event of another app changes nothing, so a Home press there follows what was in front before.
 
 Rejected: `UsageStatsManager` or `dumpsys activity` once a second. Both poll, and the service already gets each change as an event.
 
@@ -188,6 +190,7 @@ Layout, as in `docs/design/screens/5-overlay.png`, with the sizes of the section
 - The session panel is a `ListPanel` with the label of the app as its title. It sits 14 dp from the left and the bottom, and slides in from the left over 150 ms.
 - The Device Panel sits at the right, as on the home screen. It slides in from the right over 150 ms.
 - The close fades and slides out over 120 ms. The open gives the sound of a page that opens. The close gives the sound of `Back`.
+- The key that closes the Overlay acts on its down. The Overlay window keeps the focus until the up of that key, or for at most 300 ms, so the app gets no up without a down. Then it stops taking the focus, and the app gets it back.
 
 The Device Panel gains two parameters, and their defaults keep phase 2 as it is:
 
@@ -227,7 +230,7 @@ Rejected: `Home` "Session" in the legend of the Device Panel. With the three ent
 - `tiles`, `runningTile` and `runTile` come from `ProcessWide.commandTiles`. The host collects the tile messages while the Overlay is open.
 - It collects the failed writes of its `DeviceFunctions` while the Overlay is open, and says them.
 - `report` plays the sound and the haptic of phase 1, with the switches of the store. It calls `Feedback.acquire` at the open and `Feedback.release` at the close.
-- `say` gives the text to the `MessageTimer` of the service.
+- `say` gives the text to the `MessageTimer` of the service. The warning of the Home protection lasts 2 s, and a go home clears it at once.
 
 ### Session actions
 

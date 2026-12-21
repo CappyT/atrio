@@ -151,7 +151,7 @@ Commands:
 
 ## 4. Wiring
 
-- [ ] 4.1 `logic` Needs: 1.4, 2.1, 2.2, 2.3, 2.5, 3.3, 3.4. Writes: `M/*.kt`, `T/*.kt`, `app/src/main/AndroidManifest.xml`, `app/src/main/res/xml/overlay_service.xml`, `R/values/strings_service.xml`, `R/values-it/strings_service.xml`.
+- [x] 4.1 `logic` Needs: 1.4, 2.1, 2.2, 2.3, 2.5, 3.3, 3.4. Writes: `M/*.kt`, `T/*.kt`, `app/src/main/AndroidManifest.xml`, `app/src/main/res/xml/overlay_service.xml`, `R/values/strings_service.xml`, `R/values-it/strings_service.xml`.
   - Wire the Overlay with the routes of the design section "Measurements before the wiring": `OverlayService` with its config and its manifest entry, the Home route with `HomePress`, `FrontApp` fed by the events, the three windows of the design section "Windows", the screen off and user present rules, and the take, the watch and the give back of `HomeHandover`.
   - Wire `OverlayHost` of the section "Overlay host", the routing of `OverlayModel`, and the readings while the Overlay is open.
   - Add `ProcessWide.store`, `ProcessWide.readRoot` and `ProcessWide.overlayConnected`. `Hub` uses `ProcessWide.store`.
