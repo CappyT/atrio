@@ -9,7 +9,7 @@ The session panel SHALL show the name of the app in front, the values of its App
 
 #### Scenario: Panel over a game with a profile
 - **WHEN** the Overlay opens over Dolphin, and the profile of Dolphin holds the High Performance mode and the Sport fan mode
-- **THEN** the session panel shows "Profile: High, fan Sport" under "Dolphin"
+- **THEN** the session panel shows "Profile: Maximum, fan Sport" under "Dolphin"
 
 #### Scenario: Panel during a recording
 - **WHEN** the Overlay opens while a recording of 2 minutes runs

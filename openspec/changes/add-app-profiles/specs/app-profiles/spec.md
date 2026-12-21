@@ -85,19 +85,12 @@ The editor SHALL show the name of the app and one row for each value of the prof
 - **THEN** the profile is gone, and the device holds the values of before Dolphin
 
 ### Requirement: No profile without the Overlay service
-Atrio SHALL apply profiles only while the Overlay service is on. The editor SHALL say so when the service is off.
+Atrio SHALL apply profiles only while the Overlay service is on. The editor SHALL say so when the service is off. When the service goes off while a profile is active, Atrio SHALL give the values of before back.
 
 #### Scenario: Service off
 - **WHEN** the Overlay service is off and the owner opens the editor from the Library
 - **THEN** the editor shows that profiles need the Overlay service
 
-### Requirement: Import from Game Assistant
-Once, Atrio SHALL read the table of values for each app of Game Assistant, save each row that holds a value as an App Profile of the same package when that package has no profile, and then empty that table. The Touch Schemes of Game Assistant SHALL stay.
-
-#### Scenario: Rows in the table
-- **WHEN** the table of Game Assistant holds the Retro style for one package, and Atrio starts for the first time with this version
-- **THEN** that package has a profile with the Retro style, the table of Game Assistant is empty, and the Touch Schemes of Game Assistant are the same as before
-
-#### Scenario: Empty table
-- **WHEN** the table of Game Assistant is empty
-- **THEN** Atrio saves no profile and changes nothing in Game Assistant
+#### Scenario: Service turned off in a game
+- **WHEN** Dolphin with its profile is in the front and the owner turns the Overlay service off
+- **THEN** the device holds the values of before Dolphin within 2 seconds
