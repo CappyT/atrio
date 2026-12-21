@@ -205,12 +205,12 @@ Commands:
   - Check:
     - Each accepted finding has a test or a device check that fails before the fix and passes after it.
     - The JVM tests and the three builds pass.
-- [ ] 5.4 `logic` Needs: 5.1, 5.3. Writes: `openspec/changes/add-overlay/verification.md`.
+- [x] 5.4 `logic` Needs: 5.1, 5.3. Writes: `openspec/changes/add-overlay/verification.md`.
   - Run each scenario of the specs of this change on the device with the release build, with the rules of the design section "Checks".
   - Check:
     - `verification.md` lists each scenario with its result and its evidence, or "owner session" for a scenario that needs a real game or the real button.
     - The script ends in the state of `CLAUDE.md` and of the design section "Checks".
-- [ ] 5.5 `logic` Needs: 5.4. Writes: `openspec/changes/add-overlay/verification.md`.
+- [x] 5.5 `logic` Needs: 5.4. Writes: `openspec/changes/add-overlay/verification.md`.
   - Run the frame check of the design section "Checks". Measure the CPU time of the process of Atrio over 60 s with the bar window on and off, over the stand-in game.
   - Check:
     - At most 5% janky frames, and the numbers of the load are in `verification.md`.
