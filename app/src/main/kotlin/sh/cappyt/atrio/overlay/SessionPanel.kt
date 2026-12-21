@@ -28,15 +28,16 @@ fun legendSpecs(panel: OverlayPanel): List<LegendSpec> = when (panel) {
 }
 
 /**
- * The session panel: the label of the app in front and the four rows of [SessionRow]. [focused] is the row in focus,
- * or null while the Device Panel has the focus.
+ * The session panel: the label of the app in front, [summary] of its profile under it when it has one, and the five
+ * rows of [PanelRow]. [focused] is the row in focus, or null while the Device Panel has the focus.
  */
 @Composable
 internal fun SessionPanel(
     appLabel: String,
-    focused: SessionRow?,
+    summary: String?,
+    focused: PanelRow?,
     recordedMillis: Long?,
-    onRowClick: (SessionRow) -> Unit,
+    onRowClick: (PanelRow) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val record = recordRowLabel(recordedMillis, stringResource(R.string.overlay_record), stringResource(R.string.overlay_record_stop))
@@ -44,14 +45,16 @@ internal fun SessionPanel(
         ListPanelRow(stringResource(R.string.overlay_resume), rememberVectorPainter(Glyphs.Play)),
         ListPanelRow(stringResource(R.string.overlay_screenshot), rememberVectorPainter(Glyphs.Camera)),
         ListPanelRow(record, RecordMark, tinted = false),
+        ListPanelRow(stringResource(R.string.profile_edit), rememberVectorPainter(Glyphs.Sliders)),
         ListPanelRow(stringResource(R.string.overlay_close_app), rememberVectorPainter(Glyphs.Close)),
     )
     ListPanel(
         rows = rows,
         focused = focused?.ordinal ?: NO_ROW,
-        onRowClick = { onRowClick(SessionRow.entries[it]) },
+        onRowClick = { onRowClick(PanelRow.entries[it]) },
         modifier = modifier,
         title = appLabel,
+        subtitle = summary,
     )
 }
 

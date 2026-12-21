@@ -80,6 +80,11 @@ internal class OverlayWindows(
                 onRun = host::tap,
                 onClose = host::tapOutside,
                 devicePanel = { inFocus, focusKey -> DevicePanel(host, inFocus, focusKey) },
+                summary = host.summary,
+                editor = host.editorView,
+                onEditProfile = host::tapEditProfile,
+                onEditorChange = host::tapEditor,
+                onEditorConfirm = host::tapEditorConfirm,
                 open = host.isOpen,
                 onClosed = { if (overlaySlot.current === view) fadeEnded() },
             )

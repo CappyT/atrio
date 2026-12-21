@@ -34,9 +34,23 @@ import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.overlay.OverlayEffect
 import sh.cappyt.atrio.overlay.OverlayPanel
 import sh.cappyt.atrio.overlay.OverlayState
+import sh.cappyt.atrio.overlay.PanelRow
 import sh.cappyt.atrio.overlay.SessionRow
 import sh.cappyt.atrio.overlay.handleOverlay
 import sh.cappyt.atrio.panel.PanelHost
+import sh.cappyt.atrio.profiles.AppProfile
+import sh.cappyt.atrio.profiles.EditorEffect
+import sh.cappyt.atrio.profiles.EditorHandled
+import sh.cappyt.atrio.profiles.EditorRowId
+import sh.cappyt.atrio.profiles.ProfileCodec
+import sh.cappyt.atrio.profiles.ProfileEditorModel
+import sh.cappyt.atrio.profiles.ProfileEditorState
+import sh.cappyt.atrio.profiles.ProfileEditorView
+import sh.cappyt.atrio.profiles.ProfileFront
+import sh.cappyt.atrio.profiles.ProfileValue
+import sh.cappyt.atrio.profiles.tapChange
+import sh.cappyt.atrio.profiles.tapConfirm
+import sh.cappyt.atrio.profiles.view
 import sh.cappyt.atrio.store.HubStore
 
 /**
@@ -60,6 +74,7 @@ class OverlayHost(
     private val commandTiles = ProcessWide.commandTiles(appContext)
     private val feedback = Feedback(appContext, store.sounds, store.haptics)
     private val overlayOpen = MutableStateFlow(false)
+    private val profiles = ProcessWide.profileDriver(appContext)
     private var handler: ((Action) -> Outcome)? = null
     private var barShown = false
     private var messages: Job? = null
@@ -95,9 +110,25 @@ class OverlayHost(
     var appLabel by mutableStateOf("")
         private set
 
+    /** The summary of the profile of the app in front, or null when it has none. */
+    var summary by mutableStateOf<String?>(null)
+        private set
+
+    private var packageName: String? = null
+    private var editorChoices = emptyMap<ProfileValue, List<Int>>()
+    private var editorState by mutableStateOf<ProfileEditorState?>(null)
+
+    /** The profile editor of the app in front, or null while it is closed. */
+    val editorView: ProfileEditorView?
+        get() = editorState?.view(ProfileHost.texts(appContext, appLabel), serviceOn = true)
+
     fun onOverlayOpened(label: String) {
         state = OverlayState()
         appLabel = label
+        editorState = null
+        packageName = (profiles.front.value as? ProfileFront.App)?.packageName
+        summary = packageName?.let { store.state.value.profiles[it] }?.let(ProfileCodec::profile)
+            ?.let { ProfileHost.summary(appContext, it) }
         isOpen = true
         overlayOpen.value = true
         feedback.pageOpen()
@@ -118,6 +149,7 @@ class OverlayHost(
         if (!isOpen) return
         isOpen = false
         overlayOpen.value = false
+        editorState = null
         messages?.cancel()
         messages = null
         functions.stop()
@@ -138,8 +170,10 @@ class OverlayHost(
     /** Runs [action] as a key press: the focus rules of [handleOverlay], the feedback and the effect. */
     fun act(action: Action) {
         if (!isOpen) return
-        val handled = handleOverlay(action, state, { handler?.invoke(it) ?: Outcome.NotHandled })
+        val before = state
+        val handled = handleOverlay(action, state, { handler?.invoke(it) ?: Outcome.NotHandled }, ::editorAct)
         state = handled.state
+        syncEditor(before)
         report(handled.outcome)
         when (val effect = handled.effect) {
             null -> Unit
@@ -152,9 +186,36 @@ class OverlayHost(
     /** A tap on a row of the session panel. */
     fun tap(row: SessionRow) {
         if (!isOpen) return
-        state = state.copy(panel = OverlayPanel.Session, row = row)
+        state = state.copy(panel = OverlayPanel.Session, row = PanelRow.entries.first { it.session == row })
         report(if (row == SessionRow.Resume) Outcome.Closed else Outcome.Confirmed)
         runRow(row)
+    }
+
+    /** A tap on the edit profile row. */
+    fun tapEditProfile() {
+        if (!isOpen) return
+        val before = state
+        state = state.copy(panel = OverlayPanel.Session, row = PanelRow.EditProfile, editor = true)
+        syncEditor(before)
+        report(Outcome.Confirmed)
+    }
+
+    /** A tap on a value of the editor: the focus moves to its row, then the value steps [step] times. */
+    fun tapEditor(row: Int, step: Int) {
+        val current = editorState ?: return
+        if (!isOpen) return
+        state = state.copy(panel = OverlayPanel.Session)
+        for (handled in current.tapChange(row, step)) report(applyEditor(handled))
+    }
+
+    /** A tap on the save row or the remove row of the editor. */
+    fun tapEditorConfirm(row: Int) {
+        val current = editorState ?: return
+        if (!isOpen) return
+        state = state.copy(panel = OverlayPanel.Session)
+        val handled = current.tapConfirm(row) ?: return
+        report(applyEditor(handled))
+        syncEditor(state)
     }
 
     /** A tap on the veil outside the two panels. */
@@ -163,6 +224,60 @@ class OverlayHost(
         report(Outcome.Closed)
         requestClose()
     }
+
+    private fun editorAct(action: Action): Outcome {
+        val current = editorState ?: return Outcome.NotHandled
+        return applyEditor(ProfileEditorModel.handle(current, action))
+    }
+
+    private fun applyEditor(handled: EditorHandled): Outcome {
+        editorState = handled.state
+        when (val effect = handled.effect) {
+            is EditorEffect.Save -> save(effect.profile)
+            EditorEffect.Remove -> remove()
+            null -> Unit
+        }
+        return handled.outcome
+    }
+
+    /** Builds the editor when the state opened it, and drops it when the state closed it or it could not open. */
+    private fun syncEditor(before: OverlayState) {
+        if (state.editor && !before.editor) openEditor()
+        if (state.editor && editorState == null) state = state.copy(editor = false)
+        if (!state.editor) editorState = null
+    }
+
+    private fun openEditor() {
+        val name = packageName ?: return
+        editorChoices = ProfileHost.choices(appContext)
+        val existing = store.state.value.profiles[name]?.let(ProfileCodec::profile)
+        editorState = ProfileEditorModel.start(editorChoices, deviceValues(), existing)
+    }
+
+    private fun save(profile: AppProfile) {
+        val name = packageName ?: return
+        store.updateNow { it.copy(profiles = it.profiles + (name to ProfileCodec.text(profile))) }
+        profiles.edited(name)
+        summary = ProfileHost.summary(appContext, profile)
+        editorState = ProfileEditorModel.start(editorChoices, deviceValues(), profile).copy(focus = EditorRowId.Save)
+    }
+
+    private fun remove() {
+        val name = packageName ?: return
+        store.updateNow { it.copy(profiles = it.profiles - name) }
+        profiles.edited(name)
+        summary = null
+        editorState = null
+    }
+
+    private fun deviceValues(): Map<ProfileValue, Int> = listOf(
+        ProfileValue.Performance to functions.performanceMode,
+        ProfileValue.FanMode to functions.fanMode,
+        ProfileValue.FanSpeed to functions.fanSpeed,
+        ProfileValue.RefreshRate to functions.refreshRate,
+        ProfileValue.ControllerStyle to functions.controllerStyle,
+        ProfileValue.TriggerMode to functions.triggerMode,
+    ).mapNotNull { (value, control) -> control.state.value?.let { value to it } }.toMap()
 
     override fun report(outcome: Outcome) = feedback.play(outcome)
 

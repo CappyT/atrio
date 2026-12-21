@@ -5,14 +5,38 @@ import sh.cappyt.atrio.input.Outcome
 
 enum class OverlayPanel { Session, Device }
 
-/** The rows of the session panel, from the top. */
+/** The rows of the session panel that the service runs. */
 enum class SessionRow { Resume, Screenshot, Record, CloseApp }
 
-/** [focusKey] is the key of the Device Panel: a new value puts its focus on the performance row. */
+/** The rows of the session panel, from the top. Edit profile opens the editor and the service runs nothing for it. */
+enum class PanelRow {
+    Resume,
+    Screenshot,
+    Record,
+    EditProfile,
+    CloseApp,
+    ;
+
+    /** The row that the service runs, or null for edit profile. */
+    val session: SessionRow?
+        get() = when (this) {
+            Resume -> SessionRow.Resume
+            Screenshot -> SessionRow.Screenshot
+            Record -> SessionRow.Record
+            EditProfile -> null
+            CloseApp -> SessionRow.CloseApp
+        }
+}
+
+/**
+ * [focusKey] is the key of the Device Panel: a new value puts its focus on the performance row. With [editor] true the
+ * profile editor shows in place of the session panel, and the session panel has no focus of its own.
+ */
 data class OverlayState(
     val panel: OverlayPanel = OverlayPanel.Session,
-    val row: SessionRow = SessionRow.Resume,
+    val row: PanelRow = PanelRow.Resume,
     val focusKey: Int = 0,
+    val editor: Boolean = false,
 )
 
 sealed interface OverlayEffect {
@@ -25,35 +49,61 @@ data class OverlayHandled(val state: OverlayState, val outcome: Outcome, val eff
 
 /**
  * The answer of the Overlay to [action]. [device] is the handler that the Device Panel registers: it gets
- * the actions that move or confirm while the Device Panel is in focus.
+ * the actions that move or confirm while the Device Panel is in focus. [editor] gets them while the profile editor
+ * is in focus. A confirm on the edit profile row returns the state with [OverlayState.editor] true and no effect:
+ * the host opens the editor.
  */
-fun handleOverlay(action: Action, state: OverlayState, device: (Action) -> Outcome): OverlayHandled {
+fun handleOverlay(
+    action: Action,
+    state: OverlayState,
+    device: (Action) -> Outcome,
+    editor: (Action) -> Outcome = { Outcome.NotHandled },
+): OverlayHandled {
     val silent = OverlayHandled(state, Outcome.Silent)
+    val toDevice = OverlayHandled(state.copy(panel = OverlayPanel.Device, focusKey = state.focusKey + 1), Outcome.Moved)
     return when (action) {
-        Action.Back, Action.Secondary -> OverlayHandled(state, Outcome.Closed, OverlayEffect.Close)
+        Action.Back ->
+            if (state.editor && state.panel == OverlayPanel.Session) {
+                OverlayHandled(state.copy(editor = false, row = PanelRow.EditProfile), Outcome.Closed)
+            } else {
+                OverlayHandled(state, Outcome.Closed, OverlayEffect.Close)
+            }
+        Action.Secondary -> OverlayHandled(state, Outcome.Closed, OverlayEffect.Close)
         Action.Options -> OverlayHandled(state, Outcome.Opened, OverlayEffect.CloseAndOpenDevicePage)
         Action.Settings -> silent
         else -> when (state.panel) {
-            OverlayPanel.Session -> when (action) {
-                Action.MoveUp, Action.MoveDown -> {
-                    val to = SessionRow.entries.getOrNull(state.row.ordinal + if (action == Action.MoveUp) -1 else 1)
-                    if (to == null) silent else OverlayHandled(state.copy(row = to), Outcome.Moved)
+            OverlayPanel.Session -> if (state.editor) {
+                when (action) {
+                    Action.MoveUp, Action.MoveDown, Action.MoveLeft, Action.MoveRight, Action.Confirm ->
+                        OverlayHandled(state, editor(action))
+                    Action.Library -> toDevice
+                    else -> silent
                 }
-                Action.Confirm ->
-                    OverlayHandled(
-                        state,
-                        if (state.row == SessionRow.Resume) Outcome.Closed else Outcome.Confirmed,
-                        OverlayEffect.Run(state.row),
-                    )
-                Action.Library ->
-                    OverlayHandled(state.copy(panel = OverlayPanel.Device, focusKey = state.focusKey + 1), Outcome.Moved)
-                else -> silent
+            } else {
+                when (action) {
+                    Action.MoveUp, Action.MoveDown -> {
+                        val to = PanelRow.entries.getOrNull(state.row.ordinal + if (action == Action.MoveUp) -1 else 1)
+                        if (to == null) silent else OverlayHandled(state.copy(row = to), Outcome.Moved)
+                    }
+                    Action.Confirm -> {
+                        val run = state.row.session
+                        when {
+                            run == null -> OverlayHandled(state.copy(editor = true), Outcome.Confirmed)
+                            run == SessionRow.Resume -> OverlayHandled(state, Outcome.Closed, OverlayEffect.Run(run))
+                            else -> OverlayHandled(state, Outcome.Confirmed, OverlayEffect.Run(run))
+                        }
+                    }
+                    Action.Library -> toDevice
+                    else -> silent
+                }
             }
             OverlayPanel.Device -> when (action) {
                 Action.MoveUp, Action.MoveDown, Action.MoveLeft, Action.MoveRight, Action.Confirm ->
                     OverlayHandled(state, device(action))
-                Action.Home ->
-                    OverlayHandled(state.copy(panel = OverlayPanel.Session, row = SessionRow.Resume), Outcome.Moved)
+                Action.Home -> OverlayHandled(
+                    if (state.editor) state.copy(panel = OverlayPanel.Session) else state.copy(panel = OverlayPanel.Session, row = PanelRow.Resume),
+                    Outcome.Moved,
+                )
                 else -> silent
             }
         }

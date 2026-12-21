@@ -53,6 +53,8 @@ import sh.cappyt.atrio.device.memoryText
 import sh.cappyt.atrio.device.powerText
 import sh.cappyt.atrio.device.temperatureText
 import sh.cappyt.atrio.input.Action
+import sh.cappyt.atrio.profiles.ProfileEditorPanel
+import sh.cappyt.atrio.profiles.ProfileEditorView
 
 /** The Device Panel as the Overlay shows it: its parameters `inFocus` and `focusKey`. It keeps its own legend. */
 typealias DevicePanelSlot = @Composable (inFocus: Boolean, focusKey: Int) -> Unit
@@ -60,9 +62,12 @@ typealias DevicePanelSlot = @Composable (inFocus: Boolean, focusKey: Int) -> Uni
 /**
  * The Overlay over a game: the veil, the readings bar, the session panel and the Device Panel.
  *
- * [state] is the focus of the two panels. [appLabel] is the name of the app in front. [recordedMillis] is the time
- * of the recording, or null for none. [legendEntry] gives the entry of an action with the letter of the controller
- * style in use. [onRun] runs a session row that the owner tapped, and [onClose] closes the Overlay on a tap of the veil.
+ * [state] is the focus of the two panels. [appLabel] is the name of the app in front, and [summary] is the summary of
+ * its profile, or null for none. [editor] is the profile editor: it shows in place of the session panel while
+ * [OverlayState.editor] is true. [onEditorChange] and [onEditorConfirm] are its taps, and [onEditProfile] is a tap on
+ * the edit profile row. [recordedMillis] is the time of the recording, or null for none. [legendEntry] gives the entry
+ * of an action with the letter of the controller style in use. [onRun] runs a session row that the owner tapped, and
+ * [onClose] closes the Overlay on a tap of the veil.
  *
  * The screen opens on its first composition. With [open] false it plays the close, then calls [onClosed]: the window
  * stays until then.
@@ -78,6 +83,11 @@ fun OverlayScreen(
     onClose: () -> Unit,
     devicePanel: DevicePanelSlot,
     modifier: Modifier = Modifier,
+    summary: String? = null,
+    editor: ProfileEditorView? = null,
+    onEditProfile: () -> Unit = {},
+    onEditorChange: (row: Int, step: Int) -> Unit = { _, _ -> },
+    onEditorConfirm: (row: Int) -> Unit = {},
     open: Boolean = true,
     onClosed: () -> Unit = {},
 ) {
@@ -109,27 +119,39 @@ fun OverlayScreen(
             Modifier.align(Alignment.TopStart).padding(start = Sizes.BarEdge, top = Sizes.BarEdge),
             recordTime = recordedMillis?.let(::recordClock),
         )
-        Column(
-            Modifier.align(Alignment.BottomStart)
-                .padding(start = Sizes.ListPanelEdge, bottom = Sizes.ListPanelEdge)
-                .graphicsLayer {
-                    translationX = -(1f - slide.value) * (size.width + Sizes.ListPanelEdge.toPx())
-                    alpha = if (open) 1f else slide.value
-                }
-                .pointerInput(Unit) { detectTapGestures { } },
-        ) {
-            Legend(
-                legendSpecs(state.panel).map { legendEntry(it.action, stringResource(it.label)) },
-                Modifier.padding(start = Sizes.ListPanelPadding)
-                    .graphicsLayer { alpha = if (state.panel == OverlayPanel.Session) 1f else Sizes.PanelFooterAlpha },
+        if (state.editor && editor != null) {
+            ProfileEditorPanel(
+                state = editor,
+                legendEntry = legendEntry,
+                onChange = onEditorChange,
+                onConfirm = onEditorConfirm,
+                modifier = Modifier.align(Alignment.BottomStart)
+                    .padding(start = Sizes.ListPanelEdge, top = Sizes.BarEdge + Sizes.BarHeight + Sizes.BarEdge, bottom = Sizes.ListPanelEdge)
+                    .fillMaxHeight()
+                    .slideIn(open, slide)
+                    .pointerInput(Unit) { detectTapGestures { } },
             )
-            Spacer(Modifier.height(Sizes.ListPanelRowsTop))
-            SessionPanel(
-                appLabel = appLabel,
-                focused = state.row.takeIf { state.panel == OverlayPanel.Session },
-                recordedMillis = recordedMillis,
-                onRowClick = onRun,
-            )
+        } else {
+            Column(
+                Modifier.align(Alignment.BottomStart)
+                    .padding(start = Sizes.ListPanelEdge, bottom = Sizes.ListPanelEdge)
+                    .slideIn(open, slide)
+                    .pointerInput(Unit) { detectTapGestures { } },
+            ) {
+                Legend(
+                    legendSpecs(state.panel).map { legendEntry(it.action, stringResource(it.label)) },
+                    Modifier.padding(start = Sizes.ListPanelPadding)
+                        .graphicsLayer { alpha = if (state.panel == OverlayPanel.Session) 1f else Sizes.PanelFooterAlpha },
+                )
+                Spacer(Modifier.height(Sizes.ListPanelRowsTop))
+                SessionPanel(
+                    appLabel = appLabel,
+                    summary = summary,
+                    focused = state.row.takeIf { state.panel == OverlayPanel.Session },
+                    recordedMillis = recordedMillis,
+                    onRowClick = { row -> row.session?.let(onRun) ?: onEditProfile() },
+                )
+            }
         }
         Box(
             Modifier.align(Alignment.CenterEnd)
@@ -144,6 +166,12 @@ fun OverlayScreen(
             devicePanel(state.panel == OverlayPanel.Device, state.focusKey)
         }
     }
+}
+
+/** The slide of the left panel: it comes from the left edge at the open and goes back at the close. */
+private fun Modifier.slideIn(open: Boolean, slide: Animatable<Float, *>): Modifier = graphicsLayer {
+    translationX = -(1f - slide.value) * (size.width + Sizes.ListPanelEdge.toPx())
+    alpha = if (open) 1f else slide.value
 }
 
 /** The texts of the bar from the readings, the clock text and the locale of the system, which gives the decimal mark. */

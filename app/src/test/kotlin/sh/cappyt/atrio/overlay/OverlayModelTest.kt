@@ -11,7 +11,7 @@ class OverlayModelTest {
     private val device: (Action) -> Outcome = { seen += it; Outcome.Moved }
 
     private val session = OverlayState()
-    private val onDevice = OverlayState(panel = OverlayPanel.Device, row = SessionRow.CloseApp, focusKey = 3)
+    private val onDevice = OverlayState(panel = OverlayPanel.Device, row = PanelRow.CloseApp, focusKey = 3)
 
     private fun act(action: Action, state: OverlayState) = handleOverlay(action, state, device)
 
@@ -22,7 +22,7 @@ class OverlayModelTest {
     @Test
     fun theFocusStartsOnTheResumeRowOfTheSessionPanel() {
         assertEquals(OverlayPanel.Session, session.panel)
-        assertEquals(SessionRow.Resume, session.row)
+        assertEquals(PanelRow.Resume, session.row)
         assertEquals(0, session.focusKey)
     }
 
@@ -31,23 +31,23 @@ class OverlayModelTest {
     @Test
     fun downAndUpMoveBetweenTheRows() {
         var state = session
-        val rows = mutableListOf<SessionRow>()
-        repeat(3) {
+        val rows = mutableListOf<PanelRow>()
+        repeat(4) {
             val handled = act(Action.MoveDown, state)
             assertEquals(Outcome.Moved, handled.outcome)
             assertNull(handled.effect)
             state = handled.state
             rows += state.row
         }
-        assertEquals(listOf(SessionRow.Screenshot, SessionRow.Record, SessionRow.CloseApp), rows)
-        repeat(3) { state = act(Action.MoveUp, state).state }
-        assertEquals(SessionRow.Resume, state.row)
+        assertEquals(listOf(PanelRow.Screenshot, PanelRow.Record, PanelRow.EditProfile, PanelRow.CloseApp), rows)
+        repeat(4) { state = act(Action.MoveUp, state).state }
+        assertEquals(PanelRow.Resume, state.row)
     }
 
     @Test
     fun theRowsStopAtTheEnds() {
         assertEquals(silent(session), act(Action.MoveUp, session))
-        val last = session.copy(row = SessionRow.CloseApp)
+        val last = session.copy(row = PanelRow.CloseApp)
         assertEquals(silent(last), act(Action.MoveDown, last))
     }
 
@@ -60,12 +60,30 @@ class OverlayModelTest {
 
     @Test
     fun confirmRunsTheRowInFocus() {
-        for (row in SessionRow.entries) {
-            val handled = act(Action.Confirm, session.copy(row = row))
+        for (panelRow in PanelRow.entries) {
+            val row = panelRow.session ?: continue
+            val handled = act(Action.Confirm, session.copy(row = panelRow))
             assertEquals(OverlayEffect.Run(row), handled.effect)
-            assertEquals(row, handled.state.row)
+            assertEquals(panelRow, handled.state.row)
             assertEquals(if (row == SessionRow.Resume) Outcome.Closed else Outcome.Confirmed, handled.outcome)
         }
+        assertEquals(emptyList(), seen)
+    }
+
+    @Test
+    fun theEditProfileRowIsBetweenRecordAndCloseApp() {
+        assertEquals(
+            listOf(PanelRow.Resume, PanelRow.Screenshot, PanelRow.Record, PanelRow.EditProfile, PanelRow.CloseApp),
+            PanelRow.entries,
+        )
+        assertNull(PanelRow.EditProfile.session)
+        assertEquals(SessionRow.entries, PanelRow.entries.mapNotNull { it.session })
+    }
+
+    @Test
+    fun confirmOnEditProfileOpensTheEditorAndRunsNoRow() {
+        val handled = act(Action.Confirm, session.copy(row = PanelRow.EditProfile))
+        assertEquals(OverlayHandled(OverlayState(row = PanelRow.EditProfile, editor = true), Outcome.Confirmed), handled)
         assertEquals(emptyList(), seen)
     }
 
@@ -79,8 +97,8 @@ class OverlayModelTest {
 
     @Test
     fun libraryMovesTheFocusToTheDevicePanelWithANewKey() {
-        val handled = act(Action.Library, session.copy(row = SessionRow.Record))
-        assertEquals(OverlayState(OverlayPanel.Device, SessionRow.Record, 1), handled.state)
+        val handled = act(Action.Library, session.copy(row = PanelRow.Record))
+        assertEquals(OverlayState(OverlayPanel.Device, PanelRow.Record, 1), handled.state)
         assertEquals(Outcome.Moved, handled.outcome)
         assertNull(handled.effect)
     }
@@ -116,7 +134,7 @@ class OverlayModelTest {
     @Test
     fun theOutcomeOfTheDevicePanelPassesThrough() {
         for (outcome in Outcome.entries) {
-            val handled = handleOverlay(Action.Confirm, onDevice) { outcome }
+            val handled = handleOverlay(Action.Confirm, onDevice, device = { outcome })
             assertEquals(OverlayHandled(onDevice, outcome), handled, outcome.name)
         }
     }
@@ -124,7 +142,7 @@ class OverlayModelTest {
     @Test
     fun homeMovesTheFocusToTheResumeRowOfTheSessionPanel() {
         val handled = act(Action.Home, onDevice)
-        assertEquals(OverlayState(OverlayPanel.Session, SessionRow.Resume, 3), handled.state)
+        assertEquals(OverlayState(OverlayPanel.Session, PanelRow.Resume, 3), handled.state)
         assertEquals(Outcome.Moved, handled.outcome)
         assertNull(handled.effect)
         assertEquals(emptyList(), seen)
@@ -147,7 +165,7 @@ class OverlayModelTest {
 
     @Test
     fun optionsClosesTheOverlayAndOpensTheDevicePageFromTheSessionPanel() {
-        for (row in SessionRow.entries) {
+        for (row in PanelRow.entries) {
             val state = session.copy(row = row)
             assertEquals(
                 OverlayHandled(state, Outcome.Opened, OverlayEffect.CloseAndOpenDevicePage),
@@ -171,6 +189,91 @@ class OverlayModelTest {
     fun everyActionHasAnAnswerOnBothPanels() {
         for (state in listOf(session, onDevice)) for (action in Action.entries) {
             assertEquals(false, act(action, state).outcome == Outcome.NotHandled, "${state.panel} ${action.name}")
+        }
+    }
+
+    // Profile editor
+
+    private val editing = OverlayState(row = PanelRow.EditProfile, editor = true)
+    private val editorSeen = mutableListOf<Action>()
+    private val editorHandler: (Action) -> Outcome = { editorSeen += it; Outcome.Confirmed }
+
+    private fun inEditor(action: Action, state: OverlayState) = handleOverlay(action, state, device, editorHandler)
+
+    @Test
+    fun theEditorGetsTheMovesAndTheConfirm() {
+        val keys = listOf(Action.MoveUp, Action.MoveDown, Action.MoveLeft, Action.MoveRight, Action.Confirm)
+        for (action in keys) {
+            assertEquals(OverlayHandled(editing, Outcome.Confirmed), inEditor(action, editing), action.name)
+        }
+        assertEquals(keys, editorSeen)
+        assertEquals(emptyList(), seen)
+    }
+
+    @Test
+    fun backInTheEditorShowsTheSessionPanelWithTheFocusOnEditProfile() {
+        val handled = inEditor(Action.Back, editing)
+        assertEquals(OverlayHandled(OverlayState(row = PanelRow.EditProfile), Outcome.Closed), handled)
+        assertEquals(emptyList(), editorSeen)
+    }
+
+    @Test
+    fun theFocusAfterBackFromTheEditorMovesLikeTheSessionPanel() {
+        val back = inEditor(Action.Back, editing).state
+        assertEquals(PanelRow.Record, act(Action.MoveUp, back).state.row)
+        assertEquals(PanelRow.CloseApp, act(Action.MoveDown, back).state.row)
+    }
+
+    @Test
+    fun secondaryInTheEditorClosesTheOverlay() {
+        assertEquals(OverlayHandled(editing, Outcome.Closed, OverlayEffect.Close), inEditor(Action.Secondary, editing))
+    }
+
+    @Test
+    fun optionsInTheEditorOpensTheDevicePage() {
+        assertEquals(
+            OverlayHandled(editing, Outcome.Opened, OverlayEffect.CloseAndOpenDevicePage),
+            inEditor(Action.Options, editing),
+        )
+    }
+
+    @Test
+    fun libraryWithTheEditorOpenMovesTheFocusToTheDevicePanelAndKeepsTheEditor() {
+        val handled = inEditor(Action.Library, editing)
+        assertEquals(OverlayState(OverlayPanel.Device, PanelRow.EditProfile, 1, editor = true), handled.state)
+        assertEquals(Outcome.Moved, handled.outcome)
+        assertNull(handled.effect)
+        assertEquals(emptyList(), editorSeen)
+    }
+
+    @Test
+    fun homeWithTheEditorOpenMovesTheFocusBackToTheEditor() {
+        val onDeviceWithEditor = OverlayState(OverlayPanel.Device, PanelRow.EditProfile, 1, editor = true)
+        val handled = inEditor(Action.Home, onDeviceWithEditor)
+        assertEquals(OverlayHandled(editing.copy(focusKey = 1), Outcome.Moved), handled)
+    }
+
+    @Test
+    fun theDevicePanelKeepsItsKeysWithTheEditorOpen() {
+        val onDeviceWithEditor = OverlayState(OverlayPanel.Device, PanelRow.EditProfile, 1, editor = true)
+        assertEquals(OverlayHandled(onDeviceWithEditor, Outcome.Moved), inEditor(Action.MoveDown, onDeviceWithEditor))
+        assertEquals(listOf(Action.MoveDown), seen)
+        assertEquals(emptyList(), editorSeen)
+    }
+
+    @Test
+    fun backFromTheDevicePanelWithTheEditorOpenClosesTheOverlay() {
+        val onDeviceWithEditor = OverlayState(OverlayPanel.Device, PanelRow.EditProfile, 1, editor = true)
+        assertEquals(
+            OverlayHandled(onDeviceWithEditor, Outcome.Closed, OverlayEffect.Close),
+            inEditor(Action.Back, onDeviceWithEditor),
+        )
+    }
+
+    @Test
+    fun everyActionHasAnAnswerWithTheEditorOpen() {
+        for (state in listOf(editing, editing.copy(panel = OverlayPanel.Device))) for (action in Action.entries) {
+            assertEquals(false, inEditor(action, state).outcome == Outcome.NotHandled, "${state.panel} ${action.name}")
         }
     }
 
