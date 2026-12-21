@@ -246,6 +246,8 @@ Rejected: an editor for each surface. One model and one composable serve the Ove
 - "App profile" calls `openDeviceSection(AppProfiles, package)`.
 - The Device Page gains the section "App profiles", after "Commands", with the glyph `Sliders`. It lists each profile by the label of its app, or by its package when the app is not installed, in the order of the Library (`apps/AppLists.kt`), with its summary. Confirm opens the editor in the content side of the page. Back in the editor shows the list.
 - With no profile, the section shows the text `profiles_empty`.
+- A page may not import `devicepage` or the base package, so `Hub` gives the pages `openAppProfile(packageName)` and the profile choices, texts, summary, start, save and remove. The list sorts by the shown name. After a save, the focus goes to the row of that app.
+- In the Device Page, the editor draws its own legend inside the content side, and the page shows no legend while the editor is open.
 
 ### Strings
 

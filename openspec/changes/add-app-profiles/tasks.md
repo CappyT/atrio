@@ -94,7 +94,7 @@ Commands:
   - Check:
     - JVM tests pass for the rows, the editor mode of `OverlayModel`, the focus after back from the editor, and `Home` and `Library` with the editor open.
     - On the device, the editor opens over the stand-in game, a save of the High Performance mode applies it, and B shows the session panel with the summary.
-- [ ] 4.3 `UI` Needs: 3.2, 4.1. Writes: `M/Hub.kt`, `M/HomeActivity.kt`, `M/devicepage/**`, `T/devicepage/**`, `M/home/**`, `T/home/**`, `M/library/**`, `T/library/**`, `T/PageStackTest.kt`, `R/values/strings_devicepage.xml`, `R/values-it/strings_devicepage.xml`, `R/values/strings_home.xml`, `R/values-it/strings_home.xml`, `R/values/strings_library.xml`, `R/values-it/strings_library.xml`.
+- [x] 4.3 `UI` Needs: 3.2, 4.1. Writes: `M/Hub.kt`, `M/HomeActivity.kt`, `M/devicepage/**`, `T/devicepage/**`, `M/home/**`, `T/home/**`, `M/library/**`, `T/library/**`, `T/PageStackTest.kt`, `R/values/strings_devicepage.xml`, `R/values-it/strings_devicepage.xml`, `R/values/strings_home.xml`, `R/values-it/strings_home.xml`, `R/values/strings_library.xml`, `R/values-it/strings_library.xml`.
   - Wire the Hub of the design section "Hub": the row "App profile" in both options panels, `openDeviceSection`, the section "App profiles" of the Device Page, and the editor in the content side of the page.
   - Check:
     - JVM tests pass for the rows of both options panels, the start read once by the Device Page, the list of the section in the order of the Library, a profile of an app that is not installed, and the empty text.
