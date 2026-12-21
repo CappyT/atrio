@@ -231,7 +231,7 @@ Rejected: `Home` "Session" in the legend of the Device Panel. With the three ent
 - `volumeLevel` follows the system while the Overlay is open.
 - `tiles`, `runningTile` and `runTile` come from `ProcessWide.commandTiles`. The host collects the tile messages while the Overlay is open.
 - It collects the failed writes of its `DeviceFunctions` while the Overlay is open, and says them.
-- `report` plays the sound and the haptic of phase 1, with the switches of the store. It calls `Feedback.acquire` at the open and `Feedback.release` at the close.
+- `report` plays the sound and the haptic of phase 1, with the switches of the store. The service acquires the feedback at the Home down that starts the long press timer, and releases it as the section "Overlay layout and focus" says.
 - `say` gives the text to the `MessageTimer` of the service. The warning of the Home protection lasts 2 s, and a go home clears it at once.
 
 ### Tile of the performance bar
