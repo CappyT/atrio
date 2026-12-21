@@ -178,7 +178,7 @@ Commands:
     - On the device, the record row starts a recording with no system dialog. After 10 s, the script opens the Overlay for 5 s, resumes, and after 10 s more stops the recording from the Overlay. The file in `Movies/Atrio` is 20 s long within 1 s, and holds the tone of the stand-in game. The script removes the file.
     - On the device, the screen off during a recording stops it, and its file is saved. The script removes the file.
     - On the device, the close row stops the stand-in game: `pidof sh.cappyt.atrio.test` prints nothing, and the home screen is in front.
-- [ ] 4.3 `UI` Needs: 4.2, 2.5. Writes: `M/*.kt`, `T/*.kt`, `M/overlay/**` except the files of tasks 2.2, 2.3 and 3.3, `T/overlay/**`, `app/src/main/AndroidManifest.xml`, `M/settings/**`, `T/settings/**`, `M/devicepage/DevicePage.kt`, `R/values/strings_settings.xml`, `R/values-it/strings_settings.xml`.
+- [x] 4.3 `UI` Needs: 4.2, 2.5. Writes: `M/*.kt`, `T/*.kt`, `M/overlay/**` except the files of tasks 2.2, 2.3 and 3.3, `T/overlay/**`, `app/src/main/AndroidManifest.xml`, `M/settings/**`, `T/settings/**`, `M/devicepage/DevicePage.kt`, `R/values/strings_settings.xml`, `R/values-it/strings_settings.xml`.
   - Wire the Hub side: the Device Page from the Overlay with its return target and the task id of the design section "Device Page from the Overlay and back", the permission `REORDER_TASKS`, the bar window from the store, the Overlay section of the settings with its strings, `HomeHandover.atStart` and the setup step after the home role step.
   - Check:
     - JVM tests pass for the return target: `Back` with a task id, `Back` with only a component, `Back` with no target, and a `HOME` intent that clears it.
@@ -192,7 +192,7 @@ Commands:
 
 ## 5. Integration
 
-- [ ] 5.1 `logic` Needs: 4.1, 4.2, 4.3. Writes: `README.md`, `docs/device/input.md`.
+- [x] 5.1 `logic` Needs: 4.1, 4.2, 4.3. Writes: `README.md`, `docs/device/input.md`.
   - Describe in `README.md` the Overlay, the bar window, the setup step, the Home protection, the rollback and the stand-in game. Add the buttons of the Overlay to the action column of `docs/device/input.md`.
   - Check:
     - The README names each new store field, the entry of the service, and the two rollback commands of the design section "Migration Plan".

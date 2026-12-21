@@ -323,7 +323,8 @@ Rejected: the reads on the client `root`. A call that hangs holds the slot of it
 - `Options` with the Device Panel in focus reads the task id of the app on the client `root`, with a limit of 1 s: `dumpsys activity activities | grep -m1 topResumedActivity`. The Overlay window leaves the app as the top resumed activity (measured).
 - `topTaskId` in `overlay/TopTask.kt` takes the id from the text ` t<id>}` of the line that names the package of the app. It ignores the exit code: `grep -m1` can end `dumpsys` with a broken pipe (measured). Any other output gives no id.
 - The service then closes the Overlay. It starts `HomeActivity` with the action `sh.cappyt.atrio.DEVICE_PAGE`, the extra `return` with the component of the launcher activity of the app, and the extra `returnTask` with the task id when it has one.
-- The Hub opens the Device Page over the home screen and keeps the return target.
+- The Hub opens the Device Page over the home screen and keeps the return target in memory. A new activity of the Hub loses it, and `Back` then shows the home screen.
+- `Back` returns to the app. Each other way that closes the page clears the target.
 - `Back` on the Device Page with a return target closes the page. With a task id, the Hub calls `ActivityManager.moveTaskToFront(id, 0)`, which needs the permission `REORDER_TASKS`. With no task id, it starts the component with `Apps.start` of phase 1.
 - When the task no longer exists, `moveTaskToFront` does nothing, and the home screen stays.
 - A `HOME` intent clears the return target.
@@ -336,7 +337,8 @@ The settings page gains the section "Overlay" between sound and haptics and Hidd
 
 - The switch "Readings over apps", for `readingsOverApps`.
 - The switch "Home protection", for `homeProtection`.
-- The row "Overlay service". It shows "On" when `ProcessWide.overlayConnected` is true. Otherwise it shows "Off" with the action "Turn on".
+- The row "Overlay service". It shows "On" when `ProcessWide.overlayConnected` is true. Otherwise it shows "Off" with the action "Turn on" in the legend of the row.
+- The switch "Home protection" changes only the store. With the service off, the vendor key keeps its value until the next take.
 
 ### Setup step
 
