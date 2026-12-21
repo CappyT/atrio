@@ -22,11 +22,15 @@ The Device button SHALL open the Device Panel at the right side of the home scre
 - **THEN** the panel closes, and the home screen is shown
 
 ### Requirement: Content
-The panel SHALL hold, from the top: the live readings; a row for the performance mode; a row for the fan mode; a slider for the brightness; a slider for the volume; tiles for the stick LEDs, the refresh rate and the charge limit; and the Command Tiles of the owner. When the content is higher than the panel, the panel SHALL scroll and keep the element in focus in view.
+The panel SHALL hold, from the top: the live readings; a row for the performance mode; a row for the fan mode; a slider for the brightness; a slider for the volume; tiles for the stick LEDs, the refresh rate, the charge limit and the performance bar; and the Command Tiles of the owner. When the content is higher than the panel, the panel SHALL scroll and keep the element in focus in view.
 
 #### Scenario: No Command Tile
 - **WHEN** the owner has no Command Tile
-- **THEN** the panel shows the three tiles of the Device Functions and no empty place
+- **THEN** the panel shows the three tiles of the Device Functions, the tile of the performance bar, and no empty place
+
+#### Scenario: Switch the performance bar
+- **WHEN** the tile of the performance bar is in focus and off, and the owner confirms
+- **THEN** the switch of the performance bar is on in the settings, and the tile shows the on state
 
 ### Requirement: Change a value in the panel
 In the panel, up and down SHALL move the focus between the rows. Left and right SHALL change the value of a row or of a slider, and SHALL move between the tiles of a tile row. Confirm on a tile SHALL switch it. A change SHALL apply at once.

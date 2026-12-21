@@ -229,7 +229,7 @@ adb logcat -s AtrioInput
 
 ## Where things are
 
-- `openspec/`: the specs, the change in progress `add-overlay`, and the archived changes of phases 1 and 2.
+- `openspec/`: the specs and the archived changes of phases 1, 2 and 3.
 - `docs/`: the roadmap, the design reference and renders, the device facts, and the ADRs.
 - `GLOSSARY.md`: the terms of the project.
 - `app/`: the Android module.

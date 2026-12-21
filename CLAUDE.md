@@ -4,7 +4,7 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 
 ## Spec
 
-- Phases 1 and 2 are archived: `openspec/changes/archive/2026-12-18-add-home-hub/` and `openspec/changes/archive/2026-12-18-add-device-panel/`. `openspec/specs/` holds the current requirements. A new phase starts with `openspec new change <name>`, and each brief names its change. `tasks.md` gives each task its Writes list and its Check. `design.md` holds every decision.
+- Phases 1, 2 and 3 are archived: `openspec/changes/archive/2026-12-18-add-home-hub/`, `openspec/changes/archive/2026-12-18-add-device-panel/` and `openspec/changes/archive/2026-12-21-add-overlay/`. `openspec/specs/` holds the current requirements. A new phase starts with `openspec new change <name>`, and each brief names its change. `tasks.md` gives each task its Writes list and its Check. `design.md` holds every decision.
 - Write only the paths of your task. An undecided point, or a needed change in another path, is a question for the orchestrator: stop and report it.
 
 ## Build

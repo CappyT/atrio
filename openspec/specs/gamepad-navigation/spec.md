@@ -25,7 +25,7 @@ The D-pad and the left stick SHALL move the focus to the next element in the pre
 - **THEN** the focus does not move
 
 ### Requirement: Button map
-The Hub SHALL use these buttons: A confirms, B goes back, X opens the options or the first action of the screen, Y opens the Device Panel from the home screen and from the Library, R1 opens the Library from the home screen, L1 returns to the home screen, Start opens the settings of Atrio.
+The pages of the Hub SHALL use these buttons: A confirms, B goes back, X opens the options or the first action of the screen, Y opens the Device Panel from the home screen and from the Library, R1 opens the Library from the home screen, L1 returns to the home screen, Start opens the settings of Atrio. The Overlay SHALL use its own map, which the overlay capability defines.
 
 #### Scenario: Back on the home screen
 - **WHEN** the home screen is shown and the owner presses B
@@ -38,6 +38,10 @@ The Hub SHALL use these buttons: A confirms, B goes back, X opens the options or
 #### Scenario: Device button on the Library
 - **WHEN** the Library is open and the owner presses Y
 - **THEN** the Device Panel opens, and no app changes its level
+
+#### Scenario: L1 in the Overlay
+- **WHEN** the Overlay is open over a game with the Device Panel in focus and the owner presses L1
+- **THEN** the session panel has the focus, and the home screen is not shown
 
 ### Requirement: Button legend
 Each screen SHALL show a legend that names the action of each button that works on that screen. The legend SHALL change with the screen. Each entry SHALL show the letter of the key code that its action uses. The Hub SHALL follow the key codes in each controller style: it SHALL NOT map the buttons back to their printed letters. The entry of a shoulder button SHALL have the shape of a shoulder button.
