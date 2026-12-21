@@ -57,7 +57,7 @@ Commands:
   - Check:
     - JVM tests pass: a store of phase 3 loads with the defaults, each field survives `updateNow` and a new read, and `removePackage` keeps the profile.
     - JVM tests pass for `atrio.set profile:<package>=<text>`, a text that is not valid, `profile:<package>=null` and `profile_state=null`.
-- [ ] 2.3 `logic` Needs: 2.1. Writes: `M/profiles/ProfileEditorModel.kt`, `M/profiles/ProfileSummary.kt`, `T/profiles/ProfileEditorModelTest.kt`, `T/profiles/ProfileSummaryTest.kt`, `R/values/strings_profiles.xml`, `R/values-it/strings_profiles.xml`.
+- [x] 2.3 `logic` Needs: 2.1. Writes: `M/profiles/ProfileEditorModel.kt`, `M/profiles/ProfileSummary.kt`, `T/profiles/ProfileEditorModelTest.kt`, `T/profiles/ProfileSummaryTest.kt`, `R/values/strings_profiles.xml`, `R/values-it/strings_profiles.xml`.
   - Write the model of the design section "Editor", the summary of the section "Session panel", and the strings of the section "Strings".
   - Check:
     - JVM tests pass for the start values with and without a profile, a start value that the choices do not hold, the fan speed row that shows only with the custom fan mode and always holds a speed, the save that is disabled with every row on "Do not change", and the moves of the focus.

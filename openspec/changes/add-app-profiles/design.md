@@ -215,7 +215,8 @@ Rejected: raw `DeviceFunction.command` calls. They skip the checks of `FunctionC
 - Labels: the strings of the Device Page, `devicepage_section_performance`, `devicepage_section_fan`, `devicepage_custom_speed`, `profile_refresh_rate` (new), `devicepage_style`, `devicepage_triggers`.
 - The value rows other than fan speed are segments: their choices, then "Do not change". Left and right change the choice.
 - The fan speed row shows only while the fan mode row is the custom mode. It is a slider from 0 to 100 in steps of 5. It always holds a value, because the custom mode needs a speed.
-- Start values: the profile when it exists. Otherwise the six values that the device holds, snapped.
+- Start values: the profile when it exists. Otherwise the six values that the device holds, snapped. A start value that the choices do not hold starts on "Do not change".
+- The fan speed slider starts at the speed of the profile, then at the speed of the device, then at 50%, snapped to a step of 5.
 - The save row is disabled while every row is "Do not change".
 - The host gives the choices of each value with their texts, the start values, and two callbacks for save and remove.
 - Save writes the profile with `updateNow`, then calls `ProcessWide.profileDriver.edited`. Remove deletes it, then calls `edited`. From the Hub, the front is the Hub, so `edited` writes nothing.
