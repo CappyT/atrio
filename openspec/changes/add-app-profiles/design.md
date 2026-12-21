@@ -223,7 +223,7 @@ Rejected: raw `DeviceFunction.command` calls. They skip the checks of `FunctionC
 - Start values: the profile when it exists. Otherwise the six values that the device holds, snapped. A start value that the choices do not hold starts on "Do not change".
 - The fan speed slider starts at the speed of the profile, then at the speed of the device, then at 50%, snapped to a step of 5.
 - The save row is disabled while every row is "Do not change".
-- The host gives the choices of each value with their texts, the start values, and two callbacks for save and remove.
+- The host gives the choices of each value with their texts, the start values, and two callbacks for save and remove. `ProfileHost` in the base package gives the choices, the texts and the summary to both hosts. `ProfileEditorBinding.kt` maps the model to the view of `ProfileEditor` and turns a tap into model steps.
 - Save writes the profile with `updateNow`, then calls `ProcessWide.profileDriver.edited`. Remove deletes it, then calls `edited`. From the Hub, the front is the Hub, so `edited` writes nothing.
 - When the Overlay service is off, the editor shows `profile_needs_service` above the rows. Save still stores the profile.
 
