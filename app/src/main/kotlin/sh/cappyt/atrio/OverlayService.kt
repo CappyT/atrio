@@ -28,11 +28,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -51,6 +53,7 @@ import sh.cappyt.atrio.overlay.HomePress
 import sh.cappyt.atrio.overlay.TopTaskCommand
 import sh.cappyt.atrio.overlay.TopTaskLimitMillis
 import sh.cappyt.atrio.overlay.topTaskId
+import sh.cappyt.atrio.profiles.ProfileEvent
 import sh.cappyt.atrio.root.RootResult
 
 private const val KEYCODE_MOVE_HOME = 122
@@ -147,6 +150,13 @@ class OverlayService : AccessibilityService() {
         private val input = InputAdapter(scope, SystemClock::uptimeMillis, host::act)
         private val windows = OverlayWindows(this@OverlayService, host, input, ::overlayGone)
         private val handover = ProcessWide.homeHandover(this@OverlayService)
+        private val profiles = ProcessWide.profileDriver(this@OverlayService)
+        private val profileFronts = Channel<ProfileEvent.Front>(Channel.UNLIMITED)
+        private val frontEvents = FrontEvents(
+            isLive = { ProcessWide.pendingReturn.live.value },
+            endLive = ProcessWide.pendingReturn::endLive,
+            emit = { profileFronts.trySend(it) },
+        )
         private val screen = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action == Intent.ACTION_SCREEN_OFF) controller.screenOff() else controller.setUnlocked(true)
@@ -166,6 +176,8 @@ class OverlayService : AccessibilityService() {
                 store.state.map { it.readingsOverApps }.distinctUntilChanged().collect(controller::setReadingsOverApps)
             }
             scope.launch { message.text.collect(windows::showMessage) }
+            scope.launch { ProcessWide.pendingReturn.live.collect(frontEvents::onLive) }
+            profiles.attach(profileFronts.receiveAsFlow()) { message.say(it) }
             scope.launch {
                 recorder.events.collect { event ->
                     recordMessage(event)?.let { message.say(getString(it)) }
@@ -186,6 +198,8 @@ class OverlayService : AccessibilityService() {
             controller.stop()
             windows.removeAll()
             host.close()
+            profiles.detach()
+            profileFronts.close()
             scope.cancel()
             work.cancel()
             frontThread.quitSafely()
@@ -198,8 +212,12 @@ class OverlayService : AccessibilityService() {
             frontHandler.post {
                 frontApp.onWindowState(packageName, className)
                 front = frontApp.front
-                val inFront = front is Front.App
-                main.post { controller.setAppInFront(inFront) }
+                val current = front
+                val inFront = current is Front.App
+                main.post {
+                    controller.setAppInFront(inFront)
+                    frontEvents.onFront(current)
+                }
             }
         }
 

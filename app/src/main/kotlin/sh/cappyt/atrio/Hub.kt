@@ -178,7 +178,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
 
     private val feedback = Feedback(appContext, store.sounds, store.haptics)
     private val router = ActionRouter(pages, ::report, DebugOptions::logAction, panel)
-    private val returnTarget = ReturnTarget()
+    private val returnTarget = ReturnTarget(ProcessWide.pendingReturn::endLive)
 
     init {
         scope.launch {

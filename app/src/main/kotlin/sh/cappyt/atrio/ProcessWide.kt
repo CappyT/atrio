@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import sh.cappyt.atrio.commands.CommandTiles
+import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.HomeHandover
 import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSettings
@@ -57,6 +58,18 @@ internal object ProcessWide {
     /** The store and the runner of the Command Tiles. The first call builds them with [context]. */
     fun commandTiles(context: Context): CommandTiles = tiles ?: synchronized(this) {
         tiles ?: CommandTiles.open(context, scope, commandRoot::runScript).also { tiles = it }
+    }
+
+    @Volatile
+    private var profiles: ProfileDriver? = null
+
+    /** The one driver of the App Profiles. The service, the Overlay and the Hub reach the same one. */
+    fun profileDriver(context: Context): ProfileDriver = profiles ?: synchronized(this) {
+        profiles ?: run {
+            val app = context.applicationContext
+            val functions = DeviceFunctions(root::run, VendorSettings(app.contentResolver), highestRefreshRate(app), scope)
+            ProfileDriver(store(app), functions, scope, text = { app.getString(it) }).also { profiles = it }
+        }
     }
 
     /** The Home protection handover. The service and the start of the Hub run the same rules on the same store. */

@@ -81,6 +81,7 @@ class HomeActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsetsCompat.Type.systemBars())
         }
+        ProcessWide.pendingReturn.activityCreated()
         // A restored instance keeps its stack and its debug options: only a new start intent changes them.
         if (savedInstanceState == null) handle(intent)
         lifecycleScope.launch { hub.backdrop.showsWallpaper.collect { showWallpaper(it) } }

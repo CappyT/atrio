@@ -1,6 +1,8 @@
 package sh.cappyt.atrio.overlay
 
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import sh.cappyt.atrio.input.Action
 
 const val ACTION_DEVICE_PAGE = "sh.cappyt.atrio.DEVICE_PAGE"
@@ -14,10 +16,29 @@ data class ReturnRequest(val component: String?, val taskId: Int?)
  */
 class PendingReturn {
     private val request = AtomicReference<ReturnRequest?>(null)
+    private val liveFlag = MutableStateFlow(false)
 
-    fun set(component: String?, taskId: Int?) = request.set(ReturnRequest(component, taskId))
+    /**
+     * True from [set] until an app is in front again or the Hub drops the target. A profile of the app stays active
+     * while it is true.
+     */
+    val live: StateFlow<Boolean> = liveFlag
+
+    fun set(component: String?, taskId: Int?) {
+        request.set(ReturnRequest(component, taskId))
+        liveFlag.value = true
+    }
 
     fun take(): ReturnRequest? = request.getAndSet(null)
+
+    fun endLive() {
+        liveFlag.value = false
+    }
+
+    /** A new `HomeActivity` with no pending target ends the live return. */
+    fun activityCreated() {
+        if (request.get() == null) liveFlag.value = false
+    }
 }
 
 /** What the Hub does when the Device Page that the Overlay opened closes. */
@@ -27,8 +48,11 @@ sealed interface ReturnStep {
     data class Start(val component: String) : ReturnStep
 }
 
-/** The app that the Back key of one Device Page brings back: its task when known, else its launcher component. */
-class ReturnTarget {
+/**
+ * The app that the Back key of one Device Page brings back: its task when known, else its launcher component.
+ * [ended] runs when the return stops being live: the target is cleared, or its page closed with no step.
+ */
+class ReturnTarget(private val ended: () -> Unit = {}) {
     private var pageId: Int? = null
     private var component: String? = null
     private var taskId: Int? = null
@@ -43,6 +67,11 @@ class ReturnTarget {
 
     /** A `HOME` intent clears the target. */
     fun clear() {
+        drop()
+        ended()
+    }
+
+    private fun drop() {
         pageId = null
         component = null
         taskId = null
@@ -58,7 +87,8 @@ class ReturnTarget {
         val step = if (action != Action.Back) ReturnStep.None else {
             taskId?.let(ReturnStep::MoveTask) ?: component?.let(ReturnStep::Start) ?: ReturnStep.None
         }
-        clear()
+        drop()
+        if (step == ReturnStep.None) ended()
         return step
     }
 }

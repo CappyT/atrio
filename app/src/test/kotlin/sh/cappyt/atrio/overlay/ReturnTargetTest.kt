@@ -2,7 +2,10 @@ package sh.cappyt.atrio.overlay
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import sh.cappyt.atrio.FrontEvents
 import sh.cappyt.atrio.input.Action
 
 class ReturnTargetTest {
@@ -74,5 +77,94 @@ class ReturnTargetTest {
         pending.set(component, null)
         pending.set(null, 7)
         assertEquals(ReturnRequest(null, 7), pending.take())
+    }
+
+    private fun liveRig(): Pair<PendingReturn, ReturnTarget> {
+        val pending = PendingReturn()
+        return pending to ReturnTarget(pending::endLive)
+    }
+
+    @Test
+    fun aSetReturnIsLive() {
+        val (pending, _) = liveRig()
+        assertFalse(pending.live.value)
+        pending.set(component, 1105)
+        assertTrue(pending.live.value)
+    }
+
+    @Test
+    fun anAppInFrontEndsTheLiveReturn() {
+        val pending = PendingReturn()
+        pending.set(component, 1105)
+        val events = mutableListOf<Boolean>()
+        FrontEvents(
+            { pending.live.value },
+            pending::endLive,
+            { events += it.returnLive },
+        ).onFront(Front.App("game.pkg", "Game"))
+        assertEquals(listOf(true), events)
+        assertFalse(pending.live.value)
+    }
+
+    @Test
+    fun aHomeIntentEndsTheLiveReturn() {
+        val (pending, target) = liveRig()
+        pending.set(component, 1105)
+        target.set(3, component, 1105)
+        target.clear()
+        assertFalse(pending.live.value)
+    }
+
+    @Test
+    fun backWithAStepKeepsTheReturnLive() {
+        val (pending, target) = liveRig()
+        pending.set(component, 1105)
+        target.set(3, component, 1105)
+        assertEquals(ReturnStep.None, target.after(Action.Back, listOf(0, 3)))
+        assertTrue(pending.live.value)
+        assertEquals(ReturnStep.MoveTask(1105), target.after(Action.Back, listOf(0)))
+        assertTrue(pending.live.value)
+    }
+
+    @Test
+    fun aCloseWithNoReturnEndsTheLiveReturn() {
+        val (pending, target) = liveRig()
+        pending.set(component, 1105)
+        target.set(3, component, 1105)
+        assertEquals(ReturnStep.None, target.after(Action.Home, listOf(0)))
+        assertFalse(pending.live.value)
+    }
+
+    @Test
+    fun aTargetWithNoAppEndsTheLiveReturn() {
+        val (pending, target) = liveRig()
+        pending.set(null, null)
+        target.set(3, null, null)
+        assertFalse(pending.live.value)
+    }
+
+    @Test
+    fun anActionWhileNoTargetIsHeldKeepsTheLiveReturn() {
+        val (pending, target) = liveRig()
+        pending.set(component, 1105)
+        assertEquals(ReturnStep.None, target.after(Action.Back, listOf(0)))
+        assertTrue(pending.live.value)
+    }
+
+    @Test
+    fun aNewHomeActivityWithNoPendingTargetEndsTheLiveReturn() {
+        val pending = PendingReturn()
+        pending.set(component, 1105)
+        pending.take()
+        pending.activityCreated()
+        assertFalse(pending.live.value)
+    }
+
+    @Test
+    fun aNewHomeActivityWithAPendingTargetKeepsTheLiveReturn() {
+        val pending = PendingReturn()
+        pending.set(component, 1105)
+        pending.activityCreated()
+        assertTrue(pending.live.value)
     }
 }

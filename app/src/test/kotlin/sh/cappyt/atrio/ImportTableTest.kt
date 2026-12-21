@@ -18,8 +18,9 @@ class ImportTableTest {
         "backdrop" to setOf("design"),
         "setup" to setOf("root", "store"),
         "commands" to setOf("root"),
+        "profiles" to setOf("design", "input", "feedback"),
         "panel" to setOf("device", "commands", "design", "input", "feedback"),
-        "overlay" to setOf("device", "design", "input", "feedback", "panel", "root"),
+        "overlay" to setOf("device", "design", "input", "feedback", "panel", "root", "profiles"),
         "capture" to setOf(),
     )
     private val shared = table.keys
@@ -80,6 +81,11 @@ class ImportTableTest {
             "src/main/kotlin/sh/cappyt/atrio/overlay/OverlayScreen.kt" to "import ${prefix}panel.DevicePanel\nimport ${prefix}design.Sizes\nimport ${prefix}R",
             "src/main/kotlin/sh/cappyt/atrio/capture/Recorder.kt" to "import ${prefix}R",
             "src/main/kotlin/sh/cappyt/atrio/OverlayService.kt" to "import ${prefix}overlay.HomePress\nimport ${prefix}capture.Recorder\nimport ${prefix}store.HubStore",
+            "src/main/kotlin/sh/cappyt/atrio/ProfileDriver.kt" to "import ${prefix}profiles.ProfileCodec\nimport ${prefix}device.DeviceFunctions\nimport ${prefix}overlay.Front",
+            "src/main/kotlin/sh/cappyt/atrio/profiles/ProfileEditor.kt" to "import ${prefix}design.Sizes\nimport ${prefix}input.Action\nimport ${prefix}R",
+            "src/main/kotlin/sh/cappyt/atrio/overlay/SessionPanel.kt" to "import ${prefix}profiles.ProfileSummary",
+            "src/main/kotlin/sh/cappyt/atrio/devicepage/DevicePage.kt" to "import ${prefix}profiles.ProfileEditor",
+            "src/main/kotlin/sh/cappyt/atrio/library/LibraryPage.kt" to "import ${prefix}profiles.ProfileCodec",
         )
         assertEquals(emptyList(), violations(sources))
     }
@@ -120,6 +126,23 @@ class ImportTableTest {
     @Test
     fun aFileInCaptureThatImportsASharedPackageFails() {
         val sources = mapOf("src/main/kotlin/sh/cappyt/atrio/capture/Recorder.kt" to "import ${prefix}root.RootShell")
+        assertEquals(1, violations(sources).size)
+    }
+
+    @Test
+    fun profilesMayNotImportDeviceStoreOrABaseType() {
+        val sources = mapOf(
+            "src/main/kotlin/sh/cappyt/atrio/profiles/ProfileRules.kt" to "import ${prefix}device.DeviceFunctions",
+            "src/main/kotlin/sh/cappyt/atrio/profiles/ProfileCodec.kt" to "import ${prefix}store.HubStore",
+            "src/main/kotlin/sh/cappyt/atrio/profiles/ProfileEditor.kt" to "import ${prefix}Hub",
+            "src/main/kotlin/sh/cappyt/atrio/profiles/ProfileSummary.kt" to "import ${prefix}overlay.Front",
+        )
+        assertEquals(4, violations(sources).size)
+    }
+
+    @Test
+    fun aStoreFileThatImportsProfilesFails() {
+        val sources = mapOf("src/main/kotlin/sh/cappyt/atrio/store/HubStore.kt" to "import ${prefix}profiles.ProfileCodec")
         assertEquals(1, violations(sources).size)
     }
 
