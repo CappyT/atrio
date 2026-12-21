@@ -177,6 +177,7 @@ Measured on 2026-12-18 with `app/src/androidTest/kotlin/sh/cappyt/atrio/device/B
 
 - Writing `60.0` to `min_refresh_rate` and `peak_refresh_rate` through the helper changes `mActiveModeId` from 2 to 1 within 1 s. The votes of `DisplayModeDirector` read `PRIORITY_USER_SETTING_PEAK_REFRESH_RATE` max 60.0 and `PRIORITY_USER_SETTING_MIN_REFRESH_RATE` min 60.0.
 - Writing the first strings `120.00001` to both keys brings mode 2 back within 1 s. `settings list system` shows `120.00001` for both.
+- At the start of task 1.3 both keys read `120.00001` and the active mode is 2, 120 Hz (measured 2026-12-21, `.scratch/checks/1.3/s5-fps.log`). A game that draws at each vsync gets 120 frames a second: the frame counter of the display reads 120. See [Game Assistant](game-assistant.md), section "Readings".
 - The app cannot write `peak_refresh_rate` or `min_refresh_rate`, with `WRITE_SETTINGS` allowed: `IllegalArgumentException: You cannot keep your settings in the secure settings.` Nothing changes.
 
 ### Controller style (measurement 8)
@@ -199,6 +200,7 @@ Measured on 2026-12-18 with `app/src/androidTest/kotlin/sh/cappyt/atrio/device/B
 - The sign is negative while the battery gives power (-245001 uA, screen on, status `Discharging`) and positive while it takes power (+238775 uA, status `Charging`). At idle, at the limit of 80 %, the value moves between -7400 and +11000 uA.
 - `power_now` held 51152383 for 20 s, and `power_avg` held 37468353. The unit is not known. Do not use them.
 - The sticky intent `ACTION_BATTERY_CHANGED` holds `voltage` in mV (4115, then 4102: one change in 20 s), `temperature` in tenths of a degree (250), `level` 80, `status` 3, `plugged` 2 (USB). It changes much less often than the nodes.
+- `/proc/stat` is readable from the app and from the shell. `service call SurfaceFlinger 1013` is not readable from either: it returns `Operation not permitted`. The Root Helper runs both (measured 2026-12-21, `.scratch/checks/1.3/s1-readings.log`, sections A and B). The frame rate and the CPU load are in [Game Assistant](game-assistant.md), section "Readings".
 
 ### Volume (measurement 10)
 

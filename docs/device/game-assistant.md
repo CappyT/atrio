@@ -47,12 +47,20 @@ Paths are under `.scratch/re/jadx/GameAssistant/sources/`. All facts are decompi
 - The drawer shows the temperature, frame rate, CPU and memory. It does not read GPU load, GPU temperature, fan speed or power (no code reads `power_supply` or `current_now`).
 - Not read by Game Assistant but readable by an app: fan rpm, battery current and voltage. See [device facts](device-facts.md) (`/sys/class/gpio5_pwm2/speed`, `/sys/class/power_supply/battery/`).
 
-### To measure on the device
+### Measured on the device
 
-- Whether an app can read `/proc/stat`, and whether `service call SurfaceFlinger 1013` runs from the app, from the shell and from the Root Helper.
-- The frame counter at idle and in a game. The frame counter must count frames of the app in front, not of the Overlay.
-- The cost of one read through the Root Helper (3 to 13 ms measured for a call, see [Root Helper](root-helper.md)).
-- Which `thermal_zone*` the list picks on the RP6, and how it compares with the zone of the fan loop.
+Measured 2026-12-21 over adb, with the debug build of Atrio. The probe code is `ReadingsProbeService` in `app/src/debug/kotlin/sh/cappyt/atrio/probe/`. Evidence files are in `.scratch/checks/1.3/`: `s1-readings.log` (sections A to D) and `s5-fps.log`.
+
+- Reads from an app and from the shell: `/proc/stat` is readable from the app process (a Java `File` read and `head -n 1 /proc/stat`) and from the shell. `service call SurfaceFlinger 1013` fails from the app process and from the shell with `Result: Parcel(Error: 0xffffffffffffffff "Operation not permitted")`. The Root Helper runs it (`s1-readings.log`, sections A and B).
+- Reply of the Root Helper: `service call SurfaceFlinger 1013` returns `Result: Parcel(000338e8    '.8..')`. The counter is the first word, 8 hex digits (0x000338e8 is 211176). The rest is a dump of the same bytes, so a parser reads only the first word. In the wrapper of the client, the reply of `head -n 1 /proc/stat; service call SurfaceFlinger 1013` is `0|cpu  240075 14581 ...<0x1E>Result: Parcel(...)` (`s1-readings.log`, B, `b1`).
+- Time of one call through the Root Helper: 25 to 33 ms for the two commands in the wrapper (5 calls). In the loop of 8 reads each second, 26 to 37 ms (32 calls, `s1-readings.log`, C), and 27 to 36 ms (24 calls, `s5-fps.log`). `service call SurfaceFlinger 1013` alone takes 12 to 14 ms, `head -n 1 /proc/stat` alone 11 to 12 ms, and an empty command 6 to 7 ms (flag `"0"`, no wrapper).
+- Three clients at once: see [Root Helper](root-helper.md), section "Three clients at once". Each read took 27 to 36 ms while two other calls ran.
+- Rate from two reads 1 s apart, with the stand-in game in front: 120.0 to 121.0 frames a second. The display runs at 120 Hz (mode 2, `min_refresh_rate` and `peak_refresh_rate` are 120.00001) and the stand-in draws at each vsync (124 frames a second in `dumpsys gfxinfo`). This is outside the range 55 to 62 (`s1-readings.log`, C, state `standin`).
+- Rate with a game that draws 60 frames a second: 59.8 to 60.9 over 7 pairs of reads, inside the range 55 to 62. The game is `GameProbeActivity` with the extra `fps` 60 (`dumpsys gfxinfo`: 61 frames in 1 s). With `fps` 30 the rate is 29.9 to 30.9 over 7 pairs (`s5-fps.log`).
+- Frame counter at idle: with the Hub in front the rate is 11.9 to 12.9 over 7 pairs (`s1-readings.log`, C, state `hub`).
+- Windows over the game do not change the counter. With the bar window (not focusable, 640 x 120 px) the rate is 119.0 to 121.6. With the focusable window of type 2032 over the whole screen it is 120.0 to 121.1. The counter counts the frames that the whole screen shows, as the design section "Readings of the bar" says. It is not a count of the frames of the app in front. The game keeps rendering under the Overlay window (`s1-readings.log`, C).
+- CPU load from the same pairs of reads: 7.2 to 8.9 % with the Hub in front, 12.2 to 13.9 % with the stand-in game in front (13.3 to 14.1 % with the bar window and 12.8 to 13.9 % with the Overlay window over it). With the game probe it is 7.2 to 8.6 % at 30 frames, 9.5 to 11.9 % at 60 frames and 12.8 to 14.0 % at 120 frames (`s1-readings.log`, C, `s5-fps.log`).
+- Temperature: not needed: the design section "Readings of the bar" reads it with `readCpuTemperature()` of phase 1, so Atrio does not use the list of 18 sensor paths of Game Assistant.
 
 ## Network
 

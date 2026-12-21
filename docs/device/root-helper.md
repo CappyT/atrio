@@ -50,7 +50,7 @@ Findings that the client depends on:
 - The helper runs only the first 255 bytes of a command (measured). It drops the rest without an error. Keep a command under 255 bytes, or write a script file and run the file.
 - The reply holds the first line of stdout (measured). Join values on one line: `echo $(cat a) $(cat b)`.
 - A call hangs while a command keeps a foreground child that ignores the end signal: `timeout 2 sh <file>` with a `sleep` in the file did not return in 8 s (measured 2026-12-17, see "Phase 2 measurements"). Bound each call with a timeout and end a command as the recipe below says.
-- The helper runs two calls at once: the client sends one call at a time by its own rule, not because the helper needs it.
+- The helper runs three calls at once (see "Three clients at once"): the client sends one call at a time by its own rule, not because the helper needs it.
 - Quote a value that contains `#` when you send a command without the client: the shell reads `#` as the start of a comment. The client sends the command on its own line, so a `#` ends at the end of the command.
 
 ## Reach
@@ -135,3 +135,34 @@ Results (2026-12-18, RP6, `app/src/androidTest/kotlin/sh/cappyt/atrio/root/RootS
 | `runScript` of 99999 bytes of `€` (the cut breaks a character) | 3999 bytes, each character is `€` |
 | `runScript` of `echo a`, `echo b`, `exit 3` | Lines `a` and `b`, exit code 3 |
 | Folder of the client after each test | Only `limit.sh` |
+
+## Phase 3 measurements
+
+Measured 2026-12-21 from the process `sh.cappyt.atrio:ctlprobe` of the debug build (`ReadingsProbeService`, `app/src/debug/kotlin/sh/cappyt/atrio/probe/`). Each call sends a script file with the client wrapper of phase 1 and flag `"1"`. Evidence files are in `.scratch/checks/1.3/`.
+
+### Three clients at once
+
+- Three threads act as three clients. Clients 2 and 3 each ran `sleep 3; echo clientN`: both calls took 3027 and 3031 ms and returned `0|client2` and `0|client3`. At the same time client 1 read the frame counter and `/proc/stat` each second: its 4 calls took 28 to 31 ms and none waited for a sleeping call (`s1-readings.log`, section D, `d-sleep`).
+- Three clients read the counter and `/proc/stat` each second for 4 rounds: the 12 calls took 27 to 36 ms, and the three calls of a round started within 9 ms of each other and ended within 9 ms of each other (`s1-readings.log`, section D, `d-read`).
+- So the client `readRoot` can be a client of its own: a slow call of another client does not delay it.
+
+### Time of the calls that the Overlay needs
+
+| Command (one call, wrapper of the client) | Time | Reply |
+|---|---|---|
+| `head -n 1 /proc/stat; service call SurfaceFlinger 1013` | 25 to 33 ms (5 calls) | `0|cpu ...<0x1E>Result: Parcel(<8 hex digits>    '....')` |
+| `dumpsys activity activities \| grep -m1 topResumedActivity` | 23 to 28 ms (10 calls), 13 ms without the wrapper (2 calls) | `0|    topResumedActivity=ActivityRecord{...} t<id>}`, see [framework](framework.md) |
+| `dumpsys window \| grep -m1 mCurrentFocus` | 29 to 33 ms (5 calls) | `0|  mCurrentFocus=Window{... u0 <component>}` |
+| `am force-stop <package>; echo gone=[$(pidof <package>)]` (the stand-in game) | 59 ms | `0|gone=[]`, the process is gone when the call returns |
+| `am force-stop <package>; sleep 0.3; pidof <package>` (the close command of the design) | 380 ms | `1|` (`pidof` exit code 1, empty output: the app is closed) |
+| `pidof <package>` of a running app | 25 to 30 ms | `0|<pid>` |
+| `pm grant` twice and `appops set` in one call | 53 ms | each `rc=0` |
+| `settings put secure enabled_accessibility_services ...; settings put secure accessibility_enabled 1` | 42 to 48 ms | `0|ok` |
+| `kill <pid>` and `kill -9 <pid>` of the main process of Atrio | 18 to 21 ms | `rc=0` |
+| `am force-stop sh.cappyt.atrio` while the probe service is listed | 27 to 31 ms | `rc=0`, and the firmware skips the stop (see [framework](framework.md), "Restart of the process of Atrio") |
+
+(Evidence: `s1-readings.log` sections B, D, E, F, `s3-recording.log`, `s4-restart.log`.)
+
+- The wrapper captures the standard error of the command. `grep -m1` closes the pipe while `dumpsys` still writes, and `dumpsys` then prints `Failed to write while dumping service activity: Broken pipe`. That line comes as a second field after the byte 0x1E. It appeared in 1 of 10 calls for the activity dump and in 4 of 5 calls for the window dump (`s1-readings.log`, E). The exit code is the one of `grep`: 0 when it found a line, 1 when it found none.
+- The Root Helper kills a process of an app: `kill` and `kill -9` of the main process of Atrio returned `rc=0` and ended it (`s4-restart.log`). `adb shell` cannot do that for an app of another uid.
+
