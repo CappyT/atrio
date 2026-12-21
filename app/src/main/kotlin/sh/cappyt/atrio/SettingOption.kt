@@ -2,12 +2,14 @@ package sh.cappyt.atrio
 
 import sh.cappyt.atrio.backdrop.BACKDROP_LANDSCAPE
 import sh.cappyt.atrio.backdrop.BACKDROP_WALLPAPER
+import sh.cappyt.atrio.profiles.ProfileCodec
 import sh.cappyt.atrio.store.HubState
 
 /**
  * The state after the setting `key=value` of the debug option `atrio.set`, or null when the key is unknown or
  * the value does not fit it. `pinned` and `hidden` take launch components with commas between them: a component with
  * no slash is ignored. `home_protection=null` returns the field to its default.
+ * `profile:<package>=<codec text>` stores a valid profile, `profile:<package>=null` removes it, and `profile_state=null` clears the state.
  */
 fun HubState.withSetting(entry: String): HubState? {
     if ('=' !in entry) return null
@@ -25,8 +27,17 @@ fun HubState.withSetting(entry: String): HubState? {
         "overlay_setup_done" -> value.toBooleanStrictOrNull()?.let { copy(overlaySetupDone = it) }
         "pinned" -> components(value)?.let { copy(pinned = it, hidden = hidden - it.toSet()) }
         "hidden" -> components(value)?.toSet()?.let { copy(hidden = it, pinned = pinned - it) }
-        else -> null
+        "profile_state" -> if (value == "null") copy(profileState = null) else null
+        else -> profileSetting(key, value)
     }
+}
+
+private fun HubState.profileSetting(key: String, value: String): HubState? {
+    val name = key.removePrefix("profile:")
+    if (name == key || name.isEmpty()) return null
+    if (value == "null") return copy(profiles = profiles - name)
+    val profile = ProfileCodec.profile(value) ?: return null
+    return copy(profiles = profiles + (name to ProfileCodec.text(profile)))
 }
 
 /** The components of a list, or null when the list names some and none of them has a slash. */

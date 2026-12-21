@@ -81,4 +81,37 @@ class SettingOptionTest {
         assertNull(state.withSetting("pinned=junk"))
         assertNull(state.withSetting("hidden= a.b , c.d "))
     }
+
+    @Test
+    fun aProfileKeyStoresAValidProfile() {
+        val set = state.withSetting("profile:org.dolphinemu=performance=2;fan_mode=5")
+        assertEquals(mapOf("org.dolphinemu" to "performance=2;fan_mode=5"), set?.profiles)
+        assertEquals(
+            mapOf("org.dolphinemu" to "refresh_rate=60"),
+            set?.withSetting("profile:org.dolphinemu=refresh_rate=60")?.profiles,
+        )
+    }
+
+    @Test
+    fun aProfileTextThatIsNotValidIsRefused() {
+        assertNull(state.withSetting("profile:org.dolphinemu="))
+        assertNull(state.withSetting("profile:org.dolphinemu=performance=9"))
+        assertNull(state.withSetting("profile:org.dolphinemu=fan_speed=50"))
+        assertNull(state.withSetting("profile:=performance=1"))
+    }
+
+    @Test
+    fun aProfileKeyWithNullRemovesTheProfile() {
+        val set = state.withSetting("profile:a=performance=1")?.withSetting("profile:b=performance=2")
+        assertEquals(mapOf("b" to "performance=2"), set?.withSetting("profile:a=null")?.profiles)
+        assertEquals(state, state.withSetting("profile:a=null"))
+    }
+
+    @Test
+    fun profileStateNullClearsTheState() {
+        val set = state.copy(profileState = "active=a")
+        assertNull(set.withSetting("profile_state=null")?.profileState)
+        assertEquals(state, state.withSetting("profile_state=null"))
+        assertNull(state.withSetting("profile_state=active=a"))
+    }
 }

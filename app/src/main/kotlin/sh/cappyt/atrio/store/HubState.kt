@@ -13,6 +13,10 @@ data class HubState(
     /** Null until the service reads the vendor key for the first time. */
     val homeProtection: Boolean? = null,
     val overlaySetupDone: Boolean = false,
+    /** Profile texts of `ProfileCodec` by package name. */
+    val profiles: Map<String, String> = emptyMap(),
+    /** State text of `ProfileCodec`, or null when no profile is applied. */
+    val profileState: String? = null,
 ) {
     fun pin(component: String): HubState =
         if (component in pinned) this

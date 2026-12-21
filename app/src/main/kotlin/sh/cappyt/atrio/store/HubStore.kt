@@ -26,7 +26,17 @@ class HubStore(private val prefs: SharedPreferences) {
         synchronized(lock) {
             val next = transform(current.value)
             if (next == current.value) return
-            write(prefs, next)
+            write(prefs, next).apply()
+            current.value = next
+        }
+    }
+
+    /** Like [update], but returns after the write is on disk. */
+    fun updateNow(transform: (HubState) -> HubState) {
+        synchronized(lock) {
+            val next = transform(current.value)
+            if (next == current.value) return
+            write(prefs, next).commit()
             current.value = next
         }
     }
@@ -49,6 +59,8 @@ class HubStore(private val prefs: SharedPreferences) {
         private const val HOME_PROTECTION = "home_protection"
         private const val OVERLAY_SETUP_DONE = "overlay_setup_done"
         private const val OPENED = "opened:"
+        private const val PROFILE = "profile:"
+        private const val PROFILE_STATE = "profile_state"
 
         // A value of another type than the key's own counts as absent: a broken file must not stop the home screen.
         private fun read(prefs: SharedPreferences): HubState {
@@ -70,10 +82,14 @@ class HubStore(private val prefs: SharedPreferences) {
                 readingsOverApps = flag(READINGS_OVER_APPS, defaults.readingsOverApps),
                 homeProtection = stored[HOME_PROTECTION] as? Boolean,
                 overlaySetupDone = flag(OVERLAY_SETUP_DONE, defaults.overlaySetupDone),
+                profiles = stored.entries
+                    .filter { it.key.startsWith(PROFILE) && it.value is String }
+                    .associate { it.key.removePrefix(PROFILE) to it.value as String },
+                profileState = stored[PROFILE_STATE] as? String,
             )
         }
 
-        private fun write(prefs: SharedPreferences, state: HubState) {
+        private fun write(prefs: SharedPreferences, state: HubState): SharedPreferences.Editor {
             val editor = prefs.edit().clear()
             editor.putString(PINNED, state.pinned.joinToString("\n"))
             editor.putStringSet(HIDDEN, state.hidden)
@@ -86,7 +102,9 @@ class HubStore(private val prefs: SharedPreferences) {
             state.homeProtection?.let { editor.putBoolean(HOME_PROTECTION, it) }
             editor.putBoolean(OVERLAY_SETUP_DONE, state.overlaySetupDone)
             for ((component, at) in state.opened) editor.putLong(OPENED + component, at)
-            editor.apply()
+            for ((name, text) in state.profiles) editor.putString(PROFILE + name, text)
+            state.profileState?.let { editor.putString(PROFILE_STATE, it) }
+            return editor
         }
     }
 }
