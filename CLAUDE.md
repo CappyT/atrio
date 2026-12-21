@@ -32,6 +32,8 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 - End each device script with the build of the owner installed, Atrio as the holder of the home role, and each device setting at the value it had before the script. The build of the owner is the accepted release build of phase 2, `.scratch/keep/atrio-phase2-candidate.apk` of the main checkout: `adb install -r <main checkout>/.scratch/keep/atrio-phase2-candidate.apk`.
 - The accepted build of phase 1 is `.scratch/keep/atrio-release.apk`: it is the rollback. Only the orchestrator replaces a file of `.scratch/keep/`. A build of a branch never stays on the device.
 - `connectedDebugAndroidTest` removes the app and its store at its end: only the orchestrator runs it. To run one instrumented test class, install the debug APK and the test APK with `adb install -r` and run `adb shell am instrument -w -e class <class> sh.cappyt.atrio.test/androidx.test.runner.AndroidJUnitRunner`.
+- While the Overlay service of Atrio is on, `am force-stop sh.cappyt.atrio` and `am kill` do not end its process. To restart Atrio, write `enabled_accessibility_services` without `sh.cappyt.atrio/.OverlayService`, run `am force-stop sh.cappyt.atrio`, write the list with the entry again, then start the Hub.
+- `input keyevent 3` skips the accessibility key filter of Atrio. A check of the Home button writes `KEY_HOME` into the controller node: `sendevent /dev/input/event7 1 102 1`, `sendevent /dev/input/event7 0 0 0`, then the same with the value 0.
 - No `adb reboot`.
 
 ## Sandbox

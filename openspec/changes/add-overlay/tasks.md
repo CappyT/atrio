@@ -25,7 +25,8 @@ Commands:
 - One instrumented class: install the debug APK and the test APK with `adb install -r`. Run `adb shell am instrument -w -e class <class> sh.cappyt.atrio.test/androidx.test.runner.AndroidJUnitRunner`. At the end, run `adb uninstall sh.cappyt.atrio.test`. No task runs `connectedDebugAndroidTest`: it removes the store of the owner.
 - The stand-in game: install the test APK, then `am start -n sh.cappyt.atrio.test/sh.cappyt.atrio.standin.StandInGame`. Its log tag is `AtrioStandIn`.
 - An instrumented test that changes the device runs only with the argument `-e deviceWrite 1`. Without the argument, the test skips itself with `assumeTrue`.
-- Key codes for `input keyevent`: up 19, down 20, left 21, right 22, A 96, B 97, X 99, Y 100, L1 102, R1 103, Home 3. A long press of Home: `input keyevent --longpress 3`. Task 1.1 records whether these keys reach the key filter as the button does.
+- Key codes for `input keyevent`: up 19, down 20, left 21, right 22, A 96, B 97, X 99, Y 100, L1 102, R1 103. They reach the focused window, the Overlay window too.
+- Home for the key filter: `sendevent /dev/input/event7 1 102 1`, `sendevent /dev/input/event7 0 0 0`, then the same two with the value 0. A long press waits 1 s between down and up. `input keyevent 3` skips the key filter (design section "Checks").
 
 ## 1. Device measurements
 
@@ -60,7 +61,7 @@ Commands:
     - Each item that the steps name has a result. Each other item of the lists "To measure on the device" of the sections "Foreground app and force stop for a non-system app" of `docs/device/framework.md` and "Readings" of `docs/device/game-assistant.md` has a result, the line `not needed:` with the design section that makes it unneeded, or a line that names what blocks the measurement.
     - Each of the five last points of the design section "Measurements before the wiring" has a result, and so has the restart of the process.
     - The script ends with each permission and app operation of Atrio as it was at the start, the start list of `enabled_accessibility_services`, no screenshot and no recording that the check made, and the build of the owner installed.
-- [ ] 1.4 `design` Needs: 1.1, 1.2, 1.3. Writes: `openspec/changes/add-overlay/**`, `CLAUDE.md`.
+- [x] 1.4 `design` Needs: 1.1, 1.2, 1.3. Writes: `openspec/changes/add-overlay/**`, `CLAUDE.md`.
   - Write the routes that 1.1 to 1.3 picked into the design section "Measurements before the wiring" and into the sections that use them.
   - Write into `CLAUDE.md` how a script restarts the Hub while the service is on.
   - When the recording dialog stays, write a delta of the spec `session-actions` and tell the owner.
@@ -151,7 +152,7 @@ Commands:
 ## 4. Wiring
 
 - [ ] 4.1 `logic` Needs: 1.4, 2.1, 2.2, 2.3, 2.5, 3.3, 3.4. Writes: `M/*.kt`, `T/*.kt`, `app/src/main/AndroidManifest.xml`, `app/src/main/res/xml/overlay_service.xml`, `R/values/strings_service.xml`, `R/values-it/strings_service.xml`.
-  - Wire the Overlay with the routes of task 1.4: `OverlayService` with its config and its manifest entry, the Home route with `HomePress`, `FrontApp` fed by the events, the three windows of the design section "Windows", the screen off and user present rules, and the take, the watch and the give back of `HomeHandover`.
+  - Wire the Overlay with the routes of the design section "Measurements before the wiring": `OverlayService` with its config and its manifest entry, the Home route with `HomePress`, `FrontApp` fed by the events, the three windows of the design section "Windows", the screen off and user present rules, and the take, the watch and the give back of `HomeHandover`.
   - Wire `OverlayHost` of the section "Overlay host", the routing of `OverlayModel`, and the readings while the Overlay is open.
   - Add `ProcessWide.store`, `ProcessWide.readRoot` and `ProcessWide.overlayConnected`. `Hub` uses `ProcessWide.store`.
   - Move the key and motion mapping of `HomeActivity` into one adapter that the service uses too.
@@ -168,8 +169,8 @@ Commands:
     - On the device, B closes the Overlay, and the stand-in game logs the next key.
     - On the device, a short press of Home with `homeProtection` false shows the home screen. With it true, the warning shows first. The script sets the field back with `atrio.set`.
     - On the device, a long press of Home on the home screen does not open the Overlay.
+    - Each Home of these checks goes through `sendevent`, as the header says.
     - On the device, with the service on, `settings put system prevent_press_home_accidentally 1` turns `homeProtection` on and the vendor key back to 0 within 2 s. With the service turned off through the list, the vendor key is 1. The script sets the start values again.
-    - A Home check uses the way that task 1.1 names. When no script reaches the key filter, the check goes to the owner session.
 - [ ] 4.2 `logic` Needs: 4.1, 2.4. Writes: `M/*.kt`, `T/*.kt`, `app/src/main/AndroidManifest.xml`.
   - Wire the session actions of the design section "Session actions" in `OverlayService`, and the recording: the manifest entries of `CaptureActivity` and `RecordService`, the permissions of the recording, the notification, the pause while the Overlay is open, the record mark of the bar, and the events as messages.
   - Check:
@@ -177,11 +178,13 @@ Commands:
     - On the device, the record row starts a recording with no system dialog. After 10 s, the script opens the Overlay for 5 s, resumes, and after 10 s more stops the recording from the Overlay. The file in `Movies/Atrio` is 20 s long within 1 s, and holds the tone of the stand-in game. The script removes the file.
     - On the device, the screen off during a recording stops it, and its file is saved. The script removes the file.
     - On the device, the close row stops the stand-in game: `pidof sh.cappyt.atrio.test` prints nothing, and the home screen is in front.
-- [ ] 4.3 `UI` Needs: 4.2, 2.5. Writes: `M/*.kt`, `T/*.kt`, `M/settings/**`, `T/settings/**`, `M/devicepage/DevicePage.kt`, `R/values/strings_settings.xml`, `R/values-it/strings_settings.xml`.
-  - Wire the Hub side: the Device Page from the Overlay with its return target, the bar window from the store, the Overlay section of the settings with its strings, `HomeHandover.atStart` and the setup step after the home role step.
+- [ ] 4.3 `UI` Needs: 4.2, 2.5. Writes: `M/*.kt`, `T/*.kt`, `M/overlay/**` except the files of tasks 2.2, 2.3 and 3.3, `T/overlay/**`, `app/src/main/AndroidManifest.xml`, `M/settings/**`, `T/settings/**`, `M/devicepage/DevicePage.kt`, `R/values/strings_settings.xml`, `R/values-it/strings_settings.xml`.
+  - Wire the Hub side: the Device Page from the Overlay with its return target and the task id of the design section "Device Page from the Overlay and back", the permission `REORDER_TASKS`, the bar window from the store, the Overlay section of the settings with its strings, `HomeHandover.atStart` and the setup step after the home role step.
   - Check:
-    - JVM tests pass for the return target: `Back` with a target, `Back` with no target, and a `HOME` intent that clears it.
+    - JVM tests pass for the return target: `Back` with a task id, `Back` with only a component, `Back` with no target, and a `HOME` intent that clears it.
+    - JVM tests pass for the task id from the `topResumedActivity` line: the line of the package, a line of another package, a broken pipe after the line, an empty output.
     - On the device, X in the Device Panel of the Overlay shows the Device Page. B brings the stand-in game back to the front, and `pidof` does not change.
+    - On the device, the same holds for the stand-in game started with `am start -n <component> -f 0x10000000`, and `dumpsys activity activities` shows one instance of the stand-in game.
     - On the device, with "Readings over apps" on, the bar shows over the stand-in game, a tap on the bar reaches the game, and the bar is gone on the home screen. After screen off and unlock, the bar shows again.
     - On the device, the setup step on a store with `overlaySetupDone` false adds the service and keeps each service of the start list.
     - On the device, the Overlay section shows the state of the service, and its action turns the service on.

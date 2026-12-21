@@ -41,22 +41,25 @@ Terms of this file:
 
 ### Measurements before the wiring
 
-Ten points need the device. Group 1 of `tasks.md` measures them. Task 1.4 writes each result into this file before group 4 starts. Groups 2 and 3 do not depend on them.
+Group 1 of `tasks.md` measured ten points on the device on 2026-12-21. The evidence is in `docs/device/input.md` (sections "Measured on the device" and "Measured with the owner") and `docs/device/framework.md`.
 
-| Point | Preferred route | Fallback | Measured by |
-|---|---|---|---|
-| Home button over an app | The key filter of the service consumes the Home down and up | A listener for `HOME` at the binder of the Controller Driver | 1.1 |
-| Delay of the key filter | Under 5 ms for a gamepad key that the filter passes | Group 4 stops, and the main session decides | 1.1 |
-| Keys from a script | `input keyevent 3` reaches the key filter as the button does | A check of the Home route goes to the owner session | 1.1 |
-| Overlay window | A window of type `TYPE_ACCESSIBILITY_OVERLAY` that takes the focus | A translucent activity `OverlayActivity` in a task of its own | 1.2 |
-| Return from the Device Page | `LauncherApps.startMainActivity` brings the task of the app to the front | The client `root` runs `am task move-to-front <task id>` | 1.2 |
-| Frame rate and CPU load | One call each second on the client `readRoot` | The frame rate and the CPU load are hidden | 1.3 |
-| Three clients at once | The Root Helper runs three calls at once | `readRoot` is the client `commandRoot` | 1.3 |
-| Recording with no dialog | The Root Helper allows the operation `PROJECT_MEDIA`, and the capture intent returns at once | The dialog stays. 1.4 writes a delta of the spec `session-actions` | 1.3 |
-| Screenshot | `takeScreenshot` of the service, saved by Atrio | `performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)` | 1.3 |
-| Service after the process dies | The system binds the service again | The Hub writes the list again at its next start | 1.3 |
+| Point | Route | Measured result |
+|---|---|---|
+| Home button over an app | The key filter of the service consumes the Home down and up | The physical button arrives at the key filter as `KEYCODE_MOVE_HOME` (122), source `0x501`. A consumed down and up keep the app in front, for a short press and for a hold of 5 s. No repeat arrives |
+| Delay of the key filter | No change | A passed gamepad key reaches the app after a median of 2 ms, with and without a filter of Atrio |
+| Keys from a script | `sendevent` of `KEY_HOME` (102) into `/dev/input/event7` | The key filter sees it as the physical button. `input keyevent 3` skips the key filter and always goes home |
+| Overlay window | A window of type `TYPE_ACCESSIBILITY_OVERLAY` that takes the focus | It takes the gamepad keys and motion. The app below loses the focus, stays resumed and keeps drawing |
+| Return from the Device Page | `ActivityManager.moveTaskToFront` with the task id of the app | `LauncherApps.startMainActivity` starts a second instance for an app that a Frontend started with a component and no launcher category. `moveTaskToFront` does not |
+| Frame rate and CPU load | One call each second on the client `readRoot` | 26 to 37 ms for one call. A game at 60 frames a second reads 59.8 to 60.9 |
+| Three clients at once | Three clients | Two calls of 3 s on two clients did not delay the third client |
+| Recording with no dialog | The Root Helper grants the permissions and allows `PROJECT_MEDIA` | The capture intent returns `RESULT_OK` in 27 ms with no dialog. The playback capture holds the sound of the app |
+| Screenshot | `takeScreenshot` of the service, 50 ms after the windows of Atrio go | 30 of 30 calls succeed. One frame after `removeView`, 4 of 8 images still showed the window. From 16 ms, 0 of 20 did |
+| Service after the process dies | The system binds the service again. A start of the Hub binds it at once | The system binds again after 1 s, 4 s and 16 s, then stops trying. A start of the Hub binds the service at once |
 
-Task 1.3 also measures how a script restarts the process of Atrio while the service is on. The firmware skips `forceStopPackage` for a package with an enabled accessibility service (decompiled, see `docs/device/framework.md`). A check that restarts the Hub with `am force-stop` would then pass with no restart. Task 1.4 writes the measured way into `CLAUDE.md`.
+- The vendor protection acts at the Controller Driver, before Android: with the vendor key at 1, the first press never reaches the key filter (measured with the owner). So the section "Home protection" holds.
+- A script restarts the process of Atrio in four steps: write the list without the entry of the service, `am force-stop sh.cappyt.atrio`, write the list with the entry, `am start` the Hub. `am force-stop` and `am kill` alone do not end the process while the service is on. `CLAUDE.md` holds the rule.
+
+Rejected: the listener for `HOME` at the Controller Driver as the route. It also stops the press (measured with the owner), but it needs an undocumented vendor binder and a second connection. The key filter is a public interface that the service needs anyway.
 
 ### Home protection
 
@@ -116,7 +119,9 @@ Rejected: the service in a process of its own. It would need a second store, sec
 
 ### Home key
 
-`HomePress` in `overlay` is a pure rule. It takes events and the time, and it gives an answer and an effect. The service feeds it from the route that 1.1 picks, and runs the effect.
+`HomePress` in `overlay` is a pure rule. It takes events and the time, and it gives an answer and an effect. The service feeds it the key events of the key filter, and runs the effect.
+
+The service treats `KEYCODE_HOME` (3) and `KEYCODE_MOVE_HOME` (122) as the Home button. The physical button arrives as 122 (measured).
 
 Inputs at the down event: what is in front (the Hub, the app, the lock screen, or nothing yet), whether the Overlay is open, and `homeProtection`.
 
@@ -137,11 +142,11 @@ The first row that matches gives the answer.
 | Up | No warning less than 2 s ago | Consume | Show the warning for 2 s |
 | Up | A warning less than 2 s ago | Consume | Go home |
 
-- The long press time is `ViewConfiguration.getLongPressTimeout()`. It reads `long_press_timeout`, which is 400 in the settings dump.
+- The long press time is `ViewConfiguration.getLongPressTimeout()`. It reads `long_press_timeout`, which is 400 on the device.
+- The key filter gets no repeat, so the long press timer of `HomePress` is the only long press (measured).
 - Go home is `performGlobalAction(GLOBAL_ACTION_HOME)`.
 - The 500 ms row covers a down that waited behind the main thread longer than the system lets a key filter hold a key.
 - The repeats of a passed down pass too, so the system sees the whole press. `homeProtection` is read at the down. Go home clears the warning.
-- With the fallback route, the listener answers true for Consume and false for Pass.
 
 Rejected: a long press of M1 or M2 at the Controller Driver. The owner maps those buttons in games, and the glossary names the long press of Home as the way to the Overlay.
 
@@ -150,7 +155,7 @@ Rejected: a long press of M1 or M2 at the Controller Driver. The owner maps thos
 `FrontApp` in `overlay` keeps what is in front: the Hub, an app with its package and label, or nothing.
 
 - An event `TYPE_WINDOW_STATE_CHANGED` changes what is in front only when its class is an activity of its package. A dialog, a pane of the System UI or a window of the service changes nothing.
-- The package `sh.cappyt.atrio` with the class `HomeActivity` means the Hub is in front. Each other activity of Atrio, such as `CaptureActivity` or `OverlayActivity`, changes nothing.
+- The package `sh.cappyt.atrio` with the class `HomeActivity` means the Hub is in front. Each other activity of Atrio, such as `CaptureActivity`, changes nothing.
 - The lock screen comes from `KeyguardManager.isKeyguardLocked` at the down event, not from events.
 - The label comes from the package manager.
 - Before the first event, nothing is in front.
@@ -171,7 +176,6 @@ All three windows have type `TYPE_ACCESSIBILITY_OVERLAY` and host one `ComposeVi
 - The Overlay window maps its key events and its gamepad motion events with the key map and the stick driver of phase 1. The service and `HomeActivity` share one adapter for that.
 - The bar window shows when `readingsOverApps` is true, the Overlay is closed, the app is in front, and the screen is on and unlocked.
 - The Overlay window draws its own bar at the place of the bar window.
-- With the fallback route of 1.2, `OverlayActivity` hosts the Overlay. The bar window and the message window stay windows of the service.
 
 Rejected: windows of type `TYPE_APPLICATION_OVERLAY`. They need the permission to draw over apps, and they cannot take the focus over a game in immersive mode without a visible change of the game.
 
@@ -230,7 +234,7 @@ Rejected: `Home` "Session" in the legend of the Device Panel. With the three ent
 | Row | Effect |
 |---|---|
 | Resume | Close the Overlay |
-| Screenshot | Close the Overlay, remove the bar window and the message window, wait for the next frame, take the screenshot, then show the windows again |
+| Screenshot | Close the Overlay, remove the bar window and the message window, wait 50 ms, take the screenshot, then show the windows again |
 | Record | Close the Overlay and start a recording. During a recording, the row stops it |
 | Close the app | Close the Overlay, run the close command, then go home |
 
@@ -238,7 +242,8 @@ Screenshot:
 
 - The service calls `takeScreenshot` on the default display. Atrio writes the image as PNG to `MediaStore.Images`, folder `Pictures/Screenshots`, name `Screenshot_<yyyyMMdd-HHmmss>_<package>.png`.
 - `onFailure` of the callback, or a failed write, shows "Screenshot failed".
-- With the fallback, Atrio cannot see a failure.
+
+Rejected: `performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)`. It works, but the screenshot UI of the system takes the focus from the app for about 4 s (measured).
 
 Close the app:
 
@@ -310,10 +315,15 @@ Rejected: the reads on the client `root`. A call that hangs holds the slot of it
 
 ### Device Page from the Overlay and back
 
-- `Options` with the Device Panel in focus closes the Overlay. It starts `HomeActivity` with the action `sh.cappyt.atrio.DEVICE_PAGE` and the extra `return`, which holds the component of the launcher activity of the app.
+- `Options` with the Device Panel in focus reads the task id of the app on the client `root`, with a limit of 1 s: `dumpsys activity activities | grep -m1 topResumedActivity`. The Overlay window leaves the app as the top resumed activity (measured).
+- `topTaskId` in `overlay/TopTask.kt` takes the id from the text ` t<id>}` of the line that names the package of the app. It ignores the exit code: `grep -m1` can end `dumpsys` with a broken pipe (measured). Any other output gives no id.
+- The service then closes the Overlay. It starts `HomeActivity` with the action `sh.cappyt.atrio.DEVICE_PAGE`, the extra `return` with the component of the launcher activity of the app, and the extra `returnTask` with the task id when it has one.
 - The Hub opens the Device Page over the home screen and keeps the return target.
-- `Back` on the Device Page with a return target closes the page and starts the target with `Apps.start` of phase 1. The system brings the task of the app to the front.
+- `Back` on the Device Page with a return target closes the page. With a task id, the Hub calls `ActivityManager.moveTaskToFront(id, 0)`, which needs the permission `REORDER_TASKS`. With no task id, it starts the component with `Apps.start` of phase 1.
+- When the task no longer exists, `moveTaskToFront` does nothing, and the home screen stays.
 - A `HOME` intent clears the return target.
+
+Rejected: `Apps.start` alone. For an app that a Frontend started with a component and no launcher category, it creates a second instance of the activity (measured). `am task move-to-front` does not exist on this firmware (measured).
 
 ### Settings
 
@@ -345,7 +355,7 @@ Each command that returns with exit code 0 counts. When all count, `overlaySetup
 
 The action "Turn on" of the settings:
 
-- When the list holds the entry but the service is not connected, it writes the list without the entry, then with it. The system then binds the service again.
+- When the list holds the entry but the service is not connected, it writes the list without the entry, then with it. The system then binds the service again (measured).
 - Otherwise it runs the step "Enable".
 - When a command fails, it opens `Settings.ACTION_ACCESSIBILITY_SETTINGS`.
 
@@ -387,7 +397,11 @@ The Overlay reuses `panel_legend_page` ("All settings") and `panel_legend_close`
 The rules of the checks of phases 1 and 2 hold. Rules for this change:
 
 - A device check never sends a key or a touch to an app of the owner. The app of a check is the stand-in game.
-- Before each key, the script reads the focused window (`dumpsys window | grep -m1 mCurrentFocus`). It sends the key only when the focus is `HomeActivity`, the stand-in game, or a window of Atrio. Otherwise it stops.
+- Before each key, the script reads the focused window (`dumpsys window | grep -m1 mCurrentFocus`). It sends the key only when the focus is `HomeActivity`, the stand-in game, or a window of Atrio. Otherwise it stops. The Overlay window shows as `Window{<hash> u0 <title>}`, with the title that the service gives it.
+- A check sends Home to the key filter with `sendevent /dev/input/event7 1 102 1`, `sendevent /dev/input/event7 0 0 0`, then the same with the value 0. A long press holds the down for 1 s. `input keyevent 3` skips the key filter: a check uses it only to go home past the service.
+- A gamepad key reaches the Overlay window with `sendevent` into the same node. `input keyevent` also reaches the focused window.
+- A check restarts the process of Atrio with the four steps of the section "Measurements before the wiring".
+- The vendor protection acts only on the physical button: a check of it goes to the owner session.
 - A check that changes the vendor key, `enabled_accessibility_services`, `accessibility_enabled`, a permission or an app operation of Atrio reads its start value and sets it again at the end.
 - A check removes each screenshot and each recording that it made, by its name.
 - A check of the sound of a recording plays the 1 kHz tone of the stand-in game. It decodes the audio track of the file, and finds the tone as the strongest band.
@@ -396,10 +410,10 @@ The rules of the checks of phases 1 and 2 hold. Rules for this change:
 
 ## Risks / Trade-offs
 
-- [The process of Atrio dies, and the system does not bind the service again] -> Home then goes to the system: the short press works, and the Overlay does not open. Task 1.3 measures the rebind. The settings show the state, and "Turn on" writes the list again.
-- [The service is slow on a key] -> Every key waits for the filter, up to a limit of the system. `onKeyEvent` does no work but the Home rule. Task 1.1 measures the delay.
-- [Another key filter, such as Punktfunk, consumes Home first] -> Task 1.1 measures it. The fallback route takes Home at the Controller Driver.
-- [A focusable window over a game makes the game pause] -> Resume means that. A game that does not pause keeps running under the veil, and the owner resumes with `Back`.
+- [The process of Atrio dies, and the system does not bind the service again] -> The system binds again after 1 s, 4 s and 16 s, then stops (measured). Home then goes to the system: the short press shows the Hub, and that start binds the service again (measured). The settings show the state, and "Turn on" writes the list again.
+- [The service is slow on a key] -> Every key waits for the filter, up to a limit of the system. `onKeyEvent` does no work but the Home rule. A passed key reaches the app after a median of 2 ms (measured).
+- [Another key filter, such as Punktfunk or DroidDeck, consumes Home first] -> Neither consumes Home (measured). A new filter that does would block the Overlay. The listener at the Controller Driver is the way around it.
+- [A game does not pause under the Overlay] -> The Overlay window takes only the focus: the stand-in game stayed resumed and kept drawing (measured). A game that pauses on a focus loss pauses. Another game keeps running under the veil. The owner session checks a real game.
 - [The bar window costs power] -> One Root Helper call each second and four reads in the app, only while the bar window shows. Task 5.5 measures the CPU time of Atrio with the bar window on and off.
 - [The firmware does not stop an app with an accessibility service] -> The message names the app. The owner closes it from the recent apps.
 - [The service sees the key events of each app] -> It acts only on the Home button and keeps no key. Atrio sends nothing off the device.
@@ -409,8 +423,8 @@ The rules of the checks of phases 1 and 2 hold. Rules for this change:
 - [The process dies, and the owner turns the service off before it starts again] -> No `onUnbind` runs. The next start of the Hub gives the Home protection back to the vendor key.
 - [The microphone permission looks like a microphone use] -> The recording uses only the capture of the apps. The spec of `privacy` states it.
 - [A recording fills the storage] -> It stops under 500 MB free.
-- [The return from the Device Page starts a new copy of the app] -> Task 1.2 measures it with the stand-in game started as a Frontend starts a game. The fallback brings the task to the front by its id.
-- [The return records an open of the app] -> `Apps.start` records each start. The app is already the last app opened, so the order of the Library does not change.
+- [The return from the Device Page starts a new copy of the app] -> `moveTaskToFront` with the task id does not (measured). Only an app whose task id the Hub could not read gets `Apps.start`.
+- [The return records an open of the app] -> Only the `Apps.start` route records a start. The app is already the last app opened, so the order of the Library does not change.
 
 ## Migration Plan
 
@@ -422,5 +436,4 @@ The rules of the checks of phases 1 and 2 hold. Rules for this change:
 
 ## Open Questions
 
-- The look of the bar: the owner picks it in task 3.1.
-- The ten points of the section "Measurements before the wiring": tasks 1.1 to 1.3, then 1.4.
+- None. The owner session of task 5.6 checks a real game.
