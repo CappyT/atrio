@@ -51,6 +51,11 @@ class HomePress(private val longPressMillis: Long) {
         }
     }
 
+    /** The screen went off: an open press ends, and the up that may never come changes nothing. */
+    fun cancel() {
+        press = Press.Idle
+    }
+
     fun timerEnded(): HomeEffect {
         if (press !is Press.Waiting) return HomeEffect.None
         press = Press.LongPressed

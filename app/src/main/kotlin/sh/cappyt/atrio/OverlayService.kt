@@ -43,8 +43,6 @@ import sh.cappyt.atrio.device.HomeHandover
 import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSettings
 import sh.cappyt.atrio.overlay.ACTION_DEVICE_PAGE
-import sh.cappyt.atrio.overlay.EXTRA_RETURN
-import sh.cappyt.atrio.overlay.EXTRA_RETURN_TASK
 import sh.cappyt.atrio.overlay.Foreground
 import sh.cappyt.atrio.overlay.Front
 import sh.cappyt.atrio.overlay.FrontApp
@@ -258,12 +256,12 @@ class OverlayService : AccessibilityService() {
                 if (!controller.overlayOpen) return@launch
                 controller.close()
                 val component = app?.let { launcherComponent(it.packageName) }
-                val intent = Intent(this@OverlayService, HomeActivity::class.java)
-                    .setAction(ACTION_DEVICE_PAGE)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                component?.let { intent.putExtra(EXTRA_RETURN, it) }
-                taskId?.let { intent.putExtra(EXTRA_RETURN_TASK, it) }
-                startActivity(intent)
+                ProcessWide.pendingReturn.set(component, taskId)
+                startActivity(
+                    Intent(this@OverlayService, HomeActivity::class.java)
+                        .setAction(ACTION_DEVICE_PAGE)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
             }
         }
 
@@ -278,6 +276,7 @@ class OverlayService : AccessibilityService() {
         /** The Overlay window is gone: its close and its focus hold are over, so a recording runs again. */
         private fun overlayGone() {
             overlayPresent.value = false
+            controller.overlayGone()
             if (!controller.overlayOpen) recorder.setPaused(false)
         }
 

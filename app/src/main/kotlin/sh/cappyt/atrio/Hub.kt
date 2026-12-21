@@ -107,6 +107,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     val setup = homeSetup(appContext, store, root)
     val handover = ProcessWide.homeHandover(appContext)
     val overlaySetup = OverlaySetup(
+        scope = ProcessWide.scope,
         runRoot = root::run,
         connected = { ProcessWide.overlayConnected.value },
         setupDone = { store.state.value.overlaySetupDone },

@@ -2,10 +2,16 @@ package sh.cappyt.atrio.setup
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import sh.cappyt.atrio.root.RootResult
 
-/** The setup step of the Overlay: the accessibility entry and the permissions of the recording. */
+/**
+ * The setup step of the Overlay: the accessibility entry and the permissions of the recording. [scope] outlives the
+ * caller of [turnOn]: leaving the settings page does not stop it between its two writes.
+ */
 class OverlaySetup(
+    private val scope: CoroutineScope,
     private val runRoot: suspend (command: String, limit: Duration) -> RootResult,
     private val connected: () -> Boolean,
     private val setupDone: () -> Boolean,
@@ -20,14 +26,18 @@ class OverlaySetup(
     }
 
     /** The action "Turn on". False when a command failed: the caller opens the accessibility settings. */
-    suspend fun turnOn(): Boolean {
+    suspend fun turnOn(): Boolean = scope.async { turnOnNow() }.await()
+
+    /** A listed service that is not connected gets a write without its entry, then with it: the system binds it again. */
+    private suspend fun turnOnNow(): Boolean {
         val services = services() ?: return false
-        if (SERVICE !in services || connected()) return enable(services)
-        return put(services - SERVICE) && put(services)
+        if (services.none { isService(it) } || connected()) return enable(services)
+        val others = services.filterNot { isService(it) }
+        return put(others) && put(others + SERVICE)
     }
 
     private suspend fun enable(services: List<String>): Boolean {
-        if (SERVICE !in services && !put(services + SERVICE)) return false
+        if (services.none { isService(it) } && !put(services + SERVICE)) return false
         return ok("settings put secure accessibility_enabled 1")
     }
 
@@ -52,7 +62,12 @@ class OverlaySetup(
     }
 
     companion object {
-        const val SERVICE = "sh.cappyt.atrio/.OverlayService"
+        private const val SERVICE = "sh.cappyt.atrio/.OverlayService"
+
+        /** The accessibility settings of the system write the full form, Atrio the short one. */
+        private const val SERVICE_FULL = "sh.cappyt.atrio/sh.cappyt.atrio.OverlayService"
+
+        private fun isService(entry: String) = entry == SERVICE || entry == SERVICE_FULL
         private val LIMIT = 5.seconds
     }
 }

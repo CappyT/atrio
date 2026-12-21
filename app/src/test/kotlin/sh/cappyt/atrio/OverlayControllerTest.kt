@@ -40,7 +40,10 @@ class OverlayControllerTest {
     private var protection: Boolean? = false
     private val controller = OverlayController(system, HomePress(400), { foreground }, { protection }, { time })
 
-    private fun down() = controller.homeKey(true, time)
+    private fun down(): Boolean {
+        controller.setUnlocked(true)
+        return controller.homeKey(true, time)
+    }
 
     private fun up() = controller.homeKey(false, time)
 
@@ -192,7 +195,7 @@ class OverlayControllerTest {
         controller.longPressTimerEnded()
         system.take()
         controller.screenOff()
-        assertEquals(listOf("overlay-"), system.take())
+        assertEquals(listOf("timer-cancel", "overlay-"), system.take())
         assertFalse(controller.overlayOpen)
         controller.setUnlocked(true)
         assertEquals(listOf("bar+"), system.take())
@@ -203,7 +206,7 @@ class OverlayControllerTest {
         barOn()
         system.take()
         controller.screenOff()
-        assertEquals(listOf("bar-"), system.take())
+        assertEquals(listOf("timer-cancel", "bar-"), system.take())
         controller.setAppInFront(true)
         assertEquals(emptyList(), system.take())
     }

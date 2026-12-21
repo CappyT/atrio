@@ -54,9 +54,9 @@ internal class OverlayWindows(
     private val manager = service.getSystemService(WindowManager::class.java)
     private val owner = ViewOwner()
     private val density = service.resources.displayMetrics.density
-    private var overlay: View? = null
-    private var bar: View? = null
-    private var messageView: View? = null
+    private val overlaySlot = WindowSlot(manager::addView, ::removeFromManager, onOverlayGone)
+    private val barSlot = WindowSlot(manager::addView, ::removeFromManager)
+    private val messageSlot = WindowSlot(manager::addView, ::removeFromManager)
     private var messageText by mutableStateOf("")
     private val main = Handler(Looper.getMainLooper())
     private val holdEnded: Runnable = Runnable { hold.timerEnded() }
@@ -64,7 +64,7 @@ internal class OverlayWindows(
     private var fadeEnded = false
 
     fun addOverlay() {
-        removeOverlay()
+        hold.reset()
         val view = OverlayView(service, input, hold)
         view.attach()
         fadeEnded = false
@@ -81,11 +81,10 @@ internal class OverlayWindows(
                 onClose = host::tapOutside,
                 devicePanel = { inFocus, focusKey -> DevicePanel(host, inFocus, focusKey) },
                 open = host.isOpen,
-                onClosed = { if (overlay === view) fadeEnded() },
+                onClosed = { if (overlaySlot.current === view) fadeEnded() },
             )
         }
-        manager.addView(view, overlayParams())
-        overlay = view
+        overlaySlot.replace(view, overlayParams())
         view.post { view.hideBars() }
     }
 
@@ -94,17 +93,14 @@ internal class OverlayWindows(
      * The window stays until its close animation and that hold end.
      */
     fun fadeOverlay() {
-        val view = overlay ?: return
+        val view = overlaySlot.current ?: return
         addFlags(view, WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
         hold.closing()
     }
 
     fun removeOverlay() {
         hold.reset()
-        val view = overlay ?: return
-        overlay = null
-        remove(view)
-        onOverlayGone()
+        overlaySlot.clear()
     }
 
     private fun fadeEnded() {
@@ -113,7 +109,7 @@ internal class OverlayWindows(
     }
 
     private fun focusReleased() {
-        val view = overlay ?: return
+        val view = overlaySlot.current ?: return
         if (fadeEnded) removeOverlay() else addFlags(view, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
     }
 
@@ -125,7 +121,6 @@ internal class OverlayWindows(
     }
 
     fun addBar() {
-        removeBar()
         val view = wrapping {
             val readings by host.readings.collectAsState()
             val recorded by host.recordedMillis.collectAsState()
@@ -136,31 +131,25 @@ internal class OverlayWindows(
             x = (Sizes.BarEdge.value * density).toInt()
             y = x
         }
-        manager.addView(view, params)
-        bar = view
+        barSlot.replace(view, params)
     }
 
-    fun removeBar() {
-        bar?.let(::remove)
-        bar = null
-    }
+    fun removeBar() = barSlot.clear()
 
     /** Shows [text] in the message window, or removes the window for null. */
     fun showMessage(text: String?) {
         if (text == null) {
-            messageView?.let(::remove)
-            messageView = null
+            messageSlot.clear()
             return
         }
         messageText = text
-        if (messageView != null) return
+        if (messageSlot.current != null) return
         val view = wrapping { Message(messageText, Modifier.widthIn(max = MessageMaxWidth)) }
         val params = passive(WindowManager.LayoutParams.WRAP_CONTENT, "AtrioMessage").apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             y = (MessageTop.value * density).toInt()
         }
-        manager.addView(view, params)
-        messageView = view
+        messageSlot.replace(view, params)
     }
 
     fun removeAll() {
@@ -170,8 +159,12 @@ internal class OverlayWindows(
         owner.destroy()
     }
 
-    private fun remove(view: View) {
-        if (view.isAttachedToWindow) manager.removeView(view)
+    /** The system drops the windows of a service that it unbinds, so the view may be gone already. */
+    private fun removeFromManager(view: View) {
+        try {
+            manager.removeView(view)
+        } catch (_: IllegalArgumentException) {
+        }
     }
 
     private fun wrapping(content: @Composable () -> Unit): View {
@@ -232,10 +225,8 @@ private class OverlayView(
     val content = ComposeView(context).also { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) hold.keyDown(event.keyCode)
-        input.key(event)
-        if (event.action == KeyEvent.ACTION_UP) hold.keyUp(event.keyCode)
-        return true
+        DebugOptions.logKey(event)
+        return overlayKey(input, hold, event.keyCode, event.action, event.repeatCount, event.eventTime)
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =

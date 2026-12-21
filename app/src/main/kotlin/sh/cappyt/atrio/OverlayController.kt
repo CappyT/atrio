@@ -47,6 +47,7 @@ class OverlayController(
     private var readingsOverApps = false
     private var appInFront = false
     private var unlocked = false
+    private var windowPresent = false
     var barShown = false
         private set
 
@@ -62,7 +63,9 @@ class OverlayController(
         return result.answer == KeyAnswer.Consume
     }
 
-    fun longPressTimerEnded() = run(press.timerEnded())
+    fun longPressTimerEnded() {
+        if (unlocked) run(press.timerEnded())
+    }
 
     fun close() {
         if (!overlayOpen) return
@@ -72,8 +75,18 @@ class OverlayController(
         system.fadeOverlayWindow()
     }
 
-    /** The screen went off: the Overlay goes at once, and the bar window stays away until the owner unlocks. */
+    /** The Overlay window is gone: its close and its focus hold are over. */
+    fun overlayGone() {
+        windowPresent = false
+    }
+
+    /**
+     * The screen went off: the press ends, the Overlay window goes at once (also during its close), and the bar window
+     * stays away until the owner unlocks.
+     */
     fun screenOff() {
+        system.cancelLongPressTimer()
+        press.cancel()
         unlocked = false
         closeAtOnce()
         syncBar()
@@ -120,6 +133,7 @@ class OverlayController(
     private fun open() {
         if (overlayOpen) return
         overlayOpen = true
+        windowPresent = true
         system.addOverlayWindow()
         syncBar()
     }
@@ -130,8 +144,9 @@ class OverlayController(
     }
 
     private fun closeAtOnce() {
-        if (!overlayOpen) return
+        if (!windowPresent) return
         overlayOpen = false
+        windowPresent = false
         system.removeOverlayWindow()
     }
 

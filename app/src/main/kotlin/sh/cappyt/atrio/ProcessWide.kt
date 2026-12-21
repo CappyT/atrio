@@ -11,6 +11,7 @@ import sh.cappyt.atrio.commands.CommandTiles
 import sh.cappyt.atrio.device.HomeHandover
 import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSettings
+import sh.cappyt.atrio.overlay.PendingReturn
 import sh.cappyt.atrio.root.RootFolders
 import sh.cappyt.atrio.root.RootShell
 import sh.cappyt.atrio.store.HubStore
@@ -39,7 +40,8 @@ internal object ProcessWide {
     /** True while the Overlay service is connected. The settings show it. */
     val overlayConnected = MutableStateFlow(false)
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** A scope that outlives each activity and each page. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Volatile
     private var store: HubStore? = null
@@ -70,6 +72,9 @@ internal object ProcessWide {
             enabledServices = { Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) },
         )
     }
+
+    /** The return target that the service sets for the next Device Page. The Hub takes it once. */
+    val pendingReturn = PendingReturn()
 
     val homeSetupAtStart = Once()
 }

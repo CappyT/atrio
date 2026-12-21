@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import sh.cappyt.atrio.root.RootFailure
 import sh.cappyt.atrio.root.RootResult
@@ -17,6 +19,7 @@ class OverlaySetupTest {
     ) {
         val commands = mutableListOf<String>()
         val setup = OverlaySetup(
+            scope = CoroutineScope(Dispatchers.Unconfined),
             runRoot = { command, _ ->
                 commands += command
                 when {
@@ -94,6 +97,7 @@ class OverlaySetupTest {
     fun aNonZeroExitCodeCountsAsAFailure() = runTest {
         var done = false
         val setup = OverlaySetup(
+            scope = CoroutineScope(Dispatchers.Unconfined),
             runRoot = { command, _ ->
                 if (command.startsWith("pm grant")) RootResult.Output(emptyList(), 255)
                 else RootResult.Output(emptyList(), 0)
@@ -121,7 +125,7 @@ class OverlaySetupTest {
             listOf(
                 "settings get secure enabled_accessibility_services",
                 "$put 'a/.A:b/.B'",
-                "$put 'a/.A:$entry:b/.B'",
+                "$put 'a/.A:b/.B:$entry'",
             ),
             rig.commands,
         )

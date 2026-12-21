@@ -222,4 +222,20 @@ class HomePressTest {
         assertEquals(HomeEffect.CloseOverlayAndGoHome, short(900, open = true).effect)
         assertEquals(HomeEffect.ShowWarning(2000), short(1600).effect)
     }
+
+    @Test
+    fun cancelEndsAWaitingPressAndItsTimerGivesNoEffect() {
+        down()
+        press.cancel()
+        assertEquals(HomeEffect.None, press.timerEnded())
+        assertEquals(HomeResult(pass), press.up(1100))
+    }
+
+    @Test
+    fun cancelEndsAPressThatWasAlreadyLong() {
+        down()
+        press.timerEnded()
+        press.cancel()
+        assertEquals(HomeResult(consume, HomeEffect.StartTimer(longPress)), down(at = 2000))
+    }
 }

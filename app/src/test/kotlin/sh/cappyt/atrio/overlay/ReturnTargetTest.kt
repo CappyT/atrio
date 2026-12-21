@@ -2,6 +2,7 @@ package sh.cappyt.atrio.overlay
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import sh.cappyt.atrio.input.Action
 
 class ReturnTargetTest {
@@ -52,5 +53,26 @@ class ReturnTargetTest {
         val target = ReturnTarget().apply { set(3, component, 1105) }
         target.after(Action.Back, listOf(0))
         assertEquals(ReturnStep.None, target.after(Action.Back, listOf(0)))
+    }
+
+    @Test
+    fun thePendingTargetIsTakenOnce() {
+        val pending = PendingReturn()
+        pending.set(component, 1105)
+        assertEquals(ReturnRequest(component, 1105), pending.take())
+        assertNull(pending.take())
+    }
+
+    @Test
+    fun aDevicePageIntentOfAnotherAppFindsNoTarget() {
+        assertNull(PendingReturn().take())
+    }
+
+    @Test
+    fun aNewTargetReplacesTheOldOne() {
+        val pending = PendingReturn()
+        pending.set(component, null)
+        pending.set(null, 7)
+        assertEquals(ReturnRequest(null, 7), pending.take())
     }
 }

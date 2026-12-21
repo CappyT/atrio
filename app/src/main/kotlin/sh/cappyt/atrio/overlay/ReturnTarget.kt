@@ -1,10 +1,24 @@
 package sh.cappyt.atrio.overlay
 
+import java.util.concurrent.atomic.AtomicReference
 import sh.cappyt.atrio.input.Action
 
 const val ACTION_DEVICE_PAGE = "sh.cappyt.atrio.DEVICE_PAGE"
-const val EXTRA_RETURN = "return"
-const val EXTRA_RETURN_TASK = "returnTask"
+
+/** The app that the next Device Page of the Overlay returns to. */
+data class ReturnRequest(val component: String?, val taskId: Int?)
+
+/**
+ * The service sets the target before it starts the Hub, and the Hub takes it once. The intent carries no target: an
+ * intent of another app then opens the Device Page with none.
+ */
+class PendingReturn {
+    private val request = AtomicReference<ReturnRequest?>(null)
+
+    fun set(component: String?, taskId: Int?) = request.set(ReturnRequest(component, taskId))
+
+    fun take(): ReturnRequest? = request.getAndSet(null)
+}
 
 /** What the Hub does when the Device Page that the Overlay opened closes. */
 sealed interface ReturnStep {

@@ -1,5 +1,7 @@
 package sh.cappyt.atrio
 
+import android.view.KeyEvent
+
 /**
  * The Overlay window keeps the focus after the key that closes the Overlay, until that key is up or [LIMIT_MILLIS] pass.
  * The app then gets no up without a down. The window calls [keyDown] and [keyUp] for each key event it gets, [closing]
@@ -54,4 +56,15 @@ class FocusHold(
     companion object {
         const val LIMIT_MILLIS = 300L
     }
+}
+
+/**
+ * What the Overlay window answers for a key event. A key that the key map uses is handled and kept from the app. Any
+ * other key, such as a volume key, goes back to the system. [hold] sees each key either way.
+ */
+internal fun overlayKey(input: InputAdapter, hold: FocusHold, keyCode: Int, action: Int, repeatCount: Int, eventTime: Long): Boolean {
+    if (action == KeyEvent.ACTION_DOWN) hold.keyDown(keyCode)
+    val handled = input.key(keyCode, action == KeyEvent.ACTION_DOWN, repeatCount, eventTime)
+    if (action == KeyEvent.ACTION_UP) hold.keyUp(keyCode)
+    return handled
 }

@@ -48,8 +48,6 @@ import sh.cappyt.atrio.home.HomeScreen
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.library.LibraryPage
 import sh.cappyt.atrio.overlay.ACTION_DEVICE_PAGE
-import sh.cappyt.atrio.overlay.EXTRA_RETURN
-import sh.cappyt.atrio.overlay.EXTRA_RETURN_TASK
 import sh.cappyt.atrio.settings.SettingsPage
 import sh.cappyt.atrio.setup.SetupResult
 
@@ -137,8 +135,8 @@ class HomeActivity : ComponentActivity() {
     private fun handle(intent: Intent) {
         if (intent.hasCategory(Intent.CATEGORY_HOME)) hub.homeIntent()
         if (intent.action == ACTION_DEVICE_PAGE) {
-            val task = intent.getIntExtra(EXTRA_RETURN_TASK, -1)
-            hub.openDevicePage(intent.getStringExtra(EXTRA_RETURN), task.takeIf { it >= 0 })
+            val target = ProcessWide.pendingReturn.take()
+            hub.openDevicePage(target?.component, target?.taskId)
         }
         hub.clock = DebugOptions.clock(intent) ?: wallClock
         hub.applyDebugSetting(intent)

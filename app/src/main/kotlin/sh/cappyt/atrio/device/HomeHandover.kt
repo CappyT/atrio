@@ -32,7 +32,7 @@ class HomeHandover(
 
     /** Covers a process that died without `onUnbind`. */
     suspend fun atStart(): Boolean {
-        val listed = enabledServices().orEmpty().split(':').any { it == SERVICE }
+        val listed = enabledServices().orEmpty().split(':').any { it == SERVICE || it == SERVICE_FULL }
         return if (!listed && homeProtection() == true) writeKey(1) else true
     }
 
@@ -42,7 +42,8 @@ class HomeHandover(
     }
 
     companion object {
-        const val SERVICE = "sh.cappyt.atrio/.OverlayService"
+        private const val SERVICE = "sh.cappyt.atrio/.OverlayService"
+        private const val SERVICE_FULL = "sh.cappyt.atrio/sh.cappyt.atrio.OverlayService"
         private val LIMIT = 5.seconds
     }
 }
