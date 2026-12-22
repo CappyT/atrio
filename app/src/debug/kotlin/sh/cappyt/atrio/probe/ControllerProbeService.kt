@@ -27,7 +27,8 @@ import java.io.File
  * file and logs the first line of the reply. `SQL` runs the statements of the extra `b64` (Base64 text, one statement per
  * line) on the database file `cache/<path>` of Atrio with the platform `SQLiteDatabase`, opened read-write only with the
  * extra `write` true. It writes the result to `cache/<out>`. The column `package_name` shows as `<pkg-N>`, except for the
- * stand-in game.
+ * stand-in game. `NODE` reads the file of the extra `path` from the app process, and with the extra `value` it writes that
+ * value first.
  */
 class ControllerProbeService : Service() {
     private var driver: IBinder? = null
@@ -77,6 +78,7 @@ class ControllerProbeService : Service() {
                 withDriver { inject(code, value) }
             }
             SCHEME -> withDriver { scheme() }
+            NODE -> node(intent.getStringExtra("path") ?: "", intent.getStringExtra("value"))
             ROOT -> root(intent.getStringExtra("cmd") ?: "")
             SQL -> sql(intent)
             STOP -> {
@@ -153,6 +155,12 @@ class ControllerProbeService : Service() {
     private fun inject(code: Int, value: Int) {
         Log.i(ProbeKeys.TAG, "inject code=$code value=$value at ${SystemClock.uptimeMillis()}")
         call(INJECT_EVENTS, "inject events") { it.writeTypedList(listOf(InjectedEvent(code, value))) }
+    }
+
+    private fun node(path: String, value: String?) {
+        val written = value?.let { runCatching { File(path).writeText(it) }.fold({ "ok" }, { e -> e.toString() }) }
+        val read = runCatching { File(path).readText().trim() }.getOrElse { it.toString() }
+        Log.i(ProbeKeys.TAG, "node $path write=$written read=$read")
     }
 
     /** Logs the scheme that the driver holds: its id, its app and each stick and key. */
@@ -306,6 +314,7 @@ class ControllerProbeService : Service() {
         const val UNREGISTER = "sh.cappyt.atrio.probe.UNREGISTER"
         const val INJECT = "sh.cappyt.atrio.probe.INJECT"
         const val SCHEME = "sh.cappyt.atrio.probe.SCHEME"
+        const val NODE = "sh.cappyt.atrio.probe.NODE"
         const val ROOT = "sh.cappyt.atrio.probe.ROOT"
         const val SQL = "sh.cappyt.atrio.probe.SQL"
         const val STAND_IN = "sh.cappyt.atrio.test"

@@ -41,7 +41,7 @@ Value names: `fan_mode` 0 Off, 1 Quiet, 4 Smart, 5 Sport, 6 Custom. `performance
 ## Fan
 
 - Nodes: `/sys/class/gpio5_pwm2/duty` (0 to 50000), `/sys/class/gpio5_pwm2/state` (1 on, 0 off), `/sys/class/gpio5_pwm2/speed` (RPM, read only use). Measured: `duty=10000`, `state=1`, `speed=3900`. `duty`, `state` and `speed` are world-writable.
-- Duty per mode: Off writes state 0. Quiet 12000. Sport 25000. Custom writes `fan_speed`: a value from 0 to 100 gives `25000 + 25000 * value / 100`, any other value is written as it is.
+- Duty per mode: Off writes state 0 and then duty 0. Quiet 12000. Sport 25000. Custom writes `fan_speed`: a value from 0 to 100 gives `25000 + 25000 * value / 100`, any other value is written as it is.
 - Smart runs a loop every 4000 ms. The temperature is the mean of the thermal zones whose `type` contains `cpu` (or `gpu` when `fan_thermal_management_area` is `GPU`), read from `/sys/devices/virtual/thermal/thermal_zone*/temp`.
 - Default Smart curve, linear between points: 25 C 20 %, 45 C 20 %, 65 C 45 %, 85 C 70 %, 105 C 100 %. Below 25 C the duty is 0. Duty is `50000 * percent / 100`. A user curve is stored in the app preferences.
 - Charging: on a plug event the app sets `fan_mode=4`, remembers the mode before, and restores it on unplug. A preference turns this off.
@@ -163,6 +163,19 @@ Manifests: `.scratch/re/jadx/RPSettings/resources/AndroidManifest.xml`, `.../Gam
 - Temperature: Game Assistant reads a list of nodes, the first one is `/sys/class/thermal/thermal_zone1/temp`. The fan loop reads the zones whose `type` contains `cpu` or `gpu`.
 - Battery current and voltage: no vendor code reads a node. The app reads `/sys/class/power_supply/battery/current_now` and `voltage_now`, and `BatteryManager` `BATTERY_PROPERTY_CURRENT_NOW` returns the same current (measured 2026-12-17, see [device facts](device-facts.md#readings-measurement-9)).
 
-## What stops when the app is disabled
+## Disabling the app does not stop it
+
+Measured on 2026-12-23 with `.scratch/checks/p6/m1-no-vendor.sh`: `pm disable-user --user 0 com.rp.settings`, 14 s, a restart.
+
+- The app is persistent, and Android starts its process at boot also while the package is disabled. The process showed its window over the Hub ("Use USB for").
+- Its triggers live in the process and not in a service (`com/ro/settings/application/SettingsApplication.java:138-198`), so they start with it. Game Assistant differs: its work is in services, which a disabled package cannot start.
+- The BOOT_COMPLETED receiver belongs to the package, so its work does not run: the swap file, the haptic strength at boot, the trigger dead zones. The swap file was not active 8 s after the start, but the job waits 10 s, so that read proves nothing.
+- Not measured: `pm uninstall -k --user 0`, which removes the package for the user.
+
+From the app process of Atrio, writes to the fan and LED nodes work with no root, and `limit_capacity_charge` is readable. `enforce_start` was 0 with the package disabled, but the process that writes it still ran.
+
+At each start the app also writes 0 to `/sys/fs/selinux/enforce_start` (`com/ro/settings/trigger/C0190f.java:19`). What the firmware does when nothing writes it is not measured: the Root Helper and the binder calls of Atrio can depend on it.
+
+## What stops when the app does not run
 
 Stored key values stay, but nothing applies them: fan loop and fan modes, charge limit and charge separation, stick LEDs, haptic strength, input settings at boot, the Home guard, video output handling, the boot swap file, process limit, keep-screen-on, process cleaning, the equalizer, and the `SettingsController` binder.
