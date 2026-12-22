@@ -194,7 +194,9 @@ fun SettingsPage(hub: Hub) {
             }
             is RowAction.SwitchGameAssistant -> if (assistantJob?.isActive != true) {
                 assistantJob = scope.launch {
-                    if (!hub.switchGameAssistant(action.on)) hub.say(context.getString(R.string.settings_game_assistant_failed))
+                    val done = hub.switchGameAssistant(action.on)
+                    if (!done) hub.say(context.getString(R.string.settings_game_assistant_failed))
+                    if (done && !action.on) hub.say(context.getString(R.string.settings_game_assistant_restart))
                 }
             }
             else -> hub.store.update { it.after(action) }

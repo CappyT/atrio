@@ -97,7 +97,7 @@ The owner asked for work with no stop. These defaults stand until the owner chan
 - The driver owns the scheme while the service is attached and Game Assistant is off or absent. Only then does it hold the binder.
 - It sends the result when it differs from what it sent last on this binder. A new binder has nothing sent.
 - Handheld Settings sends a scheme of its own while `global_gamepad_to_mouse_mode` is 1, and an empty one when the key goes to 0. When the key leaves 1, the driver waits 500 ms, counts nothing as sent, and sends the result.
-- Before each scheme the driver calls code 7, which lifts every held input. A stick held at the Home press would else keep its touch.
+- Before each scheme the driver calls code 7 and waits for its return. It lifts every held input. A stick held at the Home press would else keep its touch.
 - A send that fails is tried again 3 times, 500 ms apart, for the newest state only. Then the driver shows the message `scheme_not_applied`. The next change of the state tries again.
 - The work runs on one coroutine of `ProcessWide.scope`. The last state wins over the ones before it.
 - `release()` is one step of that coroutine: it sends the empty scheme on the held binder, waits for the reply, drops the binder and counts nothing as sent. `detach` and the switch to Game Assistant use it.
@@ -122,6 +122,7 @@ The Overlay counts as present until its window is gone, not until the close star
 - It reads the state at its creation, at the attach of the driver, at the resume of the settings page, after its own command, and at `ACTION_PACKAGE_CHANGED`, `ACTION_PACKAGE_ADDED` and `ACTION_PACKAGE_REMOVED` of the package. So `adb shell pm enable` also ends the sends of Atrio.
 - Off: `pm disable-user --user 0 com.rp.gameassistant`. On: `pm enable com.rp.gameassistant`. Both run through the Root Helper with a limit of 10 s.
 - For On, the driver runs `release()` first and sends nothing until the state is read again. After the command it sends nothing: Game Assistant has the scheme.
+- The app is persistent: its process survives the disable and a force stop, and Android starts it again after a kill. So the switch does not end it. It gets no window event while it is disabled, so it sends no scheme. Its floating icon stays until the next restart, and the message `settings_game_assistant_restart` says so.
 - `Hub` gives the pages `gameAssistant`, the state, and `switchGameAssistant(on)`, which returns whether the asked state holds. The settings page shows `settings_game_assistant_failed` when it does not.
 - What the owner loses: the floating icon and its drawer, whose functions phase 3 replaced, and the property `sys.sensor.ver`, which is 1 only for a gyroscope test app. The two writes at the screen off are from Handheld Settings, so they stay.
 
@@ -225,6 +226,7 @@ The disc is Ink at 80%, with a Paper line of 2 dp. The element in work has the a
 | `scheme_not_applied` | Touch scheme not applied | Schema touch non applicato |
 | `settings_game_assistant` | Game Assistant | Game Assistant |
 | `settings_game_assistant_turn_on` / `_turn_off` | Turn on / Turn off | Attiva / Spegni |
+| `settings_game_assistant_restart` | Game Assistant leaves the screen at the next restart | Game Assistant sparisce dallo schermo al prossimo riavvio |
 | `settings_game_assistant_failed` | Game Assistant did not change | Game Assistant non è cambiato |
 
 The inputs of a key show their letters, and the D-pad shows the arrow words of the directions with "D-pad" before them (`scheme_dpad`, "D-pad %1$s").
@@ -236,7 +238,7 @@ These checks need the device. They are task 5.2, at the end of the work.
 1. The Controller Driver takes the parcel: code 5 returns the elements that code 4 sent.
 2. A tap, a swipe and a stick reach the stand-in game at their places, and B stays a key. A real press is needed: a key written at the node does not pass the Controller Driver, but the call `injectEvents` may.
 3. Overlay, Hub and Home with a scheme that maps A, B and the D-pad.
-4. `pm disable-user` ends Game Assistant and does not end the Controller Driver or Handheld Settings. After it, the screen off and on still gives the two writes. `pm enable` brings it back with its accessibility entry.
+4. `pm disable-user` stops the schemes of Game Assistant and does not end the Controller Driver or Handheld Settings. After it, the screen off and on still gives the two writes. `pm enable` brings it back with its accessibility entry.
 5. The built-in schemes are readable while Game Assistant is off.
 6. The length of a swipe for the widths 20, 50 and 300.
 7. The time from the app in front to the send.

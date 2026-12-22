@@ -41,4 +41,5 @@
     <string name="settings_game_assistant_turn_on">Attiva</string>
     <string name="settings_game_assistant_turn_off">Spegni</string>
     <string name="settings_game_assistant_failed">Game Assistant non è cambiato</string>
+    <string name="settings_game_assistant_restart">Game Assistant sparisce dallo schermo al prossimo riavvio</string>
 </resources>

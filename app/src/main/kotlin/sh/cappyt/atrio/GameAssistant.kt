@@ -31,15 +31,11 @@ class GameAssistant(
     }
 
     /**
-     * Returns whether the system reports the asked state after the command. The app is persistent: its process survives the
-     * disable and a force stop, and it would go on with its schemes, so the switch ends it.
+     * Returns whether the system reports the asked state after the command. The app is persistent: its process stays, or
+     * comes back after a kill, until the device restarts. It sends no scheme from the disable on (measured).
      */
     suspend fun set(enabled: Boolean): Boolean {
-        val command = if (enabled) {
-            "pm enable $GAME_ASSISTANT"
-        } else {
-            "pm disable-user --user 0 $GAME_ASSISTANT && killall $GAME_ASSISTANT"
-        }
+        val command = if (enabled) "pm enable $GAME_ASSISTANT" else "pm disable-user --user 0 $GAME_ASSISTANT"
         runRoot(command, CommandLimit)
         refresh()
         return on.value == enabled

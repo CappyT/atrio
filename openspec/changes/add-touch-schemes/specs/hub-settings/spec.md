@@ -21,7 +21,7 @@ The Overlay section SHALL have a switch for the performance bar over apps and a 
 
 #### Scenario: Turn Game Assistant off
 - **WHEN** Game Assistant is on and the owner uses the row "Game Assistant"
-- **THEN** Game Assistant is disabled, its process is gone, and the row shows it as off
+- **THEN** Game Assistant is disabled, it sends no scheme from then on, the row shows it as off, and a message says that it leaves the screen at the next restart
 
 #### Scenario: Turn Game Assistant on again
 - **WHEN** Game Assistant is off and the owner uses the row

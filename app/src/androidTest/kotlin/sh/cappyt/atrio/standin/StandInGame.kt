@@ -97,7 +97,8 @@ class StandInGame : Activity() {
 
     override fun dispatchTouchEvent(event: MotionEvent?): Boolean {
         if (event == null) return false
-        val root = window.decorView
+        val root: View? = window.decorView
+        if (root == null) return false
         val i = event.actionIndex
         Log.i(
             TAG,
