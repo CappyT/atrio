@@ -190,6 +190,22 @@ Store fields of this phase:
 | `profiles` | empty | One key `profile:<package>` for each profile, with the codec text, for example `performance=2;fan_mode=5` |
 | `profileState` | none | The key `profile_state`: the active package and the values of before |
 
+## Hardware driver
+
+Atrio can replace Handheld Settings (`com.rp.settings`) as the driver of the fan, the charge, the stick LEDs, the haptics, the input settings, the video output and the swap file. It does so only while that app is not installed for the user. With the app installed, also disabled, Atrio writes nothing to the hardware.
+
+The change is not verified on the console yet: see `openspec/changes/add-hardware-driver/verification.md`. The steps need the debug build of Atrio.
+
+```sh
+tools/with-device tools/handheld-settings backup    # copies the data of the app and checks each file
+tools/with-device tools/handheld-settings remove    # removes the app, restarts, and restores it when Atrio does not drive the fan
+tools/with-device tools/handheld-settings restore   # brings the app back, then its data
+```
+
+- `pm uninstall -k` deletes the data of this app. Always run `backup` first.
+- Run `restore` before you install a build of phase 5 or lower: it has no driver, and nobody would run the fan.
+- By hand, with no build of Atrio: `adb shell cmd package install-existing --user 0 com.rp.settings`, then a restart after 14 s.
+
 ## Touch Schemes
 
 A Touch Scheme turns the buttons and sticks into touches, for an app with no gamepad support. Each app has at most one scheme. Its elements are a tap, a swipe in four directions and a virtual stick. A button that the scheme does not hold stays a button.

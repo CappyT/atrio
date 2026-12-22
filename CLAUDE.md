@@ -35,6 +35,7 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 - While the Overlay service of Atrio is on, `am force-stop sh.cappyt.atrio` and `am kill` do not end its process. To restart Atrio, write `enabled_accessibility_services` without `sh.cappyt.atrio/.OverlayService`, run `am force-stop sh.cappyt.atrio`, write the list with the entry again, then start the Hub.
 - `input keyevent 3` skips the accessibility key filter of Atrio. A check of the Home button writes `KEY_HOME` into the controller node: `sendevent /dev/input/event7 1 102 1`, `sendevent /dev/input/event7 0 0 0`, then the same with the value 0.
 - `adb reboot` only for a check that needs a restart, and only by the orchestrator (allowed by the owner on 2026-12-22). Wait 14 s after a `pm` command before it: Android writes the package state late. After the start, check the home role, the crash log and the fan.
+- `com.rp.settings` drives the fan. Remove it only with `tools/handheld-settings`, only with the owner present, and run its `restore` before you install a build of phase 5 or lower.
 - The cable makes Handheld Settings show the dialog "Use USB for" over the app in front. `usb_dialog` in `.scratch/checks/p5/lib.sh` closes it.
 - A press that must go through the Controller Driver comes from a virtual pad: `.scratch/checks/p5/pad.sh`.
 

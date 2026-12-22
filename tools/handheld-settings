@@ -33,6 +33,7 @@ as_root() {
     sleep 0.25
   done
   on_device "cat $name.out 2>/dev/null"
+  on_device "rm -f ${name:?}.sh ${name:?}.out ${name:?}.code"
   [ "$reply" = 0 ]
 }
 
