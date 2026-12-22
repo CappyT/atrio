@@ -86,6 +86,7 @@ class HomeActivity : ComponentActivity() {
         if (savedInstanceState == null) handle(intent)
         lifecycleScope.launch { hub.backdrop.showsWallpaper.collect { showWallpaper(it) } }
         setContent { Content(hub) }
+        ProcessWide.schemeDriver(this).releaseAtStart()
         lifecycleScope.launch { setUpHome() }
     }
 
@@ -165,7 +166,6 @@ class HomeActivity : ComponentActivity() {
         }
         hub.handover.atStart()
         hub.overlaySetup.runAtStart()
-        ProcessWide.schemeDriver(this).releaseAtStart()
     }
 }
 

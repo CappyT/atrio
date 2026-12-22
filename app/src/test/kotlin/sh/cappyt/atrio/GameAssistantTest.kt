@@ -25,7 +25,7 @@ class GameAssistantTest {
         assertEquals(false, assistant.state.value)
         assertTrue(assistant.set(true))
         assertEquals(true, assistant.state.value)
-        assertEquals(listOf("pm disable-user --user 0 com.rp.gameassistant", "pm enable com.rp.gameassistant"), commands)
+        assertEquals(listOf("pm disable-user --user 0 com.rp.gameassistant && killall com.rp.gameassistant", "pm enable com.rp.gameassistant"), commands)
     }
 
     @Test

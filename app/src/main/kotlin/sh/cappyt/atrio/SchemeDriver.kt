@@ -66,13 +66,16 @@ fun schemeFor(input: SchemeInput): SchemeTarget? {
 /**
  * Gives the scheme of the app in front to the Controller Driver. It owns the scheme only while the service is attached
  * and Game Assistant is not on: [gameAssistant] is true, false, or null for not installed. Every call runs on one
- * queue in [scope], and each run reads the newest state.
+ * queue in [scope], and each run reads the newest state. [readMouseMode] reads the vendor mouse mode for a release, which
+ * can run with no service attached.
  */
 class SchemeDriver(
     private val store: HubStore,
     private val client: SchemeClient,
     private val gameAssistant: StateFlow<Boolean?>,
     private val scope: CoroutineScope,
+    private val readMouseMode: () -> Boolean,
+    private val handOverLimit: Duration = 5.seconds,
     private val failedText: () -> String,
 ) {
     private sealed interface Request {
@@ -161,12 +164,15 @@ class SchemeDriver(
         queue.trySend(Request.Sync)
     }
 
-    /** Leaves the empty scheme and sends nothing until [takeBack]. It returns after the last call to the driver. */
+    /**
+     * Leaves the empty scheme and sends nothing until [takeBack]. It returns after the last call to the driver, or after
+     * [handOverLimit]: a driver that hangs must not keep Game Assistant off.
+     */
     suspend fun handOver() {
         handingOver = true
         val done = CompletableDeferred<Unit>()
         queue.trySend(Request.HandOver(done))
-        done.await()
+        withTimeoutOrNull(handOverLimit) { done.await() }
     }
 
     fun takeBack() {
@@ -232,7 +238,7 @@ class SchemeDriver(
 
     /** Game Assistant sends its own scheme when it is on, and the mouse mode belongs to Handheld Settings. */
     private suspend fun release() {
-        if (gameAssistant.value != true && input?.mouseMode != true) {
+        if (gameAssistant.value != true && !readMouseMode()) {
             val connection = withTimeoutOrNull(ConnectLimit) { client.connection.first { it != null } }
             if (connection != null) {
                 connection.clearInputs()

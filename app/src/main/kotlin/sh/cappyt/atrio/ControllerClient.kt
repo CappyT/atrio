@@ -110,8 +110,9 @@ class ControllerClient(context: Context, private val scope: CoroutineScope) : Sc
     }
 
     private class Binding(private val binder: IBinder) : SchemeConnection {
+        // Not one-way, as the vendor clients call it: the scheme that follows must find the inputs already up.
         override fun clearInputs(): Boolean = call("clear inputs") { data ->
-            binder.transact(CLEAR_INPUTS, data, null, IBinder.FLAG_ONEWAY)
+            binder.transact(CLEAR_INPUTS, data, null, 0)
         } ?: false
 
         override fun send(scheme: TouchScheme, packageName: String?): Boolean = call("set scheme") { data ->

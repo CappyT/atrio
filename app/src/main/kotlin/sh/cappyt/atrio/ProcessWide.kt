@@ -88,9 +88,15 @@ internal object ProcessWide {
     fun schemeDriver(context: Context): SchemeDriver = schemes ?: synchronized(this) {
         schemes ?: run {
             val app = context.applicationContext
-            SchemeDriver(store(app), ControllerClient(app, scope), gameAssistant(app).state, scope) {
-                app.getString(R.string.scheme_not_applied)
-            }.also { schemes = it }
+            val vendor = VendorSettings(app.contentResolver)
+            SchemeDriver(
+                store = store(app),
+                client = ControllerClient(app, scope),
+                gameAssistant = gameAssistant(app).state,
+                scope = scope,
+                readMouseMode = { vendor.readInt(VendorKeys.MouseMode) == 1 },
+                failedText = { app.getString(R.string.scheme_not_applied) },
+            ).also { schemes = it }
         }
     }
 

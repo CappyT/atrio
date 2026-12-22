@@ -58,6 +58,15 @@ class SchemeEditorBindingTest {
     }
 
     @Test
+    fun aTapBelowAValueBetweenTwoStepsReachesThePlaceThatItHits() {
+        fun size(radius: Int, step: Int) = open(SchemeElement.stick("LEFT_JOYSTICK").copy(radius = radius)).tapChange(1, step)
+            .last().state.scheme.elements[0].radius
+        assertEquals(1500, size(1879, -1))
+        assertEquals(2000, size(1879, 1))
+        assertEquals(1250, size(1500, -1))
+    }
+
+    @Test
     fun aTapOnAButtonConfirmsIt() {
         assertEquals(SchemePage.Element(0), state(SchemeElement.tap("A")).tapConfirm(1)?.state?.page)
         assertEquals(SchemePage.List, open(SchemeElement.tap("A")).tapConfirm(2)?.state?.page)

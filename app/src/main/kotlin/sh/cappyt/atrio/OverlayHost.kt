@@ -184,12 +184,11 @@ class OverlayHost(
         }
     }
 
+    /** An open editor stays until the next open: the screen still draws it while the close plays. */
     fun onOverlayClosed() {
         if (!isOpen) return
         isOpen = false
         overlayOpen.value = false
-        editorState = null
-        schemeState = null
         messages?.cancel()
         messages = null
         functions.stop()

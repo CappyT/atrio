@@ -1,18 +1,26 @@
 package sh.cappyt.atrio
 
+import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import sh.cappyt.atrio.profiles.ProfileFront
 import sh.cappyt.atrio.schemes.SchemeElement
 import sh.cappyt.atrio.schemes.SchemeJson
@@ -76,7 +84,7 @@ class SchemeDriverTest {
         val unlocked = MutableStateFlow(true)
         val mouse = MutableStateFlow(false)
         val said = mutableListOf<String>()
-        val driver = SchemeDriver(store, client, this.assistant, scope) { "failed" }
+        val driver = SchemeDriver(store, client, this.assistant, scope, { mouse.value }) { "failed" }
 
         fun attach() = driver.attach(front, overlay, unlocked, mouse) { said += it }
 
@@ -284,6 +292,45 @@ class SchemeDriverTest {
         settle()
         assertTrue(returned)
         assertEquals(listOf("open", "close"), rig.sends())
+    }
+
+    @Test
+    fun theStartOfTheHubSendsNothingOverTheMouseMode() = runTest {
+        val rig = rig(attach = false)
+        rig.mouse.value = true
+        rig.driver.releaseAtStart()
+        settle()
+        assertEquals(listOf("open", "close"), rig.sends())
+    }
+
+    // Real threads: a binder call that hangs blocks its thread, and virtual time cannot show that.
+    @Test
+    fun aDriverThatHangsDoesNotHoldTheHandOver() = runBlocking {
+        val free = CountDownLatch(1)
+        val stuck = object : SchemeConnection {
+            override fun clearInputs(): Boolean {
+                free.await()
+                return true
+            }
+
+            override fun send(scheme: TouchScheme, packageName: String?) = true
+        }
+        val client = object : SchemeClient {
+            override val connection = MutableStateFlow<SchemeConnection?>(stuck)
+            override fun open() = Unit
+            override fun close() = Unit
+        }
+        val scope = CoroutineScope(Dispatchers.Default)
+        try {
+            val driver = SchemeDriver(
+                HubStore(FakePreferences().prefs), client, MutableStateFlow(false), scope, { false }, handOverLimit = 50.milliseconds,
+            ) { "failed" }
+            driver.releaseAtStart()
+            assertNotNull(withTimeoutOrNull(5.seconds) { driver.handOver() })
+        } finally {
+            free.countDown()
+            scope.cancel()
+        }
     }
 
     @Test

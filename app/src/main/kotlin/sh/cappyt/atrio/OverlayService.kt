@@ -162,6 +162,8 @@ class OverlayService : AccessibilityService() {
         )
         private val screen = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                // A wake soon after a timeout shows no lock screen, and then no USER_PRESENT comes.
+                if (intent.action == Intent.ACTION_SCREEN_ON && keyguard.isKeyguardLocked) return
                 val on = intent.action != Intent.ACTION_SCREEN_OFF
                 unlocked.value = on
                 if (on) controller.setUnlocked(true) else controller.screenOff()
@@ -174,8 +176,11 @@ class OverlayService : AccessibilityService() {
             val power = getSystemService(PowerManager::class.java)
             unlocked.value = power.isInteractive && !keyguard.isKeyguardLocked
             controller.setUnlocked(unlocked.value)
-            val filter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) }
-            // Both actions are protected broadcasts. SystemUI, not the system, sends USER_PRESENT: a receiver that is not
+            val filter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            }
+            // The actions are protected broadcasts. SystemUI, not the system, sends USER_PRESENT: a receiver that is not
             // exported would skip it (measured).
             ContextCompat.registerReceiver(this@OverlayService, screen, filter, ContextCompat.RECEIVER_EXPORTED)
             scope.launch {

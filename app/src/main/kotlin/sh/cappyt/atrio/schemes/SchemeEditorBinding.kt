@@ -72,12 +72,24 @@ private fun slider(value: Int, range: IntRange, step: Int, text: String) = Edito
     text = text,
 )
 
-/** The model steps for a tap on a value: the focus moves to the row [index], then the value steps [step] times. */
+/**
+ * The model steps for a tap on a value: the focus moves to the row [index], then the value steps [step] times. The slider
+ * shows a value between two steps at the lower one, and the first step down only goes there: it does not count.
+ */
 fun SchemeEditorState.tapChange(index: Int, step: Int): List<SchemeHandled> {
     val row = rows.getOrNull(index) ?: return emptyList()
     val action = if (step > 0) Action.MoveRight else Action.MoveLeft
     return generateSequence(SchemeEditorModel.handle(copy(focus = row), action)) { SchemeEditorModel.handle(it.state, action) }
-        .take(abs(step)).toList()
+        .take(abs(step) + if (step < 0 && betweenSteps(row)) 1 else 0).toList()
+}
+
+private fun SchemeEditorState.betweenSteps(row: SchemeRow): Boolean {
+    val element = current?.let(scheme.elements::get) ?: return false
+    return when (row) {
+        SchemeRow.Length -> element.width in SchemeEditorModel.Lengths && element.width % SchemeEditorModel.LengthStep != 0
+        SchemeRow.Size -> element.radius in SchemeEditorModel.StickRadii && element.radius % SchemeEditorModel.StickRadiusStep != 0
+        else -> false
+    }
 }
 
 fun SchemeEditorState.tapConfirm(index: Int): SchemeHandled? =
