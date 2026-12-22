@@ -26,7 +26,7 @@ import kotlin.math.sin
  * the null checks that the compiler adds. Check with `dexdump` that the classes name no `Lkotlin/` type.
  *
  * A game for device checks, with plain Views. It moves a square each frame and logs each key event, each
- * gamepad motion event and each focus change with the tag `AtrioStandIn`. While it gets the string extra `tone` with
+ * gamepad motion event, each touch as shares of the window from 0 to 10000, and each focus change with the tag `AtrioStandIn`. While it gets the string extra `tone` with
  * the value `on`, it plays a 1 kHz tone with the usage `USAGE_GAME`.
  */
 class StandInGame : Activity() {
@@ -93,6 +93,19 @@ class StandInGame : Activity() {
                 "flags=0x${Integer.toHexString(event.flags)}",
         )
         return event.keyCode != KeyEvent.KEYCODE_BACK
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent?): Boolean {
+        if (event == null) return false
+        val root = window.decorView
+        val i = event.actionIndex
+        Log.i(
+            TAG,
+            "touch action=${event.actionMasked} id=${event.getPointerId(i)} count=${event.pointerCount} " +
+                "x=${(event.getX(i) * 10000 / root.width).toInt()} y=${(event.getY(i) * 10000 / root.height).toInt()} " +
+                "dev=${event.deviceId} eventTime=${event.eventTime}",
+        )
+        return true
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent?): Boolean {

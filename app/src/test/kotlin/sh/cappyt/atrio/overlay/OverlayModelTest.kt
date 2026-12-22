@@ -32,15 +32,15 @@ class OverlayModelTest {
     fun downAndUpMoveBetweenTheRows() {
         var state = session
         val rows = mutableListOf<PanelRow>()
-        repeat(4) {
+        repeat(5) {
             val handled = act(Action.MoveDown, state)
             assertEquals(Outcome.Moved, handled.outcome)
             assertNull(handled.effect)
             state = handled.state
             rows += state.row
         }
-        assertEquals(listOf(PanelRow.Screenshot, PanelRow.Record, PanelRow.EditProfile, PanelRow.CloseApp), rows)
-        repeat(4) { state = act(Action.MoveUp, state).state }
+        assertEquals(listOf(PanelRow.Screenshot, PanelRow.Record, PanelRow.EditProfile, PanelRow.TouchScheme, PanelRow.CloseApp), rows)
+        repeat(5) { state = act(Action.MoveUp, state).state }
         assertEquals(PanelRow.Resume, state.row)
     }
 
@@ -73,10 +73,11 @@ class OverlayModelTest {
     @Test
     fun theEditProfileRowIsBetweenRecordAndCloseApp() {
         assertEquals(
-            listOf(PanelRow.Resume, PanelRow.Screenshot, PanelRow.Record, PanelRow.EditProfile, PanelRow.CloseApp),
+            listOf(PanelRow.Resume, PanelRow.Screenshot, PanelRow.Record, PanelRow.EditProfile, PanelRow.TouchScheme, PanelRow.CloseApp),
             PanelRow.entries,
         )
         assertNull(PanelRow.EditProfile.session)
+        assertNull(PanelRow.TouchScheme.session)
         assertEquals(SessionRow.entries, PanelRow.entries.mapNotNull { it.session })
     }
 
@@ -221,7 +222,7 @@ class OverlayModelTest {
     fun theFocusAfterBackFromTheEditorMovesLikeTheSessionPanel() {
         val back = inEditor(Action.Back, editing).state
         assertEquals(PanelRow.Record, act(Action.MoveUp, back).state.row)
-        assertEquals(PanelRow.CloseApp, act(Action.MoveDown, back).state.row)
+        assertEquals(PanelRow.TouchScheme, act(Action.MoveDown, back).state.row)
     }
 
     @Test
@@ -295,5 +296,29 @@ class OverlayModelTest {
         assertEquals("00:59", recordClock(59_999))
         assertEquals("59:59", recordClock(3_599_999))
         assertEquals("1:00:00", recordClock(3_600_000))
+    }
+
+    @Test
+    fun theTouchSchemeRowOpensTheSchemeEditorAndRunsNothing() {
+        val handled = act(Action.Confirm, session.copy(row = PanelRow.TouchScheme))
+        assertEquals(OverlayHandled(OverlayState(row = PanelRow.TouchScheme, scheme = true), Outcome.Confirmed), handled)
+    }
+
+    @Test
+    fun theSchemeEditorGetsEachActionAndClosesOnTheOneItLeaves() {
+        val open = OverlayState(row = PanelRow.TouchScheme, scheme = true)
+        val seen = mutableListOf<Action>()
+        for (action in Action.entries) {
+            val handled = handleOverlay(action, open, { error("the device panel is hidden") }, { error("no profile editor") }) {
+                seen += it
+                Outcome.Silent
+            }
+            assertEquals(OverlayHandled(open, Outcome.Silent), handled)
+        }
+        assertEquals(Action.entries.toList(), seen)
+        assertEquals(
+            OverlayHandled(OverlayState(row = PanelRow.TouchScheme), Outcome.Closed),
+            handleOverlay(Action.Back, open, { Outcome.NotHandled }),
+        )
     }
 }

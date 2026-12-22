@@ -28,7 +28,7 @@ fun legendSpecs(panel: OverlayPanel): List<LegendSpec> = when (panel) {
 }
 
 /**
- * The session panel: the label of the app in front, [summary] of its profile under it when it has one, and the five
+ * The session panel: the label of the app in front, [summary] of its profile under it when it has one, and the six
  * rows of [PanelRow]. [focused] is the row in focus, or null while the Device Panel has the focus.
  */
 @Composable
@@ -46,6 +46,7 @@ internal fun SessionPanel(
         ListPanelRow(stringResource(R.string.overlay_screenshot), rememberVectorPainter(Glyphs.Camera)),
         ListPanelRow(record, RecordMark, tinted = false),
         ListPanelRow(stringResource(R.string.profile_edit), rememberVectorPainter(Glyphs.Sliders)),
+        ListPanelRow(stringResource(R.string.scheme_title), rememberVectorPainter(Glyphs.Touch)),
         ListPanelRow(stringResource(R.string.overlay_close_app), rememberVectorPainter(Glyphs.Close)),
     )
     ListPanel(

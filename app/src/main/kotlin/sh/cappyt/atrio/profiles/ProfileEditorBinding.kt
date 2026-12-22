@@ -23,6 +23,7 @@ fun ProfileEditorState.view(texts: ProfileEditorTexts, serviceOn: Boolean): Prof
             is EditorBody.Segment -> EditorRowKind.Segment(
                 body.choices.map { texts.valueText(body.value, it) } + texts.keep,
                 body.index,
+                muted = body.index == body.choices.size,
             )
             is EditorBody.Slider -> EditorRowKind.Slider(
                 body.value / ProfileEditorModel.SpeedStep,

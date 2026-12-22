@@ -99,6 +99,7 @@ fun SettingsPage(hub: Hub) {
     val scope = rememberCoroutineScope()
     val state by hub.store.state.collectAsState()
     val overlayOn by hub.overlayConnected.collectAsState()
+    val gameAssistant by hub.gameAssistant.collectAsState()
     val lists by remember(hub) { combine(hub.apps.pinned, hub.apps.library, hub.apps.hidden, ::AppLists) }.collectAsState(null)
     val apps = remember(lists) { lists?.let { everyApp(it.pinned, it.library, it.hidden) }.orEmpty() }
     val packs = remember(apps) { installedIconPacks(context.packageManager) }
@@ -119,6 +120,7 @@ fun SettingsPage(hub: Hub) {
     var homeHeld by remember { mutableStateOf(roles.isRoleHeld(RoleManager.ROLE_HOME)) }
     LifecycleResumeEffect(roles) {
         homeHeld = roles.isRoleHeld(RoleManager.ROLE_HOME)
+        hub.refreshGameAssistant()
         onPauseOrDispose {}
     }
 
@@ -126,7 +128,7 @@ fun SettingsPage(hub: Hub) {
     val section = Section.entries[focus.entry.coerceIn(Section.entries.indices)]
     val rows = rows(
         section,
-        SettingsInput(state, apps, lists?.hidden.orEmpty(), packs, sources, BuildConfig.VERSION_NAME, rootAvailable, homeHeld, overlayOn),
+        SettingsInput(state, apps, lists?.hidden.orEmpty(), packs, sources, BuildConfig.VERSION_NAME, rootAvailable, homeHeld, overlayOn, gameAssistant),
     )
     val keys = rows.map { it.key }
     val shown = remember { Shown() }
@@ -165,6 +167,7 @@ fun SettingsPage(hub: Hub) {
     val roleDialog = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     var roleJob by remember { mutableStateOf<Job?>(null) }
     var serviceJob by remember { mutableStateOf<Job?>(null) }
+    var assistantJob by remember { mutableStateOf<Job?>(null) }
 
     fun run(action: RowAction) {
         when (action) {
@@ -187,6 +190,11 @@ fun SettingsPage(hub: Hub) {
             RowAction.TurnOnService -> if (serviceJob?.isActive != true) {
                 serviceJob = scope.launch {
                     if (!hub.overlaySetup.turnOn()) context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }
+            }
+            is RowAction.SwitchGameAssistant -> if (assistantJob?.isActive != true) {
+                assistantJob = scope.launch {
+                    if (!hub.switchGameAssistant(action.on)) hub.say(context.getString(R.string.settings_game_assistant_failed))
                 }
             }
             else -> hub.store.update { it.after(action) }

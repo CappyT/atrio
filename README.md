@@ -87,6 +87,12 @@ adb shell settings put system prevent_press_home_accidentally 1
 
 Before you install a build of phase 3 over a build with App Profiles, go home, so no profile is active and the device holds the values of before. The build of phase 3 removes every store key that it does not know at its first write, so the profiles are lost.
 
+Before you install a build of phase 4 or lower over a build with Touch Schemes, turn Game Assistant on in the Overlay section of the settings, or run the command below. The build of phase 4 removes the schemes at its first write.
+
+```sh
+adb shell pm enable com.rp.gameassistant
+```
+
 ## Give the home role back to Atrio
 
 ```sh
@@ -118,7 +124,7 @@ A Command Tile runs a shell command that the owner writes in the Commands sectio
 The Overlay is a layer over the app in front. A long press of the Home button opens it. It does not open over the Hub or the lock screen.
 
 - The performance bar sits at the top left. The session panel sits at the bottom left, and the Device Panel at the right.
-- The session panel has four rows: Resume, Screenshot, Record and Close app.
+- The session panel has six rows: Resume, Screenshot, Record, Edit profile, Touch scheme and Close app.
 - Screenshot saves a PNG to `Pictures/Screenshots`, with no part of the Overlay in it.
 - Record saves an MP4 with the sound of the apps to `Movies/Atrio`. The file has no frame of the Overlay. Record again, or the action of the notification, stops it. A screen off or less than 500 MB free also stops it.
 - Close app stops the app at the first confirm and shows the home screen.
@@ -184,6 +190,21 @@ Store fields of this phase:
 | `profiles` | empty | One key `profile:<package>` for each profile, with the codec text, for example `performance=2;fan_mode=5` |
 | `profileState` | none | The key `profile_state`: the active package and the values of before |
 
+## Touch Schemes
+
+A Touch Scheme turns the buttons and sticks into touches, for an app with no gamepad support. Each app has at most one scheme. Its elements are a tap, a swipe in four directions and a virtual stick. A button that the scheme does not hold stays a button.
+
+Atrio sends a scheme only while the vendor app Game Assistant is off, because Game Assistant replaces the scheme of any other app. The row "Game Assistant" in the Overlay section of the settings turns it off and on. While it is off, its floating icon and its drawer are gone.
+
+- "Schema touch" in the session panel opens the editor over the game. The markers show each element at its place.
+- "Posiziona" hides the panels. The D-pad, the stick or a finger moves the marker, A keeps the place and B restores the old one.
+- The editor lists the schemes that Game Assistant ships for the app. It reads them from the installed APK, also while Game Assistant is off.
+- Work with no save stays in the editor of that app until Atrio restarts.
+- The scheme applies when the app is in front and the Overlay is closed. In the Hub, in the Overlay and on the lock screen the buttons are buttons.
+- The app must be in landscape.
+
+Store field of this phase: `schemes`, one key `scheme:<package>` for each scheme, with the JSON of the vendor format. The facts of the format are in [touch-schemes.md](docs/device/touch-schemes.md).
+
 ## Controls
 
 | Button | Home screen | Library | Settings | Device Page | Device Panel | Overlay |
@@ -227,7 +248,7 @@ Instrumented tests, on the device, with the debug build. `connectedDebugAndroidT
 ./gw :app:connectedDebugAndroidTest
 ```
 
-The test APK holds the stand-in game `sh.cappyt.atrio.standin.StandInGame`. A device check of the Overlay uses it in place of a game of the owner. It draws a moving square, logs each key, motion and focus event with the tag `AtrioStandIn`, plays a 1 kHz tone with the string extra `tone=on`, and shows the string extra `label`. Remove the test APK at the end of a check: it puts an entry in the Library.
+The test APK holds the stand-in game `sh.cappyt.atrio.standin.StandInGame`. A device check of the Overlay uses it in place of a game of the owner. It draws a moving square, logs each key, touch, motion and focus event with the tag `AtrioStandIn`, plays a 1 kHz tone with the string extra `tone=on`, and shows the string extra `label`. Remove the test APK at the end of a check: it puts an entry in the Library.
 
 ```sh
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -242,7 +263,7 @@ Debug options. The debug build reads these extras of the start intent. The relea
 | `atrio.time` | `HH:mm` | Fixes the clock |
 | `atrio.page` | `home`, `library`, `settings` or `device` | Opens that page |
 | `atrio.panel` | `open` | Opens the Device Panel over the home screen or the Library. It does nothing over another page |
-| `atrio.set` | `key=value` | Writes a setting. Keys: `backdrop`, `icon_pack`, `sounds`, `haptics`, `setup_done`, `pinned`, `hidden`, `readings_over_apps`, `home_protection` (`true`, `false` or `null`), `overlay_setup_done`, `profile:<package>` (codec text or `null`), `profile_state` (`null` only) |
+| `atrio.set` | `key=value` | Writes a setting. Keys: `backdrop`, `icon_pack`, `sounds`, `haptics`, `setup_done`, `pinned`, `hidden`, `readings_over_apps`, `home_protection` (`true`, `false` or `null`), `overlay_setup_done`, `profile:<package>` (codec text or `null`), `profile_state` (`null` only), `scheme:<package>` (JSON or `null`) |
 
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -257,7 +278,7 @@ adb logcat -s AtrioInput
 
 ## Where things are
 
-- `openspec/`: the specs, the change in progress `add-app-profiles`, and the archived changes of phases 1, 2 and 3.
+- `openspec/`: the specs, the changes in progress `add-app-profiles` and `add-touch-schemes`, and the archived changes of phases 1, 2 and 3.
 - `docs/`: the roadmap, the design reference and renders, the device facts, and the ADRs.
 - `GLOSSARY.md`: the terms of the project.
 - `app/`: the Android module.

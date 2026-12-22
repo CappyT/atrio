@@ -39,6 +39,7 @@ sealed interface RowAction {
     data class SetReadingsOverApps(val on: Boolean) : RowAction
     data class SetHomeProtection(val on: Boolean) : RowAction
     data object TurnOnService : RowAction
+    data class SwitchGameAssistant(val on: Boolean) : RowAction
     data class Unhide(val component: String) : RowAction
     data object TakeHomeRole : RowAction
 }
@@ -57,7 +58,10 @@ data class SettingsRow(
     val options: RowAction? = null,
 )
 
-/** What the rows show. [rootAvailable] and [homeHeld] are null until the page knows them. */
+/**
+ * What the rows show. [rootAvailable] and [homeHeld] are null until the page knows them. [gameAssistant] is null when
+ * Game Assistant is not installed.
+ */
 class SettingsInput(
     val state: HubState = HubState(),
     val apps: List<AppEntry> = emptyList(),
@@ -68,6 +72,7 @@ class SettingsInput(
     val rootAvailable: Boolean? = null,
     val homeHeld: Boolean? = null,
     val overlayOn: Boolean = false,
+    val gameAssistant: Boolean? = null,
 )
 
 /** Every app of the three lists, by name: the list of the icons section. */
@@ -143,7 +148,7 @@ private fun feedbackRows(state: HubState) = listOf(
 
 private fun overlayRows(input: SettingsInput): List<SettingsRow> {
     val state = input.state
-    return listOf(
+    return listOfNotNull(
         SettingsRow(
             key = "readings_over_apps",
             label = RowText.Res(R.string.settings_readings_over_apps),
@@ -162,6 +167,14 @@ private fun overlayRows(input: SettingsInput): List<SettingsRow> {
             value = RowText.Res(if (input.overlayOn) R.string.settings_overlay_on else R.string.settings_overlay_off),
             confirm = if (input.overlayOn) null else RowAction.TurnOnService,
         ),
+        input.gameAssistant?.let { on ->
+            SettingsRow(
+                key = "game_assistant",
+                label = RowText.Res(R.string.settings_game_assistant),
+                switch = on,
+                confirm = RowAction.SwitchGameAssistant(!on),
+            )
+        },
     )
 }
 
@@ -203,7 +216,9 @@ fun HubState.after(action: RowAction): HubState = when (action) {
     is RowAction.SetReadingsOverApps -> copy(readingsOverApps = action.on)
     is RowAction.SetHomeProtection -> copy(homeProtection = action.on)
     is RowAction.Unhide -> unhide(action.component)
-    is RowAction.PickImage, is RowAction.RemoveImage, RowAction.TakeHomeRole, RowAction.TurnOnService -> this
+    is RowAction.PickImage, is RowAction.RemoveImage, RowAction.TakeHomeRole, RowAction.TurnOnService,
+    is RowAction.SwitchGameAssistant,
+    -> this
 }
 
 enum class LegendItem(val action: Action, val text: Int) {
@@ -211,6 +226,8 @@ enum class LegendItem(val action: Action, val text: Int) {
     Change(Action.Confirm, R.string.settings_legend_change),
     Show(Action.Confirm, R.string.settings_legend_show),
     TurnOn(Action.Confirm, R.string.settings_overlay_turn_on),
+    AssistantOn(Action.Confirm, R.string.settings_game_assistant_turn_on),
+    AssistantOff(Action.Confirm, R.string.settings_game_assistant_turn_off),
     RemoveImage(Action.Options, R.string.settings_legend_remove_image),
     Back(Action.Back, R.string.settings_legend_back),
 }
@@ -224,6 +241,7 @@ fun legend(focus: MenuFocus, rows: List<SettingsRow>): List<LegendItem> {
             when (it) {
                 is RowAction.Unhide -> LegendItem.Show
                 RowAction.TurnOnService -> LegendItem.TurnOn
+                is RowAction.SwitchGameAssistant -> if (it.on) LegendItem.AssistantOn else LegendItem.AssistantOff
                 else -> LegendItem.Change
             }
         },

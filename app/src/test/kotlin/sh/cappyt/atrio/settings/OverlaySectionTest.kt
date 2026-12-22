@@ -64,4 +64,19 @@ class OverlaySectionTest {
         assertEquals(listOf(LegendItem.Change, LegendItem.Back), legend(focus.copy(row = 0), rows))
         assertEquals(listOf(LegendItem.Back), legend(focus, overlay(on = true)))
     }
+
+    @Test
+    fun theGameAssistantRowShowsOnlyWhileItIsInstalled() {
+        assertEquals(null, rows(Section.Overlay, SettingsInput()).find { it.key == "game_assistant" })
+        for (on in listOf(true, false)) {
+            val rows = rows(Section.Overlay, SettingsInput(gameAssistant = on))
+            val row = rows.last()
+            assertEquals("game_assistant", row.key)
+            assertEquals(on, row.switch)
+            assertEquals(RowAction.SwitchGameAssistant(!on), row.confirm)
+            val legend = legend(MenuFocus(Section.Overlay.ordinal, true, rows.lastIndex), rows)
+            assertEquals(listOf(if (on) LegendItem.AssistantOff else LegendItem.AssistantOn, LegendItem.Back), legend)
+            assertEquals(HubState(), HubState().after(RowAction.SwitchGameAssistant(!on)))
+        }
+    }
 }

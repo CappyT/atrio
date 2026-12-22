@@ -127,7 +127,7 @@ class ProfileEditorGalleryActivity : ComponentActivity() {
                     Id.Speed -> EditorRowKind.Slider(values[id.ordinal], SpeedLast, "${values[id.ordinal] * SpeedStep}%")
                     Id.Save -> EditorRowKind.Button(enabled = !kept)
                     Id.Remove -> EditorRowKind.Button(enabled = true)
-                    else -> EditorRowKind.Segment(id.choices, values[id.ordinal])
+                    else -> EditorRowKind.Segment(id.choices, values[id.ordinal], muted = values[id.ordinal] == id.choices.lastIndex)
                 }
                 EditorRowView(id.label, kind)
             },

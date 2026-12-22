@@ -76,6 +76,7 @@ class ControllerProbeService : Service() {
                 val value = intent.getIntExtra("value", 1)
                 withDriver { inject(code, value) }
             }
+            SCHEME -> withDriver { scheme() }
             ROOT -> root(intent.getStringExtra("cmd") ?: "")
             SQL -> sql(intent)
             STOP -> {
@@ -152,6 +153,59 @@ class ControllerProbeService : Service() {
     private fun inject(code: Int, value: Int) {
         Log.i(ProbeKeys.TAG, "inject code=$code value=$value at ${SystemClock.uptimeMillis()}")
         call(INJECT_EVENTS, "inject events") { it.writeTypedList(listOf(InjectedEvent(code, value))) }
+    }
+
+    /** Logs the scheme that the driver holds: its id, its app and each stick and key. */
+    private fun scheme() {
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
+        try {
+            data.writeInterfaceToken(DRIVER)
+            checkNotNull(driver).transact(GET_SCHEME, data, reply, 0)
+            reply.readException()
+            if (reply.readInt() == 0) {
+                Log.i(ProbeKeys.TAG, "scheme null")
+                return
+            }
+            val id = reply.readString()
+            repeat(2) { repeat(reply.readInt().coerceAtLeast(0)) { reply.readValue(null); reply.readValue(null) } }
+            repeat(2) { reply.readByte() }
+            reply.readInt()
+            reply.readFloat()
+            reply.readInt()
+            repeat(2) { reply.readLong() }
+            val version = reply.readInt()
+            Log.i(ProbeKeys.TAG, "scheme id=$id version=$version package=${reply.readString()}")
+            repeat(reply.readInt().coerceAtLeast(0)) {
+                reply.readInt()
+                val head = element(reply)
+                val rest = "speed=${reply.readInt()} duration=${reply.readInt()} mouse=${reply.readInt()} rx=${reply.readByte()} " +
+                    "ry=${reply.readByte()} swipe=${reply.readInt()} min=${reply.readFloat()} follow=${reply.readByte()}"
+                Log.i(ProbeKeys.TAG, "scheme stick $head $rest")
+            }
+            repeat(reply.readInt().coerceAtLeast(0)) {
+                reply.readInt()
+                val head = element(reply)
+                val rest = "target=${reply.readInt()} speed=${reply.readInt()} width=${reply.readInt()} duration=${reply.readInt()} " +
+                    "comb=${reply.readInt()} flags=${List(4) { reply.readByte() }} min=${reply.readFloat()} " +
+                    "macro=${reply.readString()} cancel=${reply.readString()}"
+                Log.i(ProbeKeys.TAG, "scheme key $head $rest")
+            }
+            Log.i(ProbeKeys.TAG, "scheme end macros=${reply.readInt()} mice=${reply.readInt()} left=${reply.dataAvail()}")
+        } catch (e: Exception) {
+            Log.e(ProbeKeys.TAG, "scheme read failed", e)
+        } finally {
+            data.recycle()
+            reply.recycle()
+        }
+    }
+
+    private fun element(reply: Parcel): String {
+        val name = reply.readString()
+        val type = reply.readInt()
+        val centre = reply.readInt()
+        return "name=$name type=$type at=${centre / 10000},${centre % 10000} radius=${reply.readInt()} " +
+            "sensitivity=${reply.readInt()} hidden=${reply.readByte()}"
     }
 
     private fun root(command: String) {
@@ -243,6 +297,7 @@ class ControllerProbeService : Service() {
         const val GET_VERSION = 1
         const val ADD_LISTENER = 2
         const val REMOVE_LISTENER = 3
+        const val GET_SCHEME = 5
         const val INJECT_EVENTS = 8
         const val ON_INPUT_EVENT = 1
         const val HOME = "HOME"
@@ -250,6 +305,7 @@ class ControllerProbeService : Service() {
         const val REGISTER = "sh.cappyt.atrio.probe.REGISTER"
         const val UNREGISTER = "sh.cappyt.atrio.probe.UNREGISTER"
         const val INJECT = "sh.cappyt.atrio.probe.INJECT"
+        const val SCHEME = "sh.cappyt.atrio.probe.SCHEME"
         const val ROOT = "sh.cappyt.atrio.probe.ROOT"
         const val SQL = "sh.cappyt.atrio.probe.SQL"
         const val STAND_IN = "sh.cappyt.atrio.test"

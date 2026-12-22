@@ -8,8 +8,11 @@ import android.text.format.DateFormat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,6 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -55,9 +59,28 @@ import sh.cappyt.atrio.device.temperatureText
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.profiles.ProfileEditorPanel
 import sh.cappyt.atrio.profiles.ProfileEditorView
+import sh.cappyt.atrio.schemes.SchemeElement
+import sh.cappyt.atrio.schemes.SchemeMarkers
 
 /** The Device Panel as the Overlay shows it: its parameters `inFocus` and `focusKey`. It keeps its own legend. */
 typealias DevicePanelSlot = @Composable (inFocus: Boolean, focusKey: Int) -> Unit
+
+/**
+ * The scheme editor as the Overlay shows it. While [placing] is true only the markers and the two texts [placeText] and
+ * [cancelText] show, and a touch gives its place to [onTouch], as shares of the screen.
+ */
+class SchemeLayer(
+    val editor: ProfileEditorView,
+    val elements: List<SchemeElement>,
+    val current: Int?,
+    val placing: Boolean,
+    val placeText: String,
+    val cancelText: String,
+    val inputText: (String) -> String,
+    val onChange: (row: Int, step: Int) -> Unit,
+    val onConfirm: (row: Int) -> Unit,
+    val onTouch: (x: Int, y: Int) -> Unit,
+)
 
 /**
  * The Overlay over a game: the veil, the readings bar, the session panel and the Device Panel.
@@ -65,7 +88,8 @@ typealias DevicePanelSlot = @Composable (inFocus: Boolean, focusKey: Int) -> Uni
  * [state] is the focus of the two panels. [appLabel] is the name of the app in front, and [summary] is the summary of
  * its profile, or null for none. [editor] is the profile editor: it shows in place of the session panel while
  * [OverlayState.editor] is true. [onEditorChange] and [onEditorConfirm] are its taps, and [onEditProfile] is a tap on
- * the edit profile row. [recordedMillis] is the time of the recording, or null for none. [legendEntry] gives the entry
+ * the edit profile row. [scheme] is the scheme editor: it shows in place of both panels while [OverlayState.scheme] is
+ * true, and [onTouchScheme] is a tap on its row. [recordedMillis] is the time of the recording, or null for none. [legendEntry] gives the entry
  * of an action with the letter of the controller style in use. [onRun] runs a session row that the owner tapped, and
  * [onClose] closes the Overlay on a tap of the veil.
  *
@@ -88,6 +112,8 @@ fun OverlayScreen(
     onEditProfile: () -> Unit = {},
     onEditorChange: (row: Int, step: Int) -> Unit = { _, _ -> },
     onEditorConfirm: (row: Int) -> Unit = {},
+    scheme: SchemeLayer? = null,
+    onTouchScheme: () -> Unit = {},
     open: Boolean = true,
     onClosed: () -> Unit = {},
 ) {
@@ -106,20 +132,26 @@ fun OverlayScreen(
         if (!open) closed()
     }
     val close by rememberUpdatedState(onClose)
+    val schemeLayer = scheme?.takeIf { state.scheme }
+    val placing = schemeLayer?.placing == true
 
     Box(modifier.fillMaxSize()) {
         Box(
             Modifier.fillMaxSize()
-                .graphicsLayer { alpha = veil.value }
+                .graphicsLayer { alpha = if (placing) 0f else veil.value }
                 .background(Palette.GameVeil.copy(alpha = Sizes.GameVeilAlpha))
                 .pointerInput(open) { if (open) detectTapGestures { close() } },
         )
-        ReadingsBar(
-            rememberBarTexts(readings),
-            Modifier.align(Alignment.TopStart).padding(start = Sizes.BarEdge, top = Sizes.BarEdge),
-            recordTime = recordedMillis?.let(::recordClock),
-        )
-        if (state.editor && editor != null) {
+        if (!placing) {
+            ReadingsBar(
+                rememberBarTexts(readings),
+                Modifier.align(Alignment.TopStart).padding(start = Sizes.BarEdge, top = Sizes.BarEdge),
+                recordTime = recordedMillis?.let(::recordClock),
+            )
+        }
+        if (schemeLayer != null) {
+            SchemeLayer(schemeLayer, legendEntry, open, slide)
+        } else if (state.editor && editor != null) {
             ProfileEditorPanel(
                 state = editor,
                 legendEntry = legendEntry,
@@ -149,11 +181,17 @@ fun OverlayScreen(
                     summary = summary,
                     focused = state.row.takeIf { state.panel == OverlayPanel.Session },
                     recordedMillis = recordedMillis,
-                    onRowClick = { row -> row.session?.let(onRun) ?: onEditProfile() },
+                    onRowClick = { row ->
+                        when (row) {
+                            PanelRow.EditProfile -> onEditProfile()
+                            PanelRow.TouchScheme -> onTouchScheme()
+                            else -> row.session?.let(onRun)
+                        }
+                    },
                 )
             }
         }
-        Box(
+        if (schemeLayer == null) Box(
             Modifier.align(Alignment.CenterEnd)
                 .width(Sizes.PanelWidth + Sizes.PanelEdge)
                 .fillMaxHeight()
@@ -165,6 +203,61 @@ fun OverlayScreen(
         ) {
             devicePanel(state.panel == OverlayPanel.Device, state.focusKey)
         }
+    }
+}
+
+@Composable
+private fun BoxScope.SchemeLayer(
+    layer: SchemeLayer,
+    legendEntry: @Composable (Action, String) -> LegendEntry,
+    open: Boolean,
+    slide: Animatable<Float, *>,
+) {
+    val touch by rememberUpdatedState(layer.onTouch)
+    SchemeMarkers(
+        layer.elements,
+        layer.current,
+        layer.inputText,
+        Modifier
+            .graphicsLayer { alpha = slide.value }
+            .then(
+                if (!layer.placing || !open) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(Unit) {
+                        fun at(place: Offset) = touch(
+                            (place.x * (SchemeElement.Max + 1) / size.width).toInt(),
+                            (place.y * (SchemeElement.Max + 1) / size.height).toInt(),
+                        )
+                        awaitEachGesture {
+                            at(awaitFirstDown().position)
+                            do {
+                                val change = awaitPointerEvent().changes.first()
+                                if (change.pressed) at(change.position)
+                                change.consume()
+                            } while (change.pressed)
+                        }
+                    }
+                },
+            ),
+    )
+    if (layer.placing) {
+        Legend(
+            listOf(legendEntry(Action.Confirm, layer.placeText), legendEntry(Action.Back, layer.cancelText)),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = Sizes.ListPanelEdge),
+        )
+    } else {
+        ProfileEditorPanel(
+            state = layer.editor,
+            legendEntry = legendEntry,
+            onChange = layer.onChange,
+            onConfirm = layer.onConfirm,
+            modifier = Modifier.align(Alignment.BottomStart)
+                .padding(start = Sizes.ListPanelEdge, top = Sizes.BarEdge + Sizes.BarHeight + Sizes.BarEdge, bottom = Sizes.ListPanelEdge)
+                .fillMaxHeight()
+                .slideIn(open, slide)
+                .pointerInput(Unit) { detectTapGestures { } },
+        )
     }
 }
 

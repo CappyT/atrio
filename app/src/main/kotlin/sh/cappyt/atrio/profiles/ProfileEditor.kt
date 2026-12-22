@@ -43,8 +43,8 @@ import kotlin.math.roundToInt
 
 /** What a row of the editor shows. The texts come from the host: this package holds no string resource. */
 sealed interface EditorRowKind {
-    /** A value that takes one of [choices], the one at [index] shown. */
-    class Segment(val choices: List<String>, val index: Int) : EditorRowKind
+    /** A value that takes one of [choices], the one at [index] shown. [muted] is for a value that changes nothing. */
+    class Segment(val choices: List<String>, val index: Int, val muted: Boolean = false) : EditorRowKind
 
     /** A slider with the places 0 to [last], at [place], and the text of its value. */
     class Slider(val place: Int, val last: Int, val text: String) : EditorRowKind
@@ -120,7 +120,7 @@ fun ProfileEditor(
                         onPrevious = { onChange(index, -1) },
                         onNext = { onChange(index, 1) },
                         modifier = modifier,
-                        muted = kind.index == kind.choices.lastIndex,
+                        muted = kind.muted,
                     )
                     is EditorRowKind.Slider -> SliderRow(
                         label = row.label,

@@ -85,6 +85,8 @@ internal class OverlayWindows(
                 onEditProfile = host::tapEditProfile,
                 onEditorChange = host::tapEditor,
                 onEditorConfirm = host::tapEditorConfirm,
+                scheme = host.schemeLayer,
+                onTouchScheme = host::tapTouchScheme,
                 open = host.isOpen,
                 onClosed = { if (overlaySlot.current === view) fadeEnded() },
             )

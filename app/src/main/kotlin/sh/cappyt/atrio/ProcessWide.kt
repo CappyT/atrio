@@ -15,6 +15,7 @@ import sh.cappyt.atrio.device.VendorSettings
 import sh.cappyt.atrio.overlay.PendingReturn
 import sh.cappyt.atrio.root.RootFolders
 import sh.cappyt.atrio.root.RootShell
+import sh.cappyt.atrio.schemes.TouchScheme
 import sh.cappyt.atrio.store.HubStore
 
 /** An action that runs for the first caller only. */
@@ -92,6 +93,9 @@ internal object ProcessWide {
             }.also { schemes = it }
         }
     }
+
+    /** The unsaved work of the scheme editor by package. Only the main thread reads and writes it. */
+    val schemeWork = HashMap<String, TouchScheme>()
 
     @Volatile
     private var builtIns: BuiltInSchemes? = null

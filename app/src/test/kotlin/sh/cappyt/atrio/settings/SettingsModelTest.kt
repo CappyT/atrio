@@ -221,7 +221,7 @@ class SettingsModelTest {
     @Test
     fun theLegendItemsRunTheirActions() {
         assertEquals(
-            listOf(Action.Confirm, Action.Confirm, Action.Confirm, Action.Confirm, Action.Options, Action.Back),
+            listOf(Action.Confirm, Action.Confirm, Action.Confirm, Action.Confirm, Action.Confirm, Action.Confirm, Action.Options, Action.Back),
             LegendItem.entries.map { it.action },
         )
     }
