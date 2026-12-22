@@ -30,6 +30,7 @@ Phase 6 of `docs/roadmap.md`. The vendor behaviour is in `docs/device/vendor-dri
 - `PackageState` holds the lookup and the receiver that `GameAssistant` has today, with the package as a parameter. `GameAssistant` and the driver use it.
 - While `com.rp.settings` is installed, or the state is not known, the driver holds no observer and writes nothing.
 - `readCpuTemperature` in `device/ReadingParsers.kt` gains the source, the range and the rule of one value for each type. The readings bar and the fan so use one temperature.
+- Each function restarts after an exception. A root write repeats every second until the Root Helper runs it or a newer value comes.
 - When the vendor app comes back, the driver writes state 1 and the duty of Sport, and stops.
 
 ### Fan
@@ -47,9 +48,11 @@ Phase 6 of `docs/roadmap.md`. The vendor behaviour is in `docs/device/vendor-dri
 ### Watchdog
 
 - Atrio writes the heartbeat only after the read of `state` and `duty` gave the values that it wrote. A tick that fails so leaves an old heartbeat. The file holds the uptime in seconds and the boot id.
-- `watchdog.sh` is a shell loop with a check every 5 s. A heartbeat is old when it is missing, has another boot id, has a time in the future, or is older than 20 s.
-- After two old checks in a row the loop acts, when the console is awake (`mWakefulness`), or charges, or has a display on DP. It writes state 1 and the higher value of the current duty and 25000. Awake and with no display on DP, it also turns the panel on.
-- The two checks cover a wake from suspend, where the first check always sees an old heartbeat.
+- `watchdog.sh` is a shell loop with a check every 5 s. A heartbeat is old when it is missing, has another boot id, has a time in the future, or is older than 15 s. The longest tick is 10 s.
+- The console is in use when it is awake, charges, or has a display on DP. Only a clear answer of `dumpsys power` means asleep.
+- After two old checks in a row in use, the loop acts. It writes state 1 and the higher value of the current duty and 25000. Awake and with no display on DP, it also turns the panel on.
+- The time asleep does not count, so a wake gives Atrio one check to confirm the fan.
+- A fan that the loop started stops when the console is no longer in use and is cool.
 - With 90 C or more it raises the duty to 25000, whatever the heartbeat says.
 - The loop ends only when a process `com.rp.settings` runs. An uninstall of Atrio so leaves the fan at Sport.
 - The script is at `<files>/watchdog/watchdog.sh`, outside the folder that `RootShell` empties. Its start is `setsid sh <file> </dev/null >/dev/null 2>&1 &`. The whole loop is in one function, so the shell needs the file only at the start.

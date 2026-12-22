@@ -3,6 +3,7 @@ package sh.cappyt.atrio
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -112,16 +113,17 @@ class HardwareDriver(
         input.open()
         try {
             coroutineScope {
-                launch { fan() }
-                launch { watchdog() }
-                launch { charge() }
-                launch { separation() }
-                launch { leds() }
-                launch { observe(VendorKeys.HapticStrength).collect { hardware.root(HapticRules.command(it.float(VendorKeys.HapticStrength))) } }
-                launch { inputSettings() }
-                launch { video() }
-                launch { displayPower() }
-                launch { swap() }
+                part("fan") { fan() }
+                part("watchdog") { watchdog() }
+                part("charge") { charge() }
+                part("separation") { separation() }
+                part("leds") { leds() }
+                part("haptics") { haptics() }
+                part("input") { inputSettings() }
+                part("audio") { rootUntilDone(VideoRules.AUDIO) }
+                part("video") { video() }
+                part("display power") { displayPower() }
+                part("swap") { swap() }
             }
         } finally {
             // Nobody drives the fan from here until the vendor app or the next attach does.
@@ -129,6 +131,32 @@ class HardwareDriver(
             hardware.keepScreenOn(false)
             input.close()
             log("driver stopped")
+        }
+    }
+
+    /** One function of the driver. An exception starts it again: it must not end the fan loop or the process. */
+    private fun CoroutineScope.part(name: String, block: suspend () -> Unit) = launch {
+        while (true) {
+            try {
+                return@launch block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log("$name failed: $e")
+                delay(5.seconds)
+            }
+        }
+    }
+
+    /** Repeats [command] while the Root Helper does not run it. The caller is cancelled when a newer state comes. */
+    private suspend fun rootUntilDone(command: String) {
+        while (true) {
+            val code = hardware.root(command)
+            if (code != null) {
+                if (code != 0) log("exit code $code: $command")
+                return
+            }
+            delay(1.seconds)
         }
     }
 
@@ -185,21 +213,25 @@ class HardwareDriver(
         }
     }
 
-    private suspend fun charge() = observe(VendorKeys.ChargeLimit, VendorKeys.ChargePower).collect {
+    private suspend fun charge() = observe(VendorKeys.ChargeLimit, VendorKeys.ChargePower).collectLatest {
         rootAll(ChargeRules.limit(it.int(VendorKeys.ChargeLimit), it.int(VendorKeys.ChargePower)))
     }
 
     /** The level is part of the state: the charger can set its node again, and each new level repairs it. */
     private suspend fun separation() {
         val power = hardware.power.map { it.copy(charging = false) }.distinctUntilChanged()
-        combine(observe(VendorKeys.ChargeSeparation), power, ::Pair).collect { (values, now) ->
+        combine(observe(VendorKeys.ChargeSeparation), power, ::Pair).collectLatest { (values, now) ->
             val key = values.int(VendorKeys.ChargeSeparation)
             if (now.shutdown) {
-                if (key == 1) hardware.root("settings put system ${VendorKeys.ChargeSeparation} 0")
+                if (key == 1) rootUntilDone("settings put system ${VendorKeys.ChargeSeparation} 0")
             } else {
-                hardware.root(ChargeRules.separation(key, now.screenOn))
+                rootUntilDone(ChargeRules.separation(key, now.screenOn))
             }
         }
+    }
+
+    private suspend fun haptics() = observe(VendorKeys.HapticStrength).collectLatest {
+        rootUntilDone(HapticRules.command(it.float(VendorKeys.HapticStrength)))
     }
 
     private suspend fun leds() {
@@ -248,17 +280,16 @@ class HardwareDriver(
     }
 
     private suspend fun video() {
-        hardware.root(VideoRules.AUDIO)
         combine(observe(VendorKeys.CloseScreenOnVideo, VendorKeys.AwakeOnVideo), hardware.display.distinctUntilChanged(), ::Pair)
-            .collect { (values, connected) ->
-                rootAll(VideoRules.commands(connected, values.int(VendorKeys.CloseScreenOnVideo)))
+            .collectLatest { (values, connected) ->
                 hardware.keepScreenOn(connected && values.int(VendorKeys.AwakeOnVideo) != 0)
+                rootAll(VideoRules.commands(connected, values.int(VendorKeys.CloseScreenOnVideo)))
             }
     }
 
     private suspend fun displayPower() = screen().collectLatest { on ->
         if (on) delay(AfterScreenOn)
-        hardware.root(VideoRules.power(on))
+        rootUntilDone(VideoRules.power(on))
     }
 
     private suspend fun swap() {
@@ -267,7 +298,7 @@ class HardwareDriver(
         hardware.swapOn()
     }
 
-    private suspend fun rootAll(commands: List<String>) = commands.forEach { if (hardware.root(it) != 0) log("failed: $it") }
+    private suspend fun rootAll(commands: List<String>) = commands.forEach { rootUntilDone(it) }
 
     private fun screen(): Flow<Boolean> = hardware.power.map { it.screenOn && !it.shutdown }.distinctUntilChanged()
 

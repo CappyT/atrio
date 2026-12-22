@@ -1,5 +1,6 @@
 package sh.cappyt.atrio
 
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -40,6 +41,7 @@ class HardwareDriverTest {
         var vendorRuns = false
         var rootWorks = true
         var swapEnds: CompletableDeferred<Unit>? = null
+        var swapFails = false
         var swaps = 0
         var watchdogs = 0
         var screenHeld = false
@@ -63,7 +65,11 @@ class HardwareDriverTest {
 
         override fun confirmFan() { confirmed++ }
         override suspend fun ensureWatchdog() { watchdogs++ }
-        override suspend fun swapOn() { swaps++; swapEnds?.await() }
+        override suspend fun swapOn() {
+            swaps++
+            if (swapFails) throw IOException("no space")
+            swapEnds?.await()
+        }
         override fun holdAwake() = Unit
         override fun keepScreenOn(on: Boolean) { screenHeld = on }
     }
@@ -221,6 +227,53 @@ class HardwareDriverTest {
         pass(4_000)
         assertEquals("1" to "35000", rig.fan())
         assertTrue(rig.hardware.commands.any { "1600" in it })
+    }
+
+    @Test
+    fun anExceptionInOnePartLeavesTheOthersAlive() = runTest {
+        val rig = rig {
+            keys.set("virtual_memory_mode", "1")
+            keys.set("fan_mode", "4")
+            hardware.swapFails = true
+        }
+        pass(10_000)
+        assertEquals(1, rig.hardware.swaps)
+        rig.hardware.degrees = 85.0
+        pass(4_000)
+        assertEquals("1" to "35000", rig.fan())
+        rig.hardware.swapFails = false
+        pass(20_000)
+        assertEquals(2, rig.hardware.swaps)
+    }
+
+    @Test
+    fun aRootWriteThatFailedArrivesWhenTheHelperWorksAgain() = runTest {
+        val rig = rig {
+            keys.set("percent_80_charge_limit", "1")
+            hardware.rootWorks = false
+        }
+        pass(20_000)
+        assertEquals(emptyList(), rig.hardware.commands)
+        rig.hardware.rootWorks = true
+        pass(3_000)
+        assertTrue(rig.hardware.commands.any { it.startsWith("echo 1 >") && "limit_capacity_charge" in it })
+        assertTrue(rig.hardware.commands.any { "bl_power" in it })
+    }
+
+    @Test
+    fun aNewerValueEndsTheRepeatOfTheOldOne() = runTest {
+        val rig = rig { keys.set("percent_80_charge_limit", "1") }
+        rig.hardware.commands.clear()
+        rig.hardware.rootWorks = false
+        rig.keys.set("percent_80_charge_limit", "0")
+        pass(3_000)
+        rig.keys.set("percent_80_charge_limit", "1")
+        pass(3_000)
+        rig.hardware.rootWorks = true
+        pass(3_000)
+        val limits = rig.hardware.commands.filter { "limit_capacity_charge" in it }
+        assertEquals(1, limits.size)
+        assertTrue(limits[0].startsWith("echo 1"))
     }
 
     @Test

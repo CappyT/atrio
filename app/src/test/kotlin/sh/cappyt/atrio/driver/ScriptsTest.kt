@@ -71,7 +71,7 @@ class ScriptsTest {
 
     @Test
     fun anOldAMissingAndAForeignHeartbeatRunTheFan() {
-        for (text in listOf("979 boot-a", null, "990 boot-b", "1500 boot-a", "junk")) {
+        for (text in listOf("984 boot-a", null, "990 boot-b", "1500 boot-a", "junk")) {
             state.writeText("0\n"); duty.writeText("0\n"); File(root, "sleeps").delete(); File(dir, "heartbeat").delete()
             if (text != null) beat(text)
             watch()
@@ -108,6 +108,47 @@ class ScriptsTest {
             assertEquals("1" to "25000", fan())
             assertEquals("1", panel.readText().trim())
         }
+    }
+
+    @Test
+    fun theTimeAsleepDoesNotCountAtAWake() {
+        beat("100 boot-a")
+        checks(4)
+        // Asleep for three checks, then awake for one: Atrio still has time to confirm the fan.
+        command("dumpsys", "[ \$(wc -l < $root/sleeps) -le 3 ] && echo mWakefulness=Asleep || echo mWakefulness=Awake")
+        watch()
+        assertEquals("0" to "0", fan())
+    }
+
+    @Test
+    fun noAnswerOfTheSystemServerIsNotSleep() {
+        command("dumpsys", "exit 1")
+        watch()
+        assertEquals("1" to "25000", fan())
+    }
+
+    @Test
+    fun theFanThatTheLoopStartedStopsWhenTheConsoleSleeps() {
+        checks(5)
+        command("dumpsys", "[ \$(wc -l < $root/sleeps) -le 3 ] && echo mWakefulness=Awake || echo mWakefulness=Asleep")
+        File(root, "on-sleep").apply { writeText("cat $duty >> $root/duties\n"); setExecutable(true) }
+        watch()
+        assertTrue("25000" in File(root, "duties").readLines())
+        assertEquals("0" to "0", fan())
+    }
+
+    @Test
+    fun aHotConsoleThatSleepsGetsTheFanUntilItIsCool() {
+        power("Asleep")
+        beat("990 boot-a")
+        heat.writeText("95000\n")
+        checks(4)
+        File(root, "on-sleep").apply {
+            writeText("[ \$(wc -l < $root/sleeps) -ge 3 ] && echo 50000 > $heat; cat $duty >> $root/duties\n"); setExecutable(true)
+        }
+        watch()
+        assertTrue("25000" in File(root, "duties").readLines())
+        assertEquals("0" to "0", fan())
     }
 
     @Test

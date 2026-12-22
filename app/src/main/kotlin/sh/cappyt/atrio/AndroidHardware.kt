@@ -17,6 +17,7 @@ import java.io.File
 import java.io.IOException
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -24,8 +25,10 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import sh.cappyt.atrio.device.readCpuTemperature
 import sh.cappyt.atrio.driver.VideoRules
+import sh.cappyt.atrio.driver.WatchdogCommands
 import sh.cappyt.atrio.root.RootFolders
 import sh.cappyt.atrio.root.RootResult
 import sh.cappyt.atrio.root.RootShell
@@ -51,7 +54,8 @@ class AndroidHardware(context: Context) : Hardware {
     private val screenLock = manager.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "atrio:video").apply { setReferenceCounted(false) }
 
     override val power: Flow<Power> = callbackFlow {
-        var now = battery(app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)), Power(manager.isInteractive, false, 0))
+        // The receiver and the first read run on the main thread, so no event falls between them.
+        var now = Power(screenOn = true, charging = false, level = 0)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 now = when (intent.action) {
@@ -66,9 +70,20 @@ class AndroidHardware(context: Context) : Hardware {
         val filter = IntentFilter().apply {
             listOf(Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_SHUTDOWN, Intent.ACTION_BATTERY_CHANGED).forEach(::addAction)
         }
-        ContextCompat.registerReceiver(app, receiver, filter, null, Handler(Looper.getMainLooper()), ContextCompat.RECEIVER_NOT_EXPORTED)
-        trySend(now)
-        awaitClose { app.unregisterReceiver(receiver) }
+        val main = Handler(Looper.getMainLooper())
+        main.post {
+            now = battery(ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED), now)
+                .copy(screenOn = manager.isInteractive)
+            trySend(now)
+        }
+        awaitClose {
+            main.post {
+                try {
+                    app.unregisterReceiver(receiver)
+                } catch (_: IllegalArgumentException) {
+                }
+            }
+        }
     }.conflate().distinctUntilChanged()
 
     /** The events only say that a display changed. The node decides: a recording is a display of Atrio too. */
@@ -102,8 +117,9 @@ class AndroidHardware(context: Context) : Hardware {
 
     override fun temperature(source: String): Double? = readCpuTemperature(source = source)
 
-    override suspend fun root(command: String): Int? = rootQueue.withLock {
-        (shell.run(command, 5.seconds) as? RootResult.Output)?.exitCode
+    /** A caller that is cancelled leaves its call in flight, so the queue waits for the end of each call. */
+    override suspend fun root(command: String): Int? = withContext(NonCancellable) {
+        rootQueue.withLock { (shell.run(command, 5.seconds) as? RootResult.Output)?.exitCode }
     }
 
     override fun confirmFan() {
@@ -119,27 +135,18 @@ class AndroidHardware(context: Context) : Hardware {
 
     override suspend fun ensureWatchdog() {
         val script = asset("watchdog.sh")
-        val version = script.lineSequence().first { it.startsWith("VERSION=") }.removePrefix("VERSION=")
-        val file = File(folder, "watchdog.sh")
-        val check = "read -r p b v < $folder/lock; [ \"\$b\" = \"\$(cat /proc/sys/kernel/random/boot_id)\" ] && " +
-            "[ \"\$v\" = $version ] && grep -q watchdog.sh /proc/\$p/cmdline"
-        if (root(check) == 0) return
-        try {
-            folder.mkdirs()
-            file.writeText(script)
-        } catch (e: IOException) {
-            Log.w(DRIVER_TAG, "no watchdog script", e)
-            return
-        }
-        val code = root("setsid sh $file $folder < /dev/null > /dev/null 2>&1 &")
-        Log.i(DRIVER_TAG, "watchdog start: $code")
+        val commands = WatchdogCommands(folder.path, WatchdogCommands.version(script))
+        if (root(commands.check) == 0) return
+        folder.mkdirs()
+        File(folder, "watchdog.sh").writeText(script)
+        Log.i(DRIVER_TAG, "watchdog start: ${root(commands.start)}")
     }
 
     override suspend fun swapOn() {
         val file = File(folder, "swap.sh")
         folder.mkdirs()
         file.writeText(asset("swap.sh"))
-        val result = swapShell.run("sh $file $SWAP_FILE $SWAP_MB $SWAP_FREE_MB", 2.minutes)
+        val result = swapShell.runScript("sh $file $SWAP_FILE $SWAP_MB $SWAP_FREE_MB", 2.minutes)
         Log.i(DRIVER_TAG, "swap: $result")
     }
 

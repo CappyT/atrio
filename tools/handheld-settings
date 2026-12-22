@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# Backs up, removes and restores Handheld Settings on the console. Usage: handheld-settings backup|remove|restore
+# Run it as: tools/with-device tools/handheld-settings <command>
+# backup, remove and the file step of restore need the debug build of Atrio: its probe is the only way from adb to root.
+set -u
+APP=com.rp.settings
+ATRIO=sh.cappyt.atrio
+STORE=${HS_STORE:-$(cd "$(dirname "$0")/.." && pwd)/.scratch/keep/handheld-settings}
+TMP=${HS_TMP:-/data/local/tmp/atrio-hs}
+DE=${HS_DE:-/data/user_de/0/$APP}
+CE=${HS_CE:-/data/data/$APP}
+SETTLE=${HS_SETTLE:-14} # Android writes the package state to the disk late.
+LIMIT=${HS_LIMIT:-90}
+REPLY_TRIES=${HS_REPLY_TRIES:-40}
+
+say() { echo "$(date +%H:%M:%S) $*"; }
+die() { say "STOP: $*"; exit 1; }
+on_device() { adb shell "$@" < /dev/null | tr -d '\r'; }
+installed() { on_device pm list packages --user 0 "$APP" | grep -qx "package:$APP"; }
+
+# as_root: runs the script on stdin as root and prints its output. It fails when no reply comes or the script fails.
+as_root() {
+  local name="$TMP.run/hs-$$-$RANDOM" file reply=''
+  file=$(mktemp)
+  cat > "$file"
+  on_device "mkdir -p $TMP.run" > /dev/null
+  adb push "$file" "$name.sh" > /dev/null 2>&1
+  rm -f "$file"
+  on_device "am startservice -n $ATRIO/.probe.ControllerProbeService -a $ATRIO.probe.ROOT --es cmd 'sh $name.sh > $name.out 2>&1; echo \$? > $name.code; chmod 644 $name.out $name.code'" > /dev/null
+  for _ in $(seq "$REPLY_TRIES"); do
+    reply=$(on_device "cat $name.code 2>/dev/null")
+    [ -n "$reply" ] && break
+    sleep 0.25
+  done
+  on_device "cat $name.out 2>/dev/null"
+  [ "$reply" = 0 ]
+}
+
+# The files that matter, one line each: side, checksum, owner, mode, path. The caches change all the time.
+listing() {
+  as_root <<EOF
+one() {
+  [ -d "\$2" ] || return 0
+  cd "\$2" || exit 1
+  find . -type f ! -path './cache/*' ! -path './code_cache/*' | sort | while read -r f; do
+    echo "\$1 \$(sha256sum "\$f" | cut -d' ' -f1) \$(stat -c '%u:%g %a' "\$f") \$f"
+  done
+}
+one de "$DE"
+one ce "$CE"
+EOF
+}
+
+latest() { find "$STORE" -mindepth 2 -maxdepth 2 -name complete 2>/dev/null | sort | tail -n 1 | xargs -r dirname; }
+prefs_in() { grep -c 'shared_prefs/' "$1/files.txt"; }
+
+# check_copy <backup>: each file of the list is in the copy with its checksum, and the copy has no other file.
+check_copy() {
+  local side sum owner mode path count=0
+  while read -r side sum owner mode path; do
+    count=$((count + 1))
+    [ "$(sha256sum "$1/$side/$path" 2>/dev/null | cut -d' ' -f1)" = "$sum" ] || { say "differs: $side $path"; return 1; }
+  done < "$1/files.txt"
+  [ "$(find "$1/de" "$1/ce" -type f | wc -l)" = "$count" ]
+}
+
+backup() {
+  installed || die "$APP is not installed for the user: there is nothing to save"
+  local dir list old
+  dir="$STORE/$(date +%Y%m%d-%H%M%S)"
+  [ -e "$dir" ] && die "$dir exists"
+  list=$(listing) || die "root did not answer. Install the debug build of Atrio first"
+  old=$(latest)
+  mkdir -p "$dir/de" "$dir/ce"
+  printf '%s\n' "$list" | sed '/^$/d' > "$dir/files.txt"
+  # A folder of its own for each backup, so nothing old can be in the copy.
+  local copy="$TMP.copy-$$"
+  as_root <<EOF || die "the copy on the device failed"
+one() {
+  mkdir -p "\$2"
+  [ -d "\$1" ] || return 0
+  cd "\$1" || exit 1
+  find . -type f ! -path './cache/*' ! -path './code_cache/*' | while read -r f; do
+    mkdir -p "\$2/\$(dirname "\$f")" && cp "\$f" "\$2/\$f" || exit 1
+  done || exit 1
+}
+one "$DE" "$copy/de"
+one "$CE" "$copy/ce"
+chmod -R a+rX "$copy"
+EOF
+  adb pull "$copy/de/." "$dir/de" > /dev/null 2>&1
+  adb pull "$copy/ce/." "$dir/ce" > /dev/null 2>&1
+  echo "rm -rf \"${copy:?}\"" | as_root > /dev/null
+  check_copy "$dir" || die "the copy in $dir differs from the device"
+  touch "$dir/complete"
+  say "saved $(wc -l < "$dir/files.txt") files, $(prefs_in "$dir") of them preferences, in $dir"
+  cut -d' ' -f1,5- "$dir/files.txt"
+  if [ -n "$old" ] && [ "$(prefs_in "$old")" -gt "$(prefs_in "$dir")" ]; then
+    say "WARNING: the older backup $old has more preference files. It stays"
+  fi
+  return 0
+}
+
+restart() {
+  sleep "$SETTLE"
+  adb reboot
+  sleep "${HS_BOOT:-5}"
+  timeout 120 adb wait-for-device || die "no adb after the restart"
+  for _ in $(seq "$LIMIT"); do
+    [ "$(on_device getprop sys.boot_completed)" = 1 ] && return 0
+    sleep 1
+  done
+  die "the console did not finish its start"
+}
+
+driver_works() {
+  local log
+  for _ in $(seq "$LIMIT"); do
+    log=$(on_device logcat -d -s AtrioDriver:I)
+    if grep -q 'fan applied' <<< "$log" && grep -q 'watchdog start: 0' <<< "$log"; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+remove() {
+  installed || die "$APP is not installed for the user"
+  local dir list
+  dir=$(latest)
+  [ -n "$dir" ] || die "no complete backup. Run: $0 backup"
+  check_copy "$dir" || die "the backup $dir is damaged"
+  list=$(listing) || die "root did not answer. Install the debug build of Atrio first"
+  diff <(printf '%s\n' "$list" | sed '/^$/d') "$dir/files.txt" > /dev/null || die "the device changed after the backup $dir. Run: $0 backup"
+  on_device dumpsys package "$ATRIO" | grep -q FanBootReceiver || die "the installed Atrio has no hardware driver"
+  on_device dumpsys accessibility | grep -A8 'Bound services' | grep -q 'label=Atrio' || die "the Overlay service of Atrio is not on"
+  on_device pm uninstall -k --user 0 "$APP"
+  installed && die "the removal failed. Nothing changed"
+  say "removed. The console restarts"
+  restart
+  if driver_works; then
+    say "Atrio drives the hardware"
+    return 0
+  fi
+  say "Atrio does not drive the fan: Handheld Settings comes back"
+  restore
+  return 1
+}
+
+restore() {
+  local dir side sum owner mode path target
+  if ! installed; then
+    on_device cmd package install-existing --user 0 "$APP"
+    installed || die "$APP did not come back. Run by hand: adb shell cmd package install-existing --user 0 $APP"
+    restart
+  fi
+  [ -n "$(on_device pidof "$APP")" ] || die "$APP is installed, but it does not run"
+  say "Handheld Settings runs"
+  dir=$(latest)
+  [ -n "$dir" ] || { say "no backup to put back"; return 0; }
+  check_copy "$dir" || die "the backup $dir is damaged: its files stay out"
+  local copy="$TMP.back-$$"
+  on_device "mkdir -p $copy/de $copy/ce" > /dev/null
+  adb push "$dir/de/." "$copy/de" > /dev/null 2>&1
+  adb push "$dir/ce/." "$copy/ce" > /dev/null 2>&1
+  {
+    echo "set -e"
+    while read -r side sum owner mode path; do
+      if [ "$side" = de ]; then target=$DE; else target=$CE; fi
+      echo "mkdir -p \"$target/$(dirname "$path")\""
+      echo "cp \"$copy/$side/$path\" \"$target/$path\""
+      echo "chown $owner \"$target/$path\""
+      echo "chmod $mode \"$target/$path\""
+    done < "$dir/files.txt"
+    echo "restorecon -R \"$DE\" \"$CE\" 2>/dev/null || true"
+    echo "rm -rf \"${copy:?}\""
+  } | as_root || {
+    say "WARNING: the app is back, but not its preferences. Install the debug build and run: $0 restore"
+    return 1
+  }
+  say "the files of $dir are back. They apply after a restart"
+  restart
+}
+
+case ${1:-} in
+  backup | remove | restore) "$1" ;;
+  *) sed -n '2,4p' "$0"; exit 2 ;;
+esac

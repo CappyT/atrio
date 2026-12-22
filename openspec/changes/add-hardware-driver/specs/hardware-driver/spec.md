@@ -13,7 +13,7 @@ Atrio SHALL apply the settings keys to the hardware only while Handheld Settings
 
 #### Scenario: Handheld Settings comes back
 - **WHEN** Handheld Settings is installed again while the driver of Atrio works
-- **THEN** the driver stops its writes and its watchdog
+- **THEN** the driver stops its writes with the fan on, and the watchdog ends when the process of Handheld Settings runs
 
 ### Requirement: Fan modes
 The driver SHALL apply `fan_mode` within 1 second of a change: Off stops the fan, Quiet, Sport and Custom give a fixed duty, and Smart follows the temperature. An unknown mode SHALL act as Smart. A duty SHALL stay between 0 and 50000.
@@ -39,7 +39,7 @@ The driver SHALL apply `fan_mode` within 1 second of a change: Off stops the fan
 - **THEN** the fan follows the temperature until the charge ends or the owner chooses a mode, and the stored mode does not change
 
 ### Requirement: Fan watchdog
-While the driver works, a process outside Atrio SHALL watch it. When Atrio did not confirm the fan for 20 seconds while the console is awake, charges or has an external display, the watchdog SHALL run the fan with at least the duty of Sport. It SHALL NOT lower the duty.
+While the driver works, a process outside Atrio SHALL watch it. When Atrio did not confirm the fan for 15 seconds while the console is awake, charges or has an external display, the watchdog SHALL run the fan with at least the duty of Sport. It SHALL NOT lower the duty while the console is in use.
 
 #### Scenario: Atrio dies in a game
 - **WHEN** the process of Atrio ends and does not come back
