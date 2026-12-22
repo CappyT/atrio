@@ -17,6 +17,8 @@ data class HubState(
     val profiles: Map<String, String> = emptyMap(),
     /** State text of `ProfileCodec`, or null when no profile is applied. */
     val profileState: String? = null,
+    /** Scheme texts of `SchemeJson` by package name. */
+    val schemes: Map<String, String> = emptyMap(),
 ) {
     fun pin(component: String): HubState =
         if (component in pinned) this

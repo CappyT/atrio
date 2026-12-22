@@ -61,6 +61,7 @@ class HubStore(private val prefs: SharedPreferences) {
         private const val OPENED = "opened:"
         private const val PROFILE = "profile:"
         private const val PROFILE_STATE = "profile_state"
+        private const val SCHEME = "scheme:"
 
         // A value of another type than the key's own counts as absent: a broken file must not stop the home screen.
         private fun read(prefs: SharedPreferences): HubState {
@@ -86,6 +87,9 @@ class HubStore(private val prefs: SharedPreferences) {
                     .filter { it.key.startsWith(PROFILE) && it.value is String }
                     .associate { it.key.removePrefix(PROFILE) to it.value as String },
                 profileState = stored[PROFILE_STATE] as? String,
+                schemes = stored.entries
+                    .filter { it.key.startsWith(SCHEME) && it.value is String }
+                    .associate { it.key.removePrefix(SCHEME) to it.value as String },
             )
         }
 
@@ -104,6 +108,7 @@ class HubStore(private val prefs: SharedPreferences) {
             for ((component, at) in state.opened) editor.putLong(OPENED + component, at)
             for ((name, text) in state.profiles) editor.putString(PROFILE + name, text)
             state.profileState?.let { editor.putString(PROFILE_STATE, it) }
+            for ((name, text) in state.schemes) editor.putString(SCHEME + name, text)
             return editor
         }
     }

@@ -3,6 +3,7 @@ package sh.cappyt.atrio
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import sh.cappyt.atrio.schemes.SchemeJson
 import sh.cappyt.atrio.store.HubState
 
 class SettingOptionTest {
@@ -113,5 +114,14 @@ class SettingOptionTest {
         assertNull(set.withSetting("profile_state=null")?.profileState)
         assertEquals(state, state.withSetting("profile_state=null"))
         assertNull(state.withSetting("profile_state=active=a"))
+    }
+
+    @Test
+    fun aSchemeKeyStoresAValidSchemeAndNullRemovesIt() {
+        val set = state.withSetting("""scheme:a={"keyConfigs":[{"name":"A","type":4001}]}""")
+        assertEquals(listOf("A"), set?.schemes?.get("a")?.let(SchemeJson::scheme)?.elements?.map { it.name })
+        assertEquals(state, set?.withSetting("scheme:a=null"))
+        assertNull(state.withSetting("scheme:a={"))
+        assertNull(state.withSetting("scheme:={}"))
     }
 }
