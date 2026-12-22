@@ -36,18 +36,6 @@ class DeviceValuesTest {
     }
 
     @Test
-    fun temperatureIsTheMeanInDegrees() {
-        assertEquals(37.5, meanTemperature(listOf("36000\n", "39000\n"))!!, 1e-9)
-    }
-
-    @Test
-    fun temperatureSkipsTextThatIsNotANumber() {
-        assertEquals(40.0, meanTemperature(listOf("40000", "", "Invalid argument"))!!, 1e-9)
-        assertNull(meanTemperature(listOf("", "x")))
-        assertNull(meanTemperature(emptyList()))
-    }
-
-    @Test
     fun batteryLevelIsAPercentOfTheScale() {
         assertEquals(Battery(50, true), battery(100, 200, true))
         assertEquals(Battery(87, false), battery(87, 100, false))
@@ -74,6 +62,35 @@ class DeviceValuesTest {
         } finally {
             root.deleteRecursively()
         }
+    }
+
+    private fun mean(source: String, vararg zones: Pair<String, String?>): Double? {
+        val root = Files.createTempDirectory("thermal").toFile()
+        try {
+            zones.forEachIndexed { index, (type, temp) -> zone(root, "thermal_zone$index", type, temp) }
+            return readCpuTemperature(root, source)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun theTemperatureIsTheMeanOfTheZonesInDegrees() {
+        assertEquals(37.5, mean("cpu", "cpu-0" to "36000", "cpu-1" to "39000")!!, 1e-9)
+        assertEquals(80.0, mean("gpu", "cpu-0" to "36000", "GPUSS-0" to "80000")!!, 1e-9)
+    }
+
+    @Test
+    fun aZoneThatDoesNotGiveATemperatureIsSkipped() {
+        assertEquals(40.0, mean("cpu", "cpu-0" to "40000", "cpu-1" to "", "cpu-2" to "Invalid argument", "cpu-3" to "999000")!!, 1e-9)
+        assertNull(mean("cpu", "cpu-0" to "", "cpu-1" to "x"))
+        assertNull(mean("cpu"))
+    }
+
+    @Test
+    fun zonesWithOneTypeCountOnceAndASmallNumberIsDegrees() {
+        assertEquals(50.0, mean("cpu", "cpu-0" to "40000", "cpu-0" to "40000", "cpu-1" to "60000")!!, 1e-9)
+        assertEquals(45.0, mean("cpu", "cpu-0" to "45")!!, 1e-9)
     }
 
     @Test

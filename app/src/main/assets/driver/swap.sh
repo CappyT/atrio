@@ -1,0 +1,22 @@
+# Activates the swap file, and creates it only when it is missing, has another size or is refused.
+# Root starts it: sh swap.sh <file> <size in MB> <free space in MB that the creation needs>.
+FILE=$1
+MB=$2
+FREE=$3
+
+grep -q "^$FILE[[:space:]]" "${SWAPS:-/proc/swaps}" && { echo active; exit 0; }
+if [ "$(stat -c %s "$FILE" 2>/dev/null)" = $((MB * 1048576)) ] && swapon -p 0 "$FILE" 2>/dev/null; then
+  echo used
+  exit 0
+fi
+rm -f "$FILE"
+free=$(df -k "${FILE%/*}" | tail -n 1 | awk '{ print int($4 / 1024) }')
+[ "${free:-0}" -ge "$FREE" ] || { echo "no space: $free MB"; exit 1; }
+if dd if=/dev/zero of="$FILE" bs=1048576 count="$MB" 2>/dev/null && chmod 600 "$FILE" && mkswap "$FILE" > /dev/null &&
+  swapon -p 0 "$FILE"; then
+  echo created
+  exit 0
+fi
+rm -f "$FILE"
+echo failed
+exit 1

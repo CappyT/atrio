@@ -23,6 +23,13 @@ class SchemeParcelTest {
         assertEquals(head("empty", null) + listOf<Any?>(0, 0, 0, 0), written(TouchScheme.Empty, null))
 
     @Test
+    fun aHeaderOfItsOwnReplacesTheOneOfAnApp() {
+        val header = SchemeHeader("gamepad", builtIn = true, readOnly = true, time = 1, version = 0)
+        val written = Recorded().also { SchemeParcel.write(TouchScheme.Empty, header, null, it) }.values
+        assertEquals(listOf<Any?>("gamepad", 0, 0, true, true, 0, 1f, 0, 1L, 1L, 0, null, 0, 0, 0, 0), written)
+    }
+
+    @Test
     fun aStickComesBeforeAKeyAndEachHasItsOwnFields() {
         val key = SchemeElement(
             isStick = false, name = "A", type = 4003, x = 9182, y = 8388, radius = 3, sensitivity = 500050, hidden = true,

@@ -9,24 +9,29 @@ interface ParcelSink {
     fun flag(value: Boolean)
 }
 
+/** The fields before the elements. [time] is both the time of creation and of the last change. */
+data class SchemeHeader(val id: String, val builtIn: Boolean = false, val readOnly: Boolean = false, val time: Long = 0, val version: Int = 1)
+
 /** The layout of `GamepadConfig` of the Controller Driver. `docs/device/touch-schemes.md` has the source. */
 object SchemeParcel {
     /** Game Assistant has the same id for its empty scheme, and it sends nothing when the ids are equal. */
     private const val EMPTY_ID = "empty"
-    private const val VERSION = 1
 
-    fun write(scheme: TouchScheme, packageName: String?, sink: ParcelSink) = with(sink) {
-        string(if (packageName == null) EMPTY_ID else "atrio:$packageName")
+    fun write(scheme: TouchScheme, packageName: String?, sink: ParcelSink) =
+        write(scheme, SchemeHeader(if (packageName == null) EMPTY_ID else "atrio:$packageName"), packageName, sink)
+
+    fun write(scheme: TouchScheme, header: SchemeHeader, packageName: String?, sink: ParcelSink) = with(sink) {
+        string(header.id)
         int(0)
         int(0)
-        flag(false)
-        flag(false)
+        flag(header.builtIn)
+        flag(header.readOnly)
         int(0)
         float(1f)
         int(0)
-        long(0)
-        long(0)
-        int(VERSION)
+        long(header.time)
+        long(header.time)
+        int(header.version)
         string(packageName)
         val (sticks, keys) = scheme.elements.partition { it.isStick }
         list(sticks) { stick(it) }

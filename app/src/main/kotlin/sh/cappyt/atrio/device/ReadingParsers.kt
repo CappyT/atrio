@@ -11,24 +11,26 @@ fun battery(level: Int, scale: Int, charging: Boolean): Battery? {
     return Battery((level * 100 / scale).coerceIn(0, 100), charging)
 }
 
-/** Mean of the zone temperatures in degrees. A thermal zone reports thousandths of a degree; other texts are skipped. */
-fun meanTemperature(texts: List<String>): Double? {
-    val milli = texts.mapNotNull { it.trim().toIntOrNull() }
-    if (milli.isEmpty()) return null
-    return milli.average() / 1000.0
+/** The degrees of a thermal zone. The vendor driver reads a small number as degrees and a large one as thousandths. */
+private fun zoneDegrees(text: String): Double? {
+    val raw = text.trim().toIntOrNull() ?: return null
+    return listOf(raw.toDouble(), raw / 1000.0).firstOrNull { it in -30.0..250.0 }
 }
 
-/** The rule of the vendor fan loop: the mean of the zones whose type contains `cpu`. A zone that cannot be read is skipped. */
-fun readCpuTemperature(thermal: File = File("/sys/class/thermal")): Double? {
-    val zones = thermal.listFiles { f -> f.name.startsWith("thermal_zone") }.orEmpty()
-    val texts = zones.mapNotNull { zone ->
+/**
+ * The rule of the vendor fan loop: the mean of the zones whose type contains [source], `cpu` or `gpu`. Zones with the
+ * same type count once. A zone that cannot be read is skipped. The readings bar and the fan use this one temperature.
+ */
+fun readCpuTemperature(thermal: File = File("/sys/class/thermal"), source: String = "cpu"): Double? {
+    val degrees = mutableMapOf<String, Double>()
+    for (zone in thermal.listFiles { f -> f.name.startsWith("thermal_zone") }.orEmpty().sortedBy { it.name }) {
         try {
-            if ("cpu" in File(zone, "type").readText()) File(zone, "temp").readText() else null
-        } catch (e: java.io.IOException) {
-            null
+            val type = File(zone, "type").readText().trim().lowercase()
+            if (source in type) zoneDegrees(File(zone, "temp").readText())?.let { degrees[type] = it }
+        } catch (_: java.io.IOException) {
         }
     }
-    return meanTemperature(texts)
+    return if (degrees.isEmpty()) null else degrees.values.average()
 }
 
 /** The fan speed in rpm. Null when the text is not a number or is negative. */

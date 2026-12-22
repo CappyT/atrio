@@ -20,6 +20,7 @@ class ImportTableTest {
         "commands" to setOf("root"),
         "profiles" to setOf("design", "input", "feedback"),
         "panel" to setOf("device", "commands", "design", "input", "feedback"),
+        "driver" to setOf("device", "schemes"),
         "schemes" to setOf("design", "input", "profiles"),
         "overlay" to setOf("device", "design", "input", "feedback", "panel", "root", "profiles", "schemes"),
         "capture" to setOf(),

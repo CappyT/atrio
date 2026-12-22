@@ -24,7 +24,7 @@ Phase 6 of `docs/roadmap.md`. The vendor behaviour is in `docs/device/vendor-dri
 
 | Package | Holds | May import |
 |---|---|---|
-| `driver` | Pure rules: `FanRules`, `FanMachine`, `ChargeRules`, `LedRules`, `HapticRules`, `InputRules`, `VideoRules`, `SwapScript`, `WatchdogScript` | `device`, `schemes` |
+| `driver` | Pure rules: `FanRules`, `FanMachine`, `ChargeRules`, `LedRules`, `HapticRules`, `InputRules`, `VideoRules`. The scripts `watchdog.sh` and `swap.sh` are assets in `driver/`, so a test runs the same file | `device`, `schemes` |
 
 - `HardwareDriver` in the base package collects the keys and events. The fan has a queue of its own. The other writes have a second queue and a `RootShell` of their own. The swap job runs on a third client, because one client holds one call.
 - `PackageState` holds the lookup and the receiver that `GameAssistant` has today, with the package as a parameter. `GameAssistant` and the driver use it.
@@ -47,7 +47,7 @@ Phase 6 of `docs/roadmap.md`. The vendor behaviour is in `docs/device/vendor-dri
 ### Watchdog
 
 - Atrio writes the heartbeat only after the read of `state` and `duty` gave the values that it wrote. A tick that fails so leaves an old heartbeat. The file holds the uptime in seconds and the boot id.
-- `WatchdogScript` is a shell loop with a check every 5 s. A heartbeat is old when it is missing, has another boot id, has a time in the future, or is older than 20 s.
+- `watchdog.sh` is a shell loop with a check every 5 s. A heartbeat is old when it is missing, has another boot id, has a time in the future, or is older than 20 s.
 - After two old checks in a row the loop acts, when the console is awake (`mWakefulness`), or charges, or has a display on DP. It writes state 1 and the higher value of the current duty and 25000. Awake and with no display on DP, it also turns the panel on.
 - The two checks cover a wake from suspend, where the first check always sees an old heartbeat.
 - With 90 C or more it raises the duty to 25000, whatever the heartbeat says.
@@ -76,7 +76,7 @@ The driver opens its own `ControllerClient`. `SchemeConnection` gains one call f
 
 ### Swap
 
-`SwapScript` runs once per start of the console, 10 s after the attach, through the Root Helper with a limit of 120 s. It ends at once when `/proc/swaps` names the file. It needs 6 GB free to create the file.
+`swap.sh` runs once per start of the console, 10 s after the attach, through the Root Helper with a limit of 120 s. It ends at once when `/proc/swaps` names the file. It needs 6 GB free to create the file.
 
 ### Tool
 

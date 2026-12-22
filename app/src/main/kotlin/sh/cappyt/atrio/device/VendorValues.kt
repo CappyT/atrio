@@ -23,6 +23,18 @@ object VendorKeys {
     const val ScreenBrightness = "screen_brightness"
     const val HomeProtection = "prevent_press_home_accidentally"
     const val MouseMode = "global_gamepad_to_mouse_mode"
+    const val ChargePower = "charging_limit_power_limit"
+    const val HapticStrength = "vibrate_strength_value"
+    const val M1 = "remap_custom_to_m1_value"
+    const val M2 = "remap_custom_to_m2_value"
+    const val Back = "remap_custom_to_back_value"
+    const val LeftDeadZone = "left_joystick_dead_zone_radius"
+    const val RightDeadZone = "right_joystick_dead_zone_radius"
+    const val L2DeadZone = "l2_dead_zone_radius"
+    const val R2DeadZone = "r2_dead_zone_radius"
+    const val CloseScreenOnVideo = "close_screen_when_output_video"
+    const val AwakeOnVideo = "no_auto_sleep_when_output_video"
+    const val SwapMode = "virtual_memory_mode"
 }
 
 /** [name] is a stable identifier that a page turns into text. It is null for a value that has no name: show [value]. */

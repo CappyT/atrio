@@ -5,8 +5,8 @@
 ## 1. Rules
 
 - [ ] 1.1 Writes: `M/driver/Fan*.kt`, `M/device/ReadingParsers.kt`, `T/driver/**`, `T/device/**`, `T/ImportTableTest.kt`. Check: JVM tests pass for each mode, each point and segment of the curve, no readable zone, two zones of one type, the absent keys, the guard at 90 C, the clamp, and each event of `FanMachine`.
-- [ ] 1.2 Writes: `M/driver/{Charge,Led,Haptic,Input,Video}Rules.kt`, `M/schemes/SchemeParcel.kt`, `M/device/VendorValues.kt`, `T/driver/**`, `T/schemes/**`. Check: JVM tests pass for each value, a text that does not parse, the exact fallback config, and both states of the video output.
-- [ ] 1.3 Writes: `M/driver/{Swap,Watchdog}Script.kt`, `T/driver/**`. Check: the tests run both scripts with a real shell on a folder of fake nodes: a fresh, an old and a missing heartbeat, another boot id, a console that sleeps, a duty above Sport, 90 C, the return of the vendor process, a stale lock, and a swap file that exists, is missing, has another size or is refused.
+- [ ] 1.2 Writes: `M/driver/{NodeRules,InputRules}.kt`, `M/schemes/SchemeParcel.kt`, `M/device/VendorValues.kt`, `T/driver/**`, `T/schemes/**`. Check: JVM tests pass for each value, a text that does not parse, the exact fallback config, and both states of the video output.
+- [ ] 1.3 Writes: `app/src/main/assets/driver/{swap,watchdog}.sh`, `T/driver/**`. Check: the tests run both scripts with a real shell on a folder of fake nodes: a fresh, an old and a missing heartbeat, another boot id, a console that sleeps, a duty above Sport, 90 C, the return of the vendor process, a stale lock, and a swap file that exists, is missing, has another size or is refused.
 
 ## 2. Driver
 
