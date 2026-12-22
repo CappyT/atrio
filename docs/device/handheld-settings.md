@@ -170,11 +170,21 @@ Measured on 2026-12-23 with `.scratch/checks/p6/m1-no-vendor.sh`: `pm disable-us
 - The app is persistent, and Android starts its process at boot also while the package is disabled. The process showed its window over the Hub ("Use USB for").
 - Its triggers live in the process and not in a service (`com/ro/settings/application/SettingsApplication.java:138-198`), so they start with it. Game Assistant differs: its work is in services, which a disabled package cannot start.
 - The BOOT_COMPLETED receiver belongs to the package, so its work does not run: the swap file, the haptic strength at boot, the trigger dead zones. The swap file was not active 8 s after the start, but the job waits 10 s, so that read proves nothing.
-- Not measured: `pm uninstall -k --user 0`, which removes the package for the user.
 
 From the app process of Atrio, writes to the fan and LED nodes work with no root, and `limit_capacity_charge` is readable. `enforce_start` was 0 with the package disabled, but the process that writes it still ran.
 
-At each start the app also writes 0 to `/sys/fs/selinux/enforce_start` (`com/ro/settings/trigger/C0190f.java:19`). What the firmware does when nothing writes it is not measured: the Root Helper and the binder calls of Atrio can depend on it.
+## Removing the app for the user stops it
+
+Measured on 2026-12-23 with `.scratch/checks/p6/m2-uninstalled.sh`: `pm uninstall -k --user 0 com.rp.settings`, 14 s, a restart.
+
+- The app has no process and no window. The Controller Driver, Game Assistant and Atrio started, and no app crashed.
+- SELinux was permissive and `enforce_start` was 0 with nobody writing it. The Root Helper answered.
+- `limit_capacity_charge` was 0, while the key `percent_80_charge_limit` was 1: a restart resets the node. `usb_charge_now` was 1, `force_5v` 0, `soh_protect` 1, `user_vmax_mv` 1300, `dp_state/state` 0. No swap file was active.
+- The fan ran at the duty that the shell wrote, and nobody changed it. Not measured: its state before that write.
+- A virtual pad gave the keys of A, B, L1, SELECT, START and L3, the left stick and the hat. The fallback of code 6 was never sent. Not measured: M1, M2 and Back.
+- The way back: `cmd package install-existing --user 0 com.rp.settings` from the shell, 14 s, a restart. The app then ran and the charge limit was 1 again.
+
+At each start the app also writes 0 to `/sys/fs/selinux/enforce_start` (`com/ro/settings/trigger/C0190f.java:19`). The firmware starts at 0 without it.
 
 ## What stops when the app does not run
 
