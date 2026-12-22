@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.MediaStore
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -55,8 +57,8 @@ class Recorder private constructor(private val context: Context) {
     fun setPaused(on: Boolean) = machine.setPaused(on)
 
     /** Deletes each pending item of Atrio in the folder of the recordings, which a dead process left. */
-    fun deletePending() {
-        if (machine.state.value != RecordState.Idle) return
+    suspend fun deletePending() = whenVolumeReady {
+        if (machine.state.value != RecordState.Idle) return@whenVolumeReady
         val extras = Bundle().apply {
             putString(
                 ContentResolver.QUERY_ARG_SQL_SELECTION,
@@ -79,5 +81,19 @@ class Recorder private constructor(private val context: Context) {
             shared ?: synchronized(this) {
                 shared ?: Recorder(context.applicationContext).also { shared = it }
             }
+    }
+}
+
+/**
+ * Runs [action] on the shared storage. The service starts before that storage is there when the device starts, and
+ * MediaStore then throws: [action] runs again after [wait], [tries] times at most.
+ */
+internal suspend fun whenVolumeReady(tries: Int = 30, wait: Duration = 2.seconds, action: () -> Unit) {
+    repeat(tries) {
+        try {
+            return action()
+        } catch (_: IllegalArgumentException) {
+            delay(wait)
+        }
     }
 }
