@@ -194,7 +194,7 @@ Store fields of this phase:
 
 A Touch Scheme turns the buttons and sticks into touches, for an app with no gamepad support. Each app has at most one scheme. Its elements are a tap, a swipe in four directions and a virtual stick. A button that the scheme does not hold stays a button.
 
-Atrio sends a scheme only while the vendor app Game Assistant is off, because Game Assistant replaces the scheme of any other app. The row "Game Assistant" in the Overlay section of the settings turns it off and on. While it is off, its floating icon and its drawer are gone.
+Atrio sends a scheme only while the vendor app Game Assistant is off, because Game Assistant replaces the scheme of any other app. The row "Game Assistant" in the Overlay section of the settings turns it off and on. Its floating icon and its drawer go at the next restart of the console, and they come back one restart after you turn it on.
 
 - "Schema touch" in the session panel opens the editor over the game. The markers show each element at its place.
 - "Posiziona" hides the panels. The D-pad, the stick or a finger moves the marker, A keeps the place and B restores the old one.

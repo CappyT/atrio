@@ -73,8 +73,9 @@ Handheld Settings sends code 4 too. When `global_gamepad_to_mouse_mode` goes to 
 Measured on 2026-12-22 with the stand-in game and the scripts of `.scratch/checks/p5/`.
 
 - Code 4 from the app process works, and code 5 gives the same elements back.
-- Game Assistant is persistent. Its process and its windows stay after `pm disable-user`, `am force-stop` does not end it, and Android starts it again after a `kill`. While it is disabled it sent no scheme at a change of the app in front, at the close of the Overlay or at the unlock. Not measured: a restart of the console with the app disabled.
-- `pm enable` brings it back with its three services and its accessibility entry.
+- Game Assistant is persistent. Its process and its windows stay after `pm disable-user`, `am force-stop` does not end it, and Android starts it again after a `kill`. While it is disabled it sent no scheme at a change of the app in front, at the close of the Overlay or at the unlock. After a restart its process runs with no window, and the schemes of Atrio apply (measured 2026-12-23, `s12-restart.log`).
+- Android writes the disabled state to the disk some seconds late. An `adb reboot` 1 s after `pm disable-user` lost it, and the app was on again after the start. With 14 s between them it stayed (measured 2026-12-23, `s12-restart.log`).
+- `pm enable` with no restart since the disable leaves its three services as they were. After a restart with the app disabled, its floating icon needs `pm enable` and one more restart.
 - The Controller Driver takes over any gamepad that appears in `/dev/input`: it hides the device and makes a copy of it that passes through the scheme. So the shell command `uinput` can make a virtual pad whose presses go through the mapping. `.scratch/checks/p5/pad.sh` does it.
 - `injectEvents` (code 8) and a write into `/dev/input/event7` do not go through the scheme.
 - With a stick held, the change to the empty scheme lifts the touch.
