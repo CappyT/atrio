@@ -5,8 +5,9 @@ How the [Controller Driver](controller-driver.md) takes a Touch Scheme, and how 
 ## The call
 
 - Code 4 sets the scheme: the interface token, an int 1, the scheme, and a reply with only the exception header (`RsMapping/sources/n0/a.java`). A null scheme makes the driver copy a null object, so a client never sends one.
-- Code 5 returns the current scheme: the exception header, an int 1, and the scheme.
-- The driver copies the scheme and adds each element of its fallback config whose input name the scheme does not hold (`RsMapping/sources/com/ro/mapping/core/AppMapping.java:211-218`, `RsMapping/sources/q0/d.java`). So a button that a scheme does not map stays a gamepad button, and an empty scheme gives the plain gamepad.
+- Code 5 returns the current scheme as sent, with no fallback element: the exception header, an int 1, and the scheme.
+- Code 7 lifts every held input. It is a one-way call with only the token.
+- The driver copies the scheme and adds each element of its fallback config whose input name the scheme does not hold (`RsMapping/sources/com/ro/mapping/core/AppMapping.java:211-218`, `RsMapping/sources/q0/d.java`). The fallback holds the two sticks, the D-pad, L1 to L3, R1 to R3, SELECT, START and HOME (`StandardGamepadConfig.java:16-30`). Handheld Settings adds M1, M2 and BACK with code 6 (`RPSettings/sources/L1/b.java:26-29`). No fallback names A, B, X or Y: an empty scheme gives the plain gamepad today, so the native engine must pass them through. That is not measured for a scheme with elements.
 - The driver keeps the last scheme until the next call. It does not follow the app in front, and it does not watch the client: a scheme stays when the client dies.
 
 ## Parcel layout
@@ -34,14 +35,17 @@ The order of the fields, from `writeToParcel` in `RsMapping/sources/com/ro/mappi
 | Element | Type | Values |
 |---|---|---|
 | Tap: holds the touch while the button is down | 4001 | Radius 0 |
-| Turbo tap, tap at press, tap at release | 4002, 4003, 4004 | `duration` in ms, 20 to 1000, default 100 |
+| Turbo tap | 4002 | `duration` in ms, 16 to 500, default 100 |
+| Tap at press, tap at release | 4003, 4004 | `duration` in ms, 20 to 1000, default 100 |
 | Swipe up, down, left, right | 4011, 4012, 4013, 4014 | `width` from 20 to 300, default 50 |
-| Virtual stick | 5001 as a stick | Radius default 1500. `minEffectiveRadiusPercentage` default 0 |
-| Camera | 5006 as a stick | Radius default 1500, sensitivity |
-| Skill with a direction | 5001 to 5003 as a key | Radius 500 to 5000 |
+| Virtual stick | 5001 as a stick | Radius default 1500, about 460 to 4600. `minEffectiveRadiusPercentage` default 0 |
+| Camera | 5006 as a stick, 5006 to 5008 as a key | Radius default 1500, sensitivity |
+| Skill with a direction | 5004 as a stick, 5001 to 5003 as a key | Radius 500 to 5000 |
+| Gamepad button | 2001 to 2004 as a key | `targetCode` |
+| Gamepad stick, D-pad | 2001 to 2003 as a stick | |
 | Cancel skill, view map | 5004, 5005 as a key | `speed` for the map |
 
-The names of the inputs are `A`, `B`, `X`, `Y`, `L1`, `L2`, `L3`, `R1`, `R2`, `R3`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `SELECT`, `START`, `M1`, `M2`, `HOME`, `BACK`, `LEFT_JOYSTICK` and `RIGHT_JOYSTICK` (`RsMapping/sources/com/ro/mapping/base/protocol/InputId.java`).
+The names of the inputs are `A`, `B`, `X`, `Y`, `L1`, `L2`, `L3`, `R1`, `R2`, `R3`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `SELECT`, `START`, `M1`, `M2`, `HOME`, `BACK`, `LEFT_JOYSTICK` and `RIGHT_JOYSTICK` (`RsMapping/sources/com/ro/mapping/base/protocol/InputId.java`). The vendor editor can also join two inputs in one name, such as `A+B`.
 
 The unit of `width` is not known: only the native engine reads it.
 
@@ -55,6 +59,11 @@ The unit of `width` is not known: only the native engine reads it.
 ## Scheme of the app in front in Game Assistant
 
 - At a change of the app in front, Game Assistant picks the scheme of the package, else its default scheme, else the empty scheme with the id `empty`. It reads the current scheme with code 5 and sends its own only when the ids differ (`GameAssistant/sources/com/ro/gameassistant/service/AppConfigService.java`, method `f`).
+- Game Assistant sends nothing while `global_gamepad_to_mouse_mode` is 1, and the empty scheme while `key_adapter_enable` is 0 (same method).
 - So Game Assistant replaces the scheme of any other client at the next change of the app in front. Two owners of the scheme cannot work together.
 - While one of its editor views shows, Game Assistant sends the empty scheme, so the buttons work in the editor.
 - The owner stored no scheme: `config_list` holds only the scheme `empty` (measured 2026-12-21, `.scratch/checks/p4-1.1/backup/configs.db`).
+
+## Mouse mode of Handheld Settings
+
+Handheld Settings sends code 4 too. When `global_gamepad_to_mouse_mode` goes to 1 it sends a scheme that turns the gamepad into a mouse, and again at each unlock. When the key goes to 0 it sends the empty scheme (`RPSettings/sources/com/ro/settings/trigger/B.java:179-199`, `MouseModeScreenTrigger.java:32-46`).
