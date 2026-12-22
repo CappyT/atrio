@@ -7,7 +7,7 @@ How the [Controller Driver](controller-driver.md) takes a Touch Scheme, and how 
 - Code 4 sets the scheme: the interface token, an int 1, the scheme, and a reply with only the exception header (`RsMapping/sources/n0/a.java`). A null scheme makes the driver copy a null object, so a client never sends one.
 - Code 5 returns the current scheme as sent, with no fallback element: the exception header, an int 1, and the scheme.
 - Code 7 lifts every held input. It is a one-way call with only the token.
-- The driver copies the scheme and adds each element of its fallback config whose input name the scheme does not hold (`RsMapping/sources/com/ro/mapping/core/AppMapping.java:211-218`, `RsMapping/sources/q0/d.java`). The fallback holds the two sticks, the D-pad, L1 to L3, R1 to R3, SELECT, START and HOME (`StandardGamepadConfig.java:16-30`). Handheld Settings adds M1, M2 and BACK with code 6 (`RPSettings/sources/L1/b.java:26-29`). No fallback names A, B, X or Y: an empty scheme gives the plain gamepad today, so the native engine must pass them through. That is not measured for a scheme with elements.
+- The driver copies the scheme and adds each element of its fallback config whose input name the scheme does not hold (`RsMapping/sources/com/ro/mapping/core/AppMapping.java:211-218`, `RsMapping/sources/q0/d.java`). The fallback holds the two sticks, the D-pad, L1 to L3, R1 to R3, SELECT, START and HOME (`StandardGamepadConfig.java:16-30`). Handheld Settings adds M1, M2 and BACK with code 6 (`RPSettings/sources/L1/b.java:26-29`). No fallback names A, B, X or Y: an empty scheme gives the plain gamepad today, so the native engine must pass them through. A button that a scheme does not hold also stays a button: B reached the game as key 97 while A was a tap (measured 2026-12-22, `s5-touches.log`).
 - The driver keeps the last scheme until the next call. It does not follow the app in front, and it does not watch the client: a scheme stays when the client dies.
 
 ## Parcel layout
@@ -47,7 +47,7 @@ The order of the fields, from `writeToParcel` in `RsMapping/sources/com/ro/mappi
 
 The names of the inputs are `A`, `B`, `X`, `Y`, `L1`, `L2`, `L3`, `R1`, `R2`, `R3`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `SELECT`, `START`, `M1`, `M2`, `HOME`, `BACK`, `LEFT_JOYSTICK` and `RIGHT_JOYSTICK` (`RsMapping/sources/com/ro/mapping/base/protocol/InputId.java`). The vendor editor can also join two inputs in one name, such as `A+B`.
 
-The unit of `width` is not known: only the native engine reads it.
+`width` is the length of the swipe in pixels: 20, 100 and 300 gave 20, 100 and 300 pixels (measured 2026-12-22, `s5-touches.log`, `s7-rest.log`).
 
 ## Built-in schemes
 
@@ -67,3 +67,15 @@ The unit of `width` is not known: only the native engine reads it.
 ## Mouse mode of Handheld Settings
 
 Handheld Settings sends code 4 too. When `global_gamepad_to_mouse_mode` goes to 1 it sends a scheme that turns the gamepad into a mouse, and again at each unlock. When the key goes to 0 it sends the empty scheme (`RPSettings/sources/com/ro/settings/trigger/B.java:179-199`, `MouseModeScreenTrigger.java:32-46`).
+
+## Measured on the device
+
+Measured on 2026-12-22 with the stand-in game and the scripts of `.scratch/checks/p5/`.
+
+- Code 4 from the app process works, and code 5 gives the same elements back.
+- Game Assistant is persistent. Its process and its windows stay after `pm disable-user`, `am force-stop` does not end it, and Android starts it again after a `kill`. While it is disabled it sent no scheme at a change of the app in front, at the close of the Overlay or at the unlock. Not measured: a restart of the console with the app disabled.
+- `pm enable` brings it back with its three services and its accessibility entry.
+- The Controller Driver takes over any gamepad that appears in `/dev/input`: it hides the device and makes a copy of it that passes through the scheme. So the shell command `uinput` can make a virtual pad whose presses go through the mapping. `.scratch/checks/p5/pad.sh` does it.
+- `injectEvents` (code 8) and a write into `/dev/input/event7` do not go through the scheme.
+- With a stick held, the change to the empty scheme lifts the touch.
+- When a USB cable is plugged, Handheld Settings shows the dialog "Use USB for". It holds the focus over the app in front until someone closes it.

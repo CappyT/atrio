@@ -146,6 +146,7 @@ class OverlayHost(
             val assistantOn by assistant.state.collectAsState()
             val current = schemeState ?: return null
             val texts = remember(appLabel) { SchemeHost.texts(appContext, appLabel) }
+            val markerText = remember { SchemeHost.markerText(appContext) }
             return SchemeLayer(
                 editor = current.view(texts, active = assistantOn != true),
                 elements = current.shown,
@@ -153,7 +154,7 @@ class OverlayHost(
                 placing = current.page is SchemePage.Place,
                 placeText = appContext.getString(R.string.scheme_place_here),
                 cancelText = appContext.getString(R.string.scheme_place_cancel),
-                inputText = texts.input,
+                inputText = markerText,
                 onChange = ::tapScheme,
                 onConfirm = ::tapSchemeConfirm,
                 onTouch = { x, y -> schemeState = schemeState?.let { SchemeEditorModel.touch(it, x, y) } },

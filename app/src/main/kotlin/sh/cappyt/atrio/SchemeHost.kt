@@ -20,6 +20,18 @@ internal object SchemeHost {
         }
     }
 
+    /** The marker of a stick has one letter: its whole name would cover the markers near it. */
+    fun markerText(context: Context): (String) -> String {
+        val full = inputText(context)
+        return { name ->
+            when (name) {
+                SchemeInputs.LeftStick -> "L"
+                SchemeInputs.RightStick -> "R"
+                else -> full(name)
+            }
+        }
+    }
+
     fun texts(context: Context, appLabel: String): SchemeTexts = SchemeTexts(
         appLabel = appLabel,
         tag = context.getString(R.string.scheme_title),

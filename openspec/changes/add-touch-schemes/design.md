@@ -187,7 +187,7 @@ The sliders:
 |---|---|
 | Tap and Other | A disc of 36 dp with the name of the input in the style `Small` |
 | Swipe | The same disc, and an arrow of 40 dp from its edge in the direction. The length of the real swipe is not known, so the arrow does not show it |
-| Stick | The same disc, and a ring of 2 dp at the real radius |
+| Stick | A disc with the letter L or R, and a ring of 2 dp at the real radius |
 
 The disc is Ink at 80%, with a Paper line of 2 dp. The element in work has the accent colour in place of Paper. Every marker shows on each page. 
 ### Store
