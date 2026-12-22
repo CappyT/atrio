@@ -1,0 +1,60 @@
+# Touch Schemes
+
+How the [Controller Driver](controller-driver.md) takes a Touch Scheme, and how [Game Assistant](game-assistant.md) writes one. Every fact here is decompiled from firmware `RP6_V1.0.0.406`, unless a line says "measured". Paths are under `.scratch/re/jadx/`.
+
+## The call
+
+- Code 4 sets the scheme: the interface token, an int 1, the scheme, and a reply with only the exception header (`RsMapping/sources/n0/a.java`). A null scheme makes the driver copy a null object, so a client never sends one.
+- Code 5 returns the current scheme: the exception header, an int 1, and the scheme.
+- The driver copies the scheme and adds each element of its fallback config whose input name the scheme does not hold (`RsMapping/sources/com/ro/mapping/core/AppMapping.java:211-218`, `RsMapping/sources/q0/d.java`). So a button that a scheme does not map stays a gamepad button, and an empty scheme gives the plain gamepad.
+- The driver keeps the last scheme until the next call. It does not follow the app in front, and it does not watch the client: a scheme stays when the client dies.
+
+## Parcel layout
+
+The order of the fields, from `writeToParcel` in `RsMapping/sources/com/ro/mapping/base/config/`. A flag is one `writeByte`, a list is a `writeTypedList`, and a map is a `writeMap`.
+
+| Object | Fields |
+|---|---|
+| Scheme | string `id`, map `titles`, map `descriptions`, flag `builtIn`, flag `readOnly`, int `type`, float `alpha`, int `toolbarLocation`, long `createdTime`, long `lastModifiedTime`, int `version`, string `packageName`, lists of sticks, keys, macros, mice |
+| Element (the start of each stick and key) | string `name`, int `type`, int `touchCenter`, int `touchRadius`, int `sensitivity`, flag `hideFromUi` |
+| Key | element, int `targetCode`, int `speed`, int `width`, int `duration`, int `combType`, flags `exclusiveJoystick`, `reverseJoystick`, `reverseJoystick1`, `followTouchIndicatorPosition`, float `minEffectiveRadiusPercentage`, string `macroName`, string `macroCancellationKey` |
+| Stick | element, int `speed`, int `duration`, int `mouseMode`, flags `reverseJoystick`, `reverseJoystick1`, int `swipeData`, float `minEffectiveRadiusPercentage`, flag `followTouchIndicatorPosition` |
+
+- `swipeData` is `swipeUpOut * 1000000 + swipeUpScale * 1000 + swipeUpPercentage`.
+- `downloadCount` of the JSON is not in the parcel.
+
+## Units
+
+- `touchCenter` is `x * 10000 + y`. `x` is a share of the long side and `y` a share of the short side, each from 0 to 9999 (`GameAssistant/sources/com/ro/mapping/base/utils/Converter.java`).
+- `touchRadius` is a share of the short side, on the same scale.
+- `sensitivity` is `(sx * 100) * 10000 + sy * 100`. The value 1000100 is 100% on both axes.
+
+## Types that the vendor editor writes
+
+| Element | Type | Values |
+|---|---|---|
+| Tap: holds the touch while the button is down | 4001 | Radius 0 |
+| Turbo tap, tap at press, tap at release | 4002, 4003, 4004 | `duration` in ms, 20 to 1000, default 100 |
+| Swipe up, down, left, right | 4011, 4012, 4013, 4014 | `width` from 20 to 300, default 50 |
+| Virtual stick | 5001 as a stick | Radius default 1500. `minEffectiveRadiusPercentage` default 0 |
+| Camera | 5006 as a stick | Radius default 1500, sensitivity |
+| Skill with a direction | 5001 to 5003 as a key | Radius 500 to 5000 |
+| Cancel skill, view map | 5004, 5005 as a key | `speed` for the map |
+
+The names of the inputs are `A`, `B`, `X`, `Y`, `L1`, `L2`, `L3`, `R1`, `R2`, `R3`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `SELECT`, `START`, `M1`, `M2`, `HOME`, `BACK`, `LEFT_JOYSTICK` and `RIGHT_JOYSTICK` (`RsMapping/sources/com/ro/mapping/base/protocol/InputId.java`).
+
+The unit of `width` is not known: only the native engine reads it.
+
+## Built-in schemes
+
+- 84 JSON files in `assets/configs/` of the Game Assistant APK, 320 kB, one scheme each. A file can start with a byte order mark.
+- Each names its package in `packageName`. Four packages have more than one file.
+- They use the key types 4001, 4003, 4004, 5003, 5004, 5005 and 5006 and the stick types 5001 and 5006. None has a macro or a mouse entry.
+- An app reads them through `PackageManager.getResourcesForApplication`, with no root.
+
+## Scheme of the app in front in Game Assistant
+
+- At a change of the app in front, Game Assistant picks the scheme of the package, else its default scheme, else the empty scheme with the id `empty`. It reads the current scheme with code 5 and sends its own only when the ids differ (`GameAssistant/sources/com/ro/gameassistant/service/AppConfigService.java`, method `f`).
+- So Game Assistant replaces the scheme of any other client at the next change of the app in front. Two owners of the scheme cannot work together.
+- While one of its editor views shows, Game Assistant sends the empty scheme, so the buttons work in the editor.
+- The owner stored no scheme: `config_list` holds only the scheme `empty` (measured 2026-12-21, `.scratch/checks/p4-1.1/backup/configs.db`).
