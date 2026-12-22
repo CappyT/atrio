@@ -182,6 +182,7 @@ Measured on 2026-12-23 with `.scratch/checks/p6/m2-uninstalled.sh`: `pm uninstal
 - `limit_capacity_charge` was 0, while the key `percent_80_charge_limit` was 1: a restart resets the node. `usb_charge_now` was 1, `force_5v` 0, `soh_protect` 1, `user_vmax_mv` 1300, `dp_state/state` 0. No swap file was active.
 - The fan ran at the duty that the shell wrote, and nobody changed it. Not measured: its state before that write.
 - A virtual pad gave the keys of A, B, L1, SELECT, START and L3, the left stick and the hat. The fallback of code 6 was never sent. Not measured: M1, M2 and Back.
+- The removal deleted the device-protected data of the app, also with `-k`: every folder of `/data/user_de/0/com.rp.settings` was new after the reinstall, and `shared_prefs` was empty. The backup of the script missed that folder: `tar` of the device uses only its last `-C`. The preferences read on 2026-12-17 were `VirtualJoystickPref` 15, `DPAudioOutputSwitchPreference` true and `OLEDMuraFilterPreference`. A file `config.xml` (fan curve, equalizer, key maps) was never read, so its content before the removal is not known.
 - The way back: `cmd package install-existing --user 0 com.rp.settings` from the shell, 14 s, a restart. The app then ran and the charge limit was 1 again.
 
 At each start the app also writes 0 to `/sys/fs/selinux/enforce_start` (`com/ro/settings/trigger/C0190f.java:19`). The firmware starts at 0 without it.
