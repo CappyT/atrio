@@ -40,4 +40,8 @@
     <string name="settings_legend_show">Show in Library</string>
     <string name="settings_legend_remove_image">Remove image</string>
     <string name="settings_legend_back">Back</string>
+    <string name="settings_game_assistant">Game Assistant</string>
+    <string name="settings_game_assistant_turn_on">Turn on</string>
+    <string name="settings_game_assistant_turn_off">Turn off</string>
+    <string name="settings_game_assistant_failed">Game Assistant did not change</string>
 </resources>

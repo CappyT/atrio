@@ -37,4 +37,8 @@
     <string name="settings_legend_show">Mostra in Libreria</string>
     <string name="settings_legend_remove_image">Rimuovi immagine</string>
     <string name="settings_legend_back">Indietro</string>
+    <string name="settings_game_assistant">Game Assistant</string>
+    <string name="settings_game_assistant_turn_on">Attiva</string>
+    <string name="settings_game_assistant_turn_off">Spegni</string>
+    <string name="settings_game_assistant_failed">Game Assistant non è cambiato</string>
 </resources>

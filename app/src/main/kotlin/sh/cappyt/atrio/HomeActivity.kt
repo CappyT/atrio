@@ -165,6 +165,7 @@ class HomeActivity : ComponentActivity() {
         }
         hub.handover.atStart()
         hub.overlaySetup.runAtStart()
+        ProcessWide.schemeDriver(this).releaseAtStart()
     }
 }
 

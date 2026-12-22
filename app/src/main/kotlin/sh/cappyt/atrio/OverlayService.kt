@@ -152,6 +152,8 @@ class OverlayService : AccessibilityService() {
         private val windows = OverlayWindows(this@OverlayService, host, input, ::overlayGone)
         private val handover = ProcessWide.homeHandover(this@OverlayService)
         private val profiles = ProcessWide.profileDriver(this@OverlayService)
+        private val schemes = ProcessWide.schemeDriver(this@OverlayService)
+        private val unlocked = MutableStateFlow(false)
         private val profileFronts = Channel<ProfileEvent.Front>(Channel.UNLIMITED)
         private val frontEvents = FrontEvents(
             isLive = { ProcessWide.pendingReturn.live.value },
@@ -160,7 +162,9 @@ class OverlayService : AccessibilityService() {
         )
         private val screen = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                if (intent.action == Intent.ACTION_SCREEN_OFF) controller.screenOff() else controller.setUnlocked(true)
+                val on = intent.action != Intent.ACTION_SCREEN_OFF
+                unlocked.value = on
+                if (on) controller.setUnlocked(true) else controller.screenOff()
             }
         }
         private var stopped = false
@@ -168,7 +172,8 @@ class OverlayService : AccessibilityService() {
 
         fun start() {
             val power = getSystemService(PowerManager::class.java)
-            controller.setUnlocked(power.isInteractive && !keyguard.isKeyguardLocked)
+            unlocked.value = power.isInteractive && !keyguard.isKeyguardLocked
+            controller.setUnlocked(unlocked.value)
             val filter = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) }
             // Both actions are protected broadcasts. SystemUI, not the system, sends USER_PRESENT: a receiver that is not
             // exported would skip it (measured).
@@ -179,7 +184,16 @@ class OverlayService : AccessibilityService() {
             scope.launch { message.text.collect(windows::showMessage) }
             scope.launch { ProcessWide.pendingReturn.live.collect(frontEvents::onLive) }
             profiles.attach(profileFronts.receiveAsFlow()) { message.say(it) }
-            if (store.state.value.profileState != null) scope.launch { readFirstFront() }
+            ProcessWide.gameAssistant(this@OverlayService).refresh()
+            schemes.attach(
+                front = profiles.front,
+                overlayPresent = overlayPresent,
+                unlocked = unlocked,
+                mouseMode = vendor.observeInt(VendorKeys.MouseMode).map { it == 1 },
+                say = { message.say(it) },
+            )
+            val stored = store.state.value
+            if (stored.profileState != null || stored.schemes.isNotEmpty()) scope.launch { readFirstFront() }
             scope.launch {
                 recorder.events.collect { event ->
                     recordMessage(event)?.let { message.say(getString(it)) }
@@ -200,6 +214,7 @@ class OverlayService : AccessibilityService() {
             controller.stop()
             windows.removeAll()
             host.close()
+            schemes.detach()
             profiles.detach()
             profileFronts.close()
             scope.cancel()

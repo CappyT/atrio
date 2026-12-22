@@ -72,6 +72,46 @@ internal object ProcessWide {
         }
     }
 
+    @Volatile
+    private var assistant: GameAssistant? = null
+
+    /** The vendor app Game Assistant. The first call starts to follow its package. */
+    fun gameAssistant(context: Context): GameAssistant = assistant ?: synchronized(this) {
+        assistant ?: GameAssistant.open(context, root::run).also { assistant = it }
+    }
+
+    @Volatile
+    private var schemes: SchemeDriver? = null
+
+    /** The one driver of the Touch Schemes. */
+    fun schemeDriver(context: Context): SchemeDriver = schemes ?: synchronized(this) {
+        schemes ?: run {
+            val app = context.applicationContext
+            SchemeDriver(store(app), ControllerClient(app, scope), gameAssistant(app).state, scope) {
+                app.getString(R.string.scheme_not_applied)
+            }.also { schemes = it }
+        }
+    }
+
+    @Volatile
+    private var builtIns: BuiltInSchemes? = null
+
+    fun builtInSchemes(context: Context): BuiltInSchemes = builtIns ?: synchronized(this) {
+        builtIns ?: BuiltInSchemes.open(context).also { builtIns = it }
+    }
+
+    /** Turns Game Assistant on or off. Before it goes on, the driver leaves the empty scheme and stops its sends. */
+    suspend fun switchGameAssistant(context: Context, on: Boolean): Boolean {
+        val driver = schemeDriver(context)
+        if (!on) return gameAssistant(context).set(false)
+        driver.handOver()
+        return try {
+            gameAssistant(context).set(true)
+        } finally {
+            driver.takeBack()
+        }
+    }
+
     /** The Home protection handover. The service and the start of the Hub run the same rules on the same store. */
     fun homeHandover(context: Context): HomeHandover {
         val resolver = context.applicationContext.contentResolver

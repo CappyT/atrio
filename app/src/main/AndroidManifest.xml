@@ -21,6 +21,8 @@
         <intent>
             <action android:name="com.novalauncher.THEME" />
         </intent>
+        <package android:name="com.rp.mapping" />
+        <package android:name="com.rp.gameassistant" />
     </queries>
 
     <application

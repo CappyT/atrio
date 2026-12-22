@@ -22,6 +22,7 @@ object VendorKeys {
     const val TriggerMode = "trigger_input_mode"
     const val ScreenBrightness = "screen_brightness"
     const val HomeProtection = "prevent_press_home_accidentally"
+    const val MouseMode = "global_gamepad_to_mouse_mode"
 }
 
 /** [name] is a stable identifier that a page turns into text. It is null for a value that has no name: show [value]. */

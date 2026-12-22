@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.cappyt.atrio.apps.Apps
@@ -121,6 +122,17 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
         setupDone = { store.state.value.overlaySetupDone },
         markSetupDone = { store.update { it.copy(overlaySetupDone = true) } },
     )
+
+    private val assistant = ProcessWide.gameAssistant(appContext)
+
+    /** Whether the vendor app Game Assistant is on, or null when it is not installed. */
+    val gameAssistant: StateFlow<Boolean?> = assistant.state
+
+    fun refreshGameAssistant() = assistant.refresh()
+
+    /** Returns whether the system reports the asked state. It runs to its end also when the page is gone. */
+    suspend fun switchGameAssistant(on: Boolean): Boolean =
+        ProcessWide.scope.async { ProcessWide.switchGameAssistant(appContext, on) }.await()
 
     /** True while the Overlay service is connected. */
     val overlayConnected: StateFlow<Boolean> = ProcessWide.overlayConnected

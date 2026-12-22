@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheme_title">Schema touch</string>
+    <string name="scheme_state">Schema</string>
+    <string name="scheme_on">Attivo</string>
+    <string name="scheme_off">Spento</string>
+    <string name="scheme_element">%1$s: %2$s</string>
+    <string name="scheme_kind_tap">Tocco</string>
+    <string name="scheme_kind_swipe">Scorrimento</string>
+    <string name="scheme_kind_stick">Levetta virtuale</string>
+    <string name="scheme_kind_other">Speciale</string>
+    <string name="scheme_add_tap">Aggiungi tocco</string>
+    <string name="scheme_add_swipe">Aggiungi scorrimento</string>
+    <string name="scheme_add_stick">Aggiungi levetta</string>
+    <string name="scheme_built_in">Usa \"%1$s\"</string>
+    <string name="scheme_save">Salva schema</string>
+    <string name="scheme_remove">Rimuovi schema</string>
+    <string name="scheme_input">Tasto</string>
+    <string name="scheme_direction">Direzione</string>
+    <string name="scheme_up">Su</string>
+    <string name="scheme_down">Giù</string>
+    <string name="scheme_left">Sinistra</string>
+    <string name="scheme_right">Destra</string>
+    <string name="scheme_length">Lunghezza</string>
+    <string name="scheme_size">Dimensione</string>
+    <string name="scheme_place">Posiziona</string>
+    <string name="scheme_remove_element">Rimuovi elemento</string>
+    <string name="scheme_left_stick">Levetta sinistra</string>
+    <string name="scheme_right_stick">Levetta destra</string>
+    <string name="scheme_dpad">D-pad %1$s</string>
+    <string name="scheme_place_here">Posiziona qui</string>
+    <string name="scheme_place_cancel">Annulla</string>
+    <string name="scheme_needs_off">Gli schemi partono con Game Assistant spento</string>
+    <string name="scheme_landscape_only">Gli schemi touch richiedono un\'app orizzontale</string>
+    <string name="scheme_not_applied">Schema touch non applicato</string>
+</resources>
