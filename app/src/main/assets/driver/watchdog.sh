@@ -17,7 +17,7 @@ is_old() {
   case $at in ''|*[!0-9]*) return 0 ;; esac
   [ "$from" = "$BOOT" ] || return 0
   now=$(uptime_now)
-  [ "$at" -gt "$now" ] || [ $((now - at)) -gt $LIMIT ]
+  [ "$at" -gt $((now + 2)) ] || [ $((now - at)) -gt $LIMIT ]
 }
 
 on_dp() { [ "$(cat "$ROOT/sys/class/drm/card0-DP-1/status" 2>/dev/null)" = connected ]; }

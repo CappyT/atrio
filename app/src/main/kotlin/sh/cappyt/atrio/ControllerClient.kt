@@ -13,6 +13,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import sh.cappyt.atrio.driver.InputKeys
+import sh.cappyt.atrio.driver.InputRules
 import sh.cappyt.atrio.schemes.ParcelSink
 import sh.cappyt.atrio.schemes.SchemeParcel
 import sh.cappyt.atrio.schemes.TouchScheme
@@ -23,16 +25,25 @@ private const val ACTION = "com.ro.mapping.action.MAPPING_SERVICE"
 private const val PACKAGE = "com.rp.mapping"
 private const val GET_VERSION = 1
 private const val SET_SCHEME = 4
+private const val SET_FALLBACK = 6
 private const val CLEAR_INPUTS = 7
+private const val STICK_DEAD_ZONE = 12
+private const val TRIGGER_DEAD_ZONE = 14
+private const val GAMEPAD_NAME = 27
+private const val ANALOG_TRIGGERS = 32
+private const val DIGITAL_TRIGGERS = 33
 private const val VERSION = 10
 
+/** The two kinds of calls on one binder. */
+interface ControllerConnection : SchemeConnection, InputConnection
+
 /** The bind to the Controller Driver. The calls and the parcel are in `docs/device/touch-schemes.md`. */
-class ControllerClient(context: Context, private val scope: CoroutineScope) : SchemeClient {
+class ControllerClient(context: Context, private val scope: CoroutineScope) : SchemeClient, InputClient {
     private val appContext = context.applicationContext
-    private val state = MutableStateFlow<SchemeConnection?>(null)
+    private val state = MutableStateFlow<ControllerConnection?>(null)
     private var bound: Bound? = null
 
-    override val connection: StateFlow<SchemeConnection?> = state
+    override val connection: StateFlow<ControllerConnection?> = state
 
     @Synchronized
     override fun open() {
@@ -78,7 +89,7 @@ class ControllerClient(context: Context, private val scope: CoroutineScope) : Sc
     }
 
     @Synchronized
-    private fun publish(from: Bound, connection: SchemeConnection?) {
+    private fun publish(from: Bound, connection: ControllerConnection?) {
         if (bound === from) state.value = connection
     }
 
@@ -109,7 +120,7 @@ class ControllerClient(context: Context, private val scope: CoroutineScope) : Sc
         }
     }
 
-    private class Binding(private val binder: IBinder) : SchemeConnection {
+    private class Binding(private val binder: IBinder) : ControllerConnection {
         // Not one-way, as the vendor clients call it: the scheme that follows must find the inputs already up.
         override fun clearInputs(): Boolean = call("clear inputs") { data ->
             binder.transact(CLEAR_INPUTS, data, null, 0)
@@ -119,6 +130,29 @@ class ControllerClient(context: Context, private val scope: CoroutineScope) : Sc
             data.writeInt(1)
             SchemeParcel.write(scheme, packageName, Sink(data))
             withReply { reply -> binder.transact(SET_SCHEME, data, reply, 0).also { reply.readException() } }
+        } ?: false
+
+        /** The order of the vendor: the dead zones and the trigger mode, then the button map and the name of the gamepad. */
+        override fun sendInput(keys: InputKeys): Boolean {
+            val sticks = InputRules.stickDeadZones(keys)
+            val triggers = InputRules.triggerDeadZones(keys)
+            return listOf(0, 1).all { side -> set(STICK_DEAD_ZONE) { it.writeInt(side); it.writeFloat(sticks[side]) } } &&
+                listOf(0, 1).all { side -> set(TRIGGER_DEAD_ZONE) { it.writeInt(side); it.writeFloat(triggers[side]) } } &&
+                set(ANALOG_TRIGGERS) { it.writeInt(if (InputRules.analogTriggers(keys)) 1 else 0) } &&
+                set(DIGITAL_TRIGGERS) { it.writeInt(if (InputRules.digitalTriggers(keys)) 1 else 0) } &&
+                sendFallback(keys) &&
+                set(GAMEPAD_NAME) { it.writeString(InputRules.gamepadName(keys)) }
+        }
+
+        private fun sendFallback(keys: InputKeys): Boolean = call("set fallback") { data ->
+            data.writeInt(1)
+            SchemeParcel.write(InputRules.fallback(keys), InputRules.header(keys), null, Sink(data))
+            binder.transact(SET_FALLBACK, data, null, IBinder.FLAG_ONEWAY)
+        } ?: false
+
+        private fun set(code: Int, write: (Parcel) -> Unit): Boolean = call("code $code") { data ->
+            write(data)
+            withReply { reply -> binder.transact(code, data, reply, 0).also { reply.readException() } }
         } ?: false
     }
 

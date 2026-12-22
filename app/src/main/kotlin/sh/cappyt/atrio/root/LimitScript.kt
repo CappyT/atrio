@@ -6,6 +6,8 @@ object RootFolders {
     val Functions = File("/data/user/0/sh.cappyt.atrio/files/root/functions")
     val Commands = File("/data/user/0/sh.cappyt.atrio/files/root/commands")
     val Readings = File("/data/user/0/sh.cappyt.atrio/files/root/readings")
+    val Driver = File("/data/user/0/sh.cappyt.atrio/files/root/driver")
+    val Swap = File("/data/user/0/sh.cappyt.atrio/files/root/swap")
 }
 
 internal const val LIMIT_SCRIPT_NAME = "limit.sh"

@@ -4,6 +4,8 @@
 
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.REORDER_TASKS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -23,6 +25,7 @@
         </intent>
         <package android:name="com.rp.mapping" />
         <package android:name="com.rp.gameassistant" />
+        <package android:name="com.rp.settings" />
     </queries>
 
     <application
@@ -63,5 +66,13 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/overlay_service" />
         </service>
+        <receiver
+            android:name=".FanBootReceiver"
+            android:directBootAware="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

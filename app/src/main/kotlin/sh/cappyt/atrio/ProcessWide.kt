@@ -1,6 +1,7 @@
 package sh.cappyt.atrio
 
 import android.content.Context
+import android.util.Log
 import android.provider.Settings
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -97,6 +98,28 @@ internal object ProcessWide {
                 readMouseMode = { vendor.readInt(VendorKeys.MouseMode) == 1 },
                 failedText = { app.getString(R.string.scheme_not_applied) },
             ).also { schemes = it }
+        }
+    }
+
+    @Volatile
+    private var hardware: HardwareDriver? = null
+
+    /** The driver of the hardware. It does nothing while Handheld Settings is installed. */
+    fun hardwareDriver(context: Context): HardwareDriver = hardware ?: synchronized(this) {
+        hardware ?: run {
+            val app = context.applicationContext
+            fun installed() = packageInfo(app.packageManager, HardwareDriver.HANDHELD_SETTINGS) != null
+            val vendor = MutableStateFlow<Boolean?>(null)
+            followPackage(app, HardwareDriver.HANDHELD_SETTINGS) { vendor.value = installed() }
+            vendor.value = installed()
+            HardwareDriver(
+                hardware = AndroidHardware(app),
+                keys = VendorSettings(app.contentResolver),
+                vendorInstalled = vendor,
+                input = ControllerClient(app, scope),
+                scope = scope,
+                log = { Log.i(DRIVER_TAG, it) },
+            ).also { hardware = it }
         }
     }
 

@@ -153,6 +153,7 @@ class OverlayService : AccessibilityService() {
         private val handover = ProcessWide.homeHandover(this@OverlayService)
         private val profiles = ProcessWide.profileDriver(this@OverlayService)
         private val schemes = ProcessWide.schemeDriver(this@OverlayService)
+        private val hardware = ProcessWide.hardwareDriver(this@OverlayService)
         private val unlocked = MutableStateFlow(false)
         private val profileFronts = Channel<ProfileEvent.Front>(Channel.UNLIMITED)
         private val frontEvents = FrontEvents(
@@ -188,6 +189,7 @@ class OverlayService : AccessibilityService() {
             }
             scope.launch { message.text.collect(windows::showMessage) }
             scope.launch { ProcessWide.pendingReturn.live.collect(frontEvents::onLive) }
+            hardware.attach()
             profiles.attach(profileFronts.receiveAsFlow()) { message.say(it) }
             ProcessWide.gameAssistant(this@OverlayService).refresh()
             schemes.attach(
@@ -219,6 +221,7 @@ class OverlayService : AccessibilityService() {
             controller.stop()
             windows.removeAll()
             host.close()
+            hardware.detach()
             schemes.detach()
             profiles.detach()
             profileFronts.close()

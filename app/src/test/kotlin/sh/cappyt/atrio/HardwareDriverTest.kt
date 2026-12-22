@@ -1,0 +1,296 @@
+package sh.cappyt.atrio
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import sh.cappyt.atrio.device.VendorSource
+import sh.cappyt.atrio.driver.InputKeys
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class HardwareDriverTest {
+    private val state = "${HardwareDriver.FAN}/state"
+    private val duty = "${HardwareDriver.FAN}/duty"
+
+    private class FakeKeys : VendorSource {
+        val values = MutableStateFlow(mapOf<String, String>())
+        override fun read(key: String): String? = values.value[key]
+        override fun observe(key: String): Flow<String?> = values.map { it[key] }
+        fun set(key: String, value: String) { values.value += key to value }
+    }
+
+    private class FakeHardware : Hardware {
+        override val power = MutableStateFlow(Power(screenOn = true, charging = false, level = 50))
+        override val display = MutableStateFlow(false)
+        val nodes = mutableMapOf<String, String>()
+        val writes = mutableListOf<String>()
+        val commands = mutableListOf<String>()
+        var broken = false
+        var degrees: Double? = 55.0
+        var confirmed = 0
+        var vendorRuns = false
+        var rootWorks = true
+        var swapEnds: CompletableDeferred<Unit>? = null
+        var swaps = 0
+        var watchdogs = 0
+        var screenHeld = false
+
+        override fun write(path: String, value: String): Boolean {
+            writes += "$path=$value"
+            if (broken) return false
+            nodes[path] = value
+            return true
+        }
+
+        override fun read(path: String) = nodes[path]?.plus("\n")
+        override fun temperature(source: String) = degrees
+
+        override suspend fun root(command: String): Int? {
+            if (!rootWorks) return null
+            if (command.startsWith("pidof")) return if (vendorRuns) 0 else 1
+            commands += command
+            return 0
+        }
+
+        override fun confirmFan() { confirmed++ }
+        override suspend fun ensureWatchdog() { watchdogs++ }
+        override suspend fun swapOn() { swaps++; swapEnds?.await() }
+        override fun holdAwake() = Unit
+        override fun keepScreenOn(on: Boolean) { screenHeld = on }
+    }
+
+    private class FakeInput : InputClient {
+        val sent = mutableListOf<InputKeys>()
+        var refuse = 0
+        var opened = false
+        val live = object : InputConnection {
+            override fun sendInput(keys: InputKeys): Boolean = if (refuse > 0) { refuse--; false } else { sent += keys; true }
+        }
+        override val connection = MutableStateFlow<InputConnection?>(null)
+        override fun open() { opened = true; connection.value = live }
+        override fun close() { opened = false; connection.value = null }
+    }
+
+    private inner class Rig(scope: TestScope, installed: Boolean?) {
+        val hardware = FakeHardware()
+        val keys = FakeKeys()
+        val input = FakeInput()
+        val installed = MutableStateFlow(installed)
+        val driver = HardwareDriver(hardware, keys, this.installed, input, scope.backgroundScope) {}
+
+        fun fan() = hardware.nodes[state] to hardware.nodes[duty]
+        fun nothing() = hardware.writes.isEmpty() && hardware.commands.isEmpty() && hardware.watchdogs == 0 && !input.opened
+    }
+
+    private fun TestScope.pass(millis: Long) {
+        advanceTimeBy(millis)
+        runCurrent()
+    }
+
+    private fun TestScope.rig(installed: Boolean? = false, prepare: Rig.() -> Unit = {}) = Rig(this, installed).also {
+        it.prepare()
+        it.driver.attach()
+        runCurrent()
+    }
+
+    @Test
+    fun nothingIsWrittenWhileTheVendorAppIsInstalledOrNotKnown() = runTest {
+        for (installed in listOf(true, null)) {
+            val rig = rig(installed)
+            rig.keys.set("fan_mode", "5")
+            pass(120_000)
+            assertTrue(rig.nothing(), "for $installed")
+        }
+    }
+
+    @Test
+    fun theDriverWaitsForTheEndOfTheVendorProcess() = runTest {
+        val rig = rig { hardware.vendorRuns = true }
+        pass(60_000)
+        assertTrue(rig.nothing())
+        rig.hardware.vendorRuns = false
+        pass(5_000)
+        assertEquals("1" to "12000", rig.fan())
+    }
+
+    @Test
+    fun aRootHelperThatFailsDoesNotKeepTheFanWithoutADriver() = runTest {
+        val rig = rig { hardware.rootWorks = false }
+        pass(15_000)
+        assertEquals("1" to "12000", rig.fan())
+    }
+
+    @Test
+    fun theVendorAppThatReturnsStopsTheDriverWithTheFanOn() = runTest {
+        val rig = rig { keys.set("fan_mode", "0") }
+        assertEquals("0" to "0", rig.fan())
+        rig.installed.value = true
+        runCurrent()
+        assertEquals("1" to "25000", rig.fan())
+        assertFalse(rig.input.opened)
+        rig.hardware.writes.clear()
+        rig.keys.set("fan_mode", "1")
+        pass(60_000)
+        assertEquals(emptyList(), rig.hardware.writes)
+        rig.installed.value = false
+        runCurrent()
+        assertEquals("1" to "12000", rig.fan())
+    }
+
+    @Test
+    fun theStateGoesBeforeTheDutyAndSmartFollowsTheTemperature() = runTest {
+        val rig = rig { keys.set("fan_mode", "4") }
+        assertEquals(listOf("$state=1", "$duty=16000"), rig.hardware.writes.filter { "gpio5" in it })
+        rig.hardware.degrees = 65.0
+        pass(4_000)
+        assertEquals("1" to "22500", rig.fan())
+        rig.keys.set("fan_mode", "5")
+        runCurrent()
+        assertEquals("1" to "25000", rig.fan())
+    }
+
+    @Test
+    fun aFailedWriteGivesNoHeartbeatAndTheNextTickRepairsIt() = runTest {
+        val rig = rig { hardware.broken = true }
+        pass(30_000)
+        assertEquals(0, rig.hardware.confirmed)
+        rig.hardware.broken = false
+        pass(10_000)
+        assertEquals("1" to "12000", rig.fan())
+        assertTrue(rig.hardware.confirmed > 0)
+    }
+
+    @Test
+    fun offConfirmsTheFanToo() = runTest {
+        val rig = rig { keys.set("fan_mode", "0") }
+        val before = rig.hardware.confirmed
+        pass(30_000)
+        assertTrue(rig.hardware.confirmed >= before + 3)
+    }
+
+    @Test
+    fun theScreenOffStopsTheFanAndCancelsThePendingStart() = runTest {
+        val rig = rig()
+        val on = rig.hardware.power.value
+        rig.hardware.power.value = on.copy(screenOn = false)
+        runCurrent()
+        assertEquals("0" to "0", rig.fan())
+        rig.hardware.power.value = on
+        pass(400)
+        assertEquals("0" to "0", rig.fan())
+        rig.hardware.power.value = on.copy(screenOn = false)
+        pass(5_000)
+        assertEquals("0" to "0", rig.fan())
+        rig.hardware.power.value = on
+        pass(500)
+        assertEquals("1" to "12000", rig.fan())
+    }
+
+    @Test
+    fun aChargeMakesTheFanSmartAndLeavesTheKey() = runTest {
+        val rig = rig { hardware.power.value = Power(screenOn = true, charging = true, level = 50) }
+        assertEquals("1" to "16000", rig.fan())
+        rig.hardware.power.value = Power(screenOn = true, charging = false, level = 50)
+        runCurrent()
+        assertEquals("1" to "12000", rig.fan())
+        assertFalse(rig.hardware.commands.any { "fan_mode" in it })
+    }
+
+    @Test
+    fun aSwapJobThatHangsHoldsNothing() = runTest {
+        val rig = rig {
+            keys.set("virtual_memory_mode", "1")
+            keys.set("fan_mode", "4")
+            hardware.swapEnds = CompletableDeferred()
+        }
+        pass(9_000)
+        assertEquals(0, rig.hardware.swaps)
+        pass(1_000)
+        assertEquals(1, rig.hardware.swaps)
+        rig.hardware.degrees = 85.0
+        rig.keys.set("vibrate_strength_value", "1.0")
+        pass(4_000)
+        assertEquals("1" to "35000", rig.fan())
+        assertTrue(rig.hardware.commands.any { "1600" in it })
+    }
+
+    @Test
+    fun theSeparationFollowsTheScreenAndTheShutdownResetsIt() = runTest {
+        val rig = rig { keys.set("is_charging_separation", "1") }
+        fun last() = rig.hardware.commands.last { "usb_charge_now" in it || "is_charging" in it }
+        assertTrue(last().startsWith("echo 0"))
+        rig.hardware.power.value = rig.hardware.power.value.copy(screenOn = false)
+        runCurrent()
+        assertTrue(last().startsWith("echo 1"))
+        rig.hardware.power.value = rig.hardware.power.value.copy(screenOn = true, shutdown = true)
+        runCurrent()
+        assertEquals("settings put system is_charging_separation 0", last())
+        assertEquals("0" to "0", rig.fan())
+    }
+
+    @Test
+    fun theLedsFollowTheScreen() = runTest {
+        val rig = rig { keys.set("joystick_light_enabled", "1,1") }
+        val left = "/sys/class/sn3112l/led/enable"
+        assertEquals("1", rig.hardware.nodes[left])
+        rig.hardware.power.value = rig.hardware.power.value.copy(screenOn = false)
+        runCurrent()
+        assertEquals("0", rig.hardware.nodes[left])
+        rig.hardware.power.value = rig.hardware.power.value.copy(screenOn = true)
+        pass(500)
+        assertEquals("1", rig.hardware.nodes[left])
+    }
+
+    @Test
+    fun theInputSettingsGoAtEachConnectAndEachChange() = runTest {
+        val rig = rig { input.refuse = 2 }
+        pass(1_000)
+        assertEquals(1, rig.input.sent.size)
+        rig.keys.set("remap_custom_to_m1_value", "96")
+        runCurrent()
+        assertEquals(96, rig.input.sent.last().m1)
+        rig.input.connection.value = null
+        runCurrent()
+        rig.input.connection.value = rig.input.live
+        runCurrent()
+        assertEquals(3, rig.input.sent.size)
+    }
+
+    @Test
+    fun theDisplayTurnsTheInternalScreenOffAndOnAgain() = runTest {
+        val rig = rig()
+        val panel = "/sys/class/gpio5_pwm2/en_backlight"
+        fun last() = rig.hardware.commands.last { panel in it }
+        assertEquals("echo 1 > $panel", last())
+        rig.hardware.display.value = true
+        runCurrent()
+        assertEquals("echo 0 > $panel", last())
+        assertTrue(rig.hardware.screenHeld)
+        rig.hardware.display.value = false
+        runCurrent()
+        assertEquals("echo 1 > $panel", last())
+        assertFalse(rig.hardware.screenHeld)
+    }
+
+    @Test
+    fun theWatchdogIsCheckedEachMinuteAndTheStopLeavesTheFanOn() = runTest {
+        val rig = rig { keys.set("fan_mode", "0") }
+        pass(120_000)
+        assertEquals(3, rig.hardware.watchdogs)
+        rig.driver.detach()
+        runCurrent()
+        assertEquals("1" to "25000", rig.fan())
+        rig.driver.attach()
+        runCurrent()
+        assertEquals("0" to "0", rig.fan())
+    }
+}

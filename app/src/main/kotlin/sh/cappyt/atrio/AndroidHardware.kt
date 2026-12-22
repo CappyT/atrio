@@ -1,0 +1,160 @@
+package sh.cappyt.atrio
+
+import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.display.DisplayManager
+import android.os.BatteryManager
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import android.util.Log
+import androidx.core.content.ContextCompat
+import java.io.File
+import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import sh.cappyt.atrio.device.readCpuTemperature
+import sh.cappyt.atrio.driver.VideoRules
+import sh.cappyt.atrio.root.RootFolders
+import sh.cappyt.atrio.root.RootResult
+import sh.cappyt.atrio.root.RootShell
+
+internal const val DRIVER_TAG = "AtrioDriver"
+private const val SWAP_FILE = "/data/swap.img"
+private const val SWAP_MB = 4096
+private const val SWAP_FREE_MB = 6144
+
+/** The console itself, for [HardwareDriver]. */
+class AndroidHardware(context: Context) : Hardware {
+    private val app = context.applicationContext
+    private val manager = app.getSystemService(PowerManager::class.java)
+    private val shell = RootShell(folder = RootFolders.Driver)
+    private val swapShell = RootShell(folder = RootFolders.Swap)
+    private val rootQueue = Mutex()
+    private val folder = File(app.filesDir, "watchdog")
+    private val bootId by lazy { read("/proc/sys/kernel/random/boot_id")?.trim().orEmpty() }
+    private val sleepLock = manager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "atrio:fan").apply { setReferenceCounted(false) }
+
+    // The vendor uses this lock too. The game holds the window, so Atrio has no window flag to set.
+    @Suppress("DEPRECATION")
+    private val screenLock = manager.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "atrio:video").apply { setReferenceCounted(false) }
+
+    override val power: Flow<Power> = callbackFlow {
+        var now = battery(app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)), Power(manager.isInteractive, false, 0))
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                now = when (intent.action) {
+                    Intent.ACTION_SCREEN_ON -> now.copy(screenOn = true)
+                    Intent.ACTION_SCREEN_OFF -> now.copy(screenOn = false)
+                    Intent.ACTION_SHUTDOWN -> now.copy(shutdown = true)
+                    else -> battery(intent, now)
+                }
+                trySend(now)
+            }
+        }
+        val filter = IntentFilter().apply {
+            listOf(Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_SHUTDOWN, Intent.ACTION_BATTERY_CHANGED).forEach(::addAction)
+        }
+        ContextCompat.registerReceiver(app, receiver, filter, null, Handler(Looper.getMainLooper()), ContextCompat.RECEIVER_NOT_EXPORTED)
+        trySend(now)
+        awaitClose { app.unregisterReceiver(receiver) }
+    }.conflate().distinctUntilChanged()
+
+    /** The events only say that a display changed. The node decides: a recording is a display of Atrio too. */
+    override val display: Flow<Boolean> = callbackFlow {
+        fun send() = trySend(VideoRules.connected(read(VideoRules.STATUS)))
+        val listener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) { send() }
+            override fun onDisplayRemoved(displayId: Int) { send() }
+            override fun onDisplayChanged(displayId: Int) = Unit
+        }
+        val displays = app.getSystemService(DisplayManager::class.java)
+        displays.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+        send()
+        awaitClose { displays.unregisterDisplayListener(listener) }
+    }.distinctUntilChanged()
+
+    private fun battery(intent: Intent?, before: Power): Power {
+        if (intent == null) return before
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, 0)
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+        return before.copy(charging = charging, level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, before.level))
+    }
+
+    override fun write(path: String, value: String): Boolean = writeNode(path, value)
+
+    override fun read(path: String): String? = try {
+        File(path).readText()
+    } catch (_: IOException) {
+        null
+    }
+
+    override fun temperature(source: String): Double? = readCpuTemperature(source = source)
+
+    override suspend fun root(command: String): Int? = rootQueue.withLock {
+        (shell.run(command, 5.seconds) as? RootResult.Output)?.exitCode
+    }
+
+    override fun confirmFan() {
+        try {
+            folder.mkdirs()
+            val next = File(folder, "heartbeat.new")
+            next.writeText("${SystemClock.elapsedRealtime() / 1000} $bootId\n")
+            next.renameTo(File(folder, "heartbeat"))
+        } catch (e: IOException) {
+            Log.w(DRIVER_TAG, "no heartbeat", e)
+        }
+    }
+
+    override suspend fun ensureWatchdog() {
+        val script = asset("watchdog.sh")
+        val version = script.lineSequence().first { it.startsWith("VERSION=") }.removePrefix("VERSION=")
+        val file = File(folder, "watchdog.sh")
+        val check = "read -r p b v < $folder/lock; [ \"\$b\" = \"\$(cat /proc/sys/kernel/random/boot_id)\" ] && " +
+            "[ \"\$v\" = $version ] && grep -q watchdog.sh /proc/\$p/cmdline"
+        if (root(check) == 0) return
+        try {
+            folder.mkdirs()
+            file.writeText(script)
+        } catch (e: IOException) {
+            Log.w(DRIVER_TAG, "no watchdog script", e)
+            return
+        }
+        val code = root("setsid sh $file $folder < /dev/null > /dev/null 2>&1 &")
+        Log.i(DRIVER_TAG, "watchdog start: $code")
+    }
+
+    override suspend fun swapOn() {
+        val file = File(folder, "swap.sh")
+        folder.mkdirs()
+        file.writeText(asset("swap.sh"))
+        val result = swapShell.run("sh $file $SWAP_FILE $SWAP_MB $SWAP_FREE_MB", 2.minutes)
+        Log.i(DRIVER_TAG, "swap: $result")
+    }
+
+    override fun holdAwake() = sleepLock.acquire(2_000)
+
+    // The driver releases it when the display goes, and at its stop.
+    @SuppressLint("WakelockTimeout")
+    override fun keepScreenOn(on: Boolean) = if (on) screenLock.acquire() else screenLock.release()
+
+    private fun asset(name: String): String = app.assets.open("driver/$name").bufferedReader().use { it.readText() }
+}
+
+internal fun writeNode(path: String, value: String): Boolean = try {
+    // `File.writeText` would create a missing file in a writable folder.
+    File(path).takeIf { it.exists() }?.writeText(value) != null
+} catch (_: IOException) {
+    false
+}

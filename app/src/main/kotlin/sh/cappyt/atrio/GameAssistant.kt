@@ -1,13 +1,8 @@
 package sh.cappyt.atrio
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.os.PatternMatcher
-import androidx.core.content.ContextCompat
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,17 +41,7 @@ class GameAssistant(
         fun open(context: Context, runRoot: suspend (String, Duration) -> RootResult): GameAssistant {
             val app = context.applicationContext
             val assistant = GameAssistant({ gameAssistantInfo(app.packageManager)?.enabled }, runRoot)
-            val receiver = object : BroadcastReceiver() {
-                override fun onReceive(context: Context, intent: Intent) = assistant.refresh()
-            }
-            val filter = IntentFilter().apply {
-                addAction(Intent.ACTION_PACKAGE_CHANGED)
-                addAction(Intent.ACTION_PACKAGE_ADDED)
-                addAction(Intent.ACTION_PACKAGE_REMOVED)
-                addDataScheme("package")
-                addDataSchemeSpecificPart(GAME_ASSISTANT, PatternMatcher.PATTERN_LITERAL)
-            }
-            ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            followPackage(app, GAME_ASSISTANT, assistant::refresh)
             assistant.refresh()
             return assistant
         }
@@ -64,9 +49,4 @@ class GameAssistant(
 }
 
 /** The entry of Game Assistant, also while it is off. Null when it is not installed. */
-internal fun gameAssistantInfo(packages: PackageManager): ApplicationInfo? = try {
-    val flags = PackageManager.ApplicationInfoFlags.of(PackageManager.MATCH_DISABLED_COMPONENTS.toLong())
-    packages.getApplicationInfo(GAME_ASSISTANT, flags)
-} catch (_: PackageManager.NameNotFoundException) {
-    null
-}
+internal fun gameAssistantInfo(packages: PackageManager): ApplicationInfo? = packageInfo(packages, GAME_ASSISTANT)
