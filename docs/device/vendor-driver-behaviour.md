@@ -144,7 +144,9 @@ Mouse mode (`global_gamepad_to_mouse_mode`, default false):
 - With the mode on: screen on while locked sends the empty config; unlock sends the mouse config (`T/MouseModeScreenTrigger.java:32-44`).
 - The shortcut keys default to empty on the RP6, so no listener is registered.
 
-**3. Swap file** (`D1/c.java:16-38`, `com/ro/settings/preference/advanced/VirtualRamSwapPreference.java:178-211`)
+## 3. Swap file
+
+Source: (`D1/c.java:16-38`, `com/ro/settings/preference/advanced/VirtualRamSwapPreference.java:178-211`)
 - It runs once per BOOT_COMPLETED, after 10 s, as root commands through `PServerBinder` code 0 (`W0/b.java`).
 - `virtual_memory_mode` 1 on the RP6. If the file exists: `swapoff /data/swap.img`, `rm -f /data/swap.img`. Then always: `dd if=/dev/zero of=/data/swap.img bs=1G count=4`, `mkswap /data/swap.img`, `swapon /data/swap.img -p 0`, key set to 1. So **4 GB is rewritten at every boot**.
 - Mode 0 (default) or 2: nothing at boot. Turning it off in the UI: `swapoff`, `rm -f`, key 0.
@@ -172,7 +174,9 @@ Events: a native thread reads kernel uevents (netlink socket). In the RP6 branch
 - Not on the RP6: `lcdbl` nodes, `vled_enable`, `extern_display_close_screen`, `persist.sys.dp_sound_output`. `panel1-backlight` is written only with a second internal display.
 - The framework skips the brightness animation while `persist.sys.hdmiisconnect` is not 0 (`services/sources/com/android/server/display/DisplayPowerController.java:2432`).
 
-**5. Keys and defaults** (`Keys:190-304`)
+## 5. Keys and defaults
+
+Source: (`Keys:190-304`)
 
 | Key | Default | Effect when the key was never set |
 |---|---|---|
