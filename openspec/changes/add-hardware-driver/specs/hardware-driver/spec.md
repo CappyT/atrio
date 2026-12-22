@@ -26,20 +26,32 @@ The driver SHALL apply `fan_mode` within 1 second of a change: Off stops the fan
 - **WHEN** the mode is Smart and no zone of the source gives a temperature
 - **THEN** the fan has the duty of Sport
 
+#### Scenario: Hot with the fan off
+- **WHEN** the mode is Off and the mean temperature reaches 90 C
+- **THEN** the fan runs with at least the duty of Sport
+
 #### Scenario: Screen off on battery
 - **WHEN** the screen goes off and the device does not charge
 - **THEN** the fan stops, and the stored mode applies again within 1 second after the screen is on
 
 #### Scenario: Charge starts
 - **WHEN** the device starts to charge
-- **THEN** the mode becomes Smart, and the mode of before returns when the charge ends, unless the owner chose another one
+- **THEN** the fan follows the temperature until the charge ends or the owner chooses a mode, and the stored mode does not change
 
 ### Requirement: Fan watchdog
-While the driver works, a process outside Atrio SHALL watch it. When Atrio gives no sign of life for 20 seconds while the fan must run or the screen is on, the watchdog SHALL start the fan with the duty of Sport.
+While the driver works, a process outside Atrio SHALL watch it. When Atrio did not confirm the fan for 20 seconds while the console is awake, charges or has an external display, the watchdog SHALL run the fan with at least the duty of Sport. It SHALL NOT lower the duty.
 
 #### Scenario: Atrio dies in a game
 - **WHEN** the process of Atrio ends and does not come back
 - **THEN** the fan runs with the duty of Sport within 30 seconds
+
+#### Scenario: Writes that fail
+- **WHEN** Atrio runs, but its writes do not reach the fan
+- **THEN** the watchdog acts as if Atrio had stopped
+
+#### Scenario: Wake from sleep
+- **WHEN** the console wakes after an hour and Atrio works
+- **THEN** the watchdog does not act
 
 #### Scenario: Atrio comes back
 - **WHEN** Atrio starts again after that
@@ -51,6 +63,10 @@ The driver SHALL apply the charge limit, the power limit and the charge separati
 #### Scenario: Start of the console
 - **WHEN** the console starts with the charge limit on
 - **THEN** the limit applies after the start, although the hardware reset it
+
+#### Scenario: Shutdown
+- **WHEN** the charge separation is on and the console shuts down
+- **THEN** the key is 0 at the next start
 
 #### Scenario: Charge separation and the screen
 - **WHEN** the charge separation is on and the screen goes off and on
@@ -68,10 +84,14 @@ The driver SHALL give the Controller Driver the button map with M1, M2 and Back,
 
 #### Scenario: Buttons after a start
 - **WHEN** the console starts without Handheld Settings
-- **THEN** M1, M2, Back and Home give the keys that their settings name
+- **THEN** M1, M2 and Back give the keys that their settings name, and Home gives Home
 
 ### Requirement: Video output
 While an external display is connected, the driver SHALL turn the internal screen off when `close_screen_when_output_video` asks for it, and SHALL turn it on again when the display goes.
+
+#### Scenario: Screen recording
+- **WHEN** the owner records the screen with no cable
+- **THEN** the internal screen stays on
 
 #### Scenario: Cable out
 - **WHEN** the external display goes, or the driver starts with no external display

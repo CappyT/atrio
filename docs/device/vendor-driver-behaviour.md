@@ -108,9 +108,9 @@ Client stub: `p018e1/a.java`. Each call starts with the interface token `com.ro.
 | 4 | int 1, GamepadConfig | Mouse mode only |
 | 6 | int 1, GamepadConfig | Bind, and changes of `flip_button_layout`, `no_create_gamepad_button_layout`, M1, M2 or Back keys (`T/m`, `C0188d`, `u`, `v`, `C0185a`) |
 | 7 | none | Opening the input screen (`com/ro/settings/activity/InputControlActivity.java:143`) |
-| 12 | int stick (0 left, 1 right), float | Bind, boot, dialog. Default **0.05** on the RP6 (`Keys:277-278`), dialog range 0 to 50 (`p050m1/g.java:73-78`) |
+| 12 | int stick (0 left, 1 right), float | Bind, boot, dialog. Default **0.05** on the RP6 (`Keys:268-269`), dialog range 0 to 50 (`p050m1/g.java:73-78`) |
 | 13 | int stick, reply float | Dialog |
-| 14 | int trigger (0 L2, 1 R2), float | Boot, dialog. Default 0.15 (`Keys:292-294`) |
+| 14 | int trigger (0 L2, 1 R2), float | Boot, dialog. Default 0.15 (`Keys:281-282`) |
 | 27 | string | With every code 6. `None Controller` if no-gamepad is 1, else `X-Box Controller` if flip is 1, else `Retroid Pocket Controller` (`L1/b.java:9-35`) |
 | 28 / 29 | reply SensorConfig / int 1, SensorConfig | Gyro dialog only, never at boot |
 | 32 / 33 | int 0 or 1 | `trigger_input_mode`: 32 on for 0 or 2, 33 on for 1 or 2. Default 2, both on (`T/C.java:13-15`) |
