@@ -51,6 +51,25 @@ On the settings page, under Performance, you can lower the maximum speed of the 
 
 A limit never goes above the factory speed, and it goes away when you restart the console.
 
+## Fan curve, buttons and sticks
+
+These are on the settings page. They show up only after you remove Handheld Settings, because the two apps can't share the job.
+
+- **Fan > Fan curve:** how fast the fan runs at each temperature in Smart mode. Left and right choose a point, up and down change it, Y restores the default. The fan always speeds up when the chip gets very hot, whatever you choose.
+- **Controller:** what M1, M2 and Back do.
+- **Sticks:** dead zones, calibration, and the gyroscope. With the gyroscope on, hold the button you chose and turn the console to move a stick.
+- **Performance > Swap file:** 4 GB of extra, slower memory for heavy games. It needs 6 GB free and takes about a minute to turn on.
+
+## Mouse mode
+
+For apps that need a pointer. Turn it on from the "Mouse" button in the quick settings. It needs Game Assistant and Handheld Settings out of the way.
+
+The left stick moves the pointer and the right one scrolls. A clicks, B goes back, X shows the recent apps, Y goes home, L1 and R1 zoom, L2 and R2 change the volume. To turn it off, hold Home and press "Mouse" again. It also goes off when you restart the console.
+
+## Equalizer
+
+On the settings page, under Sound: six presets and a curve of your own, for the sound of every app. If you already use another equalizer app, that one wins.
+
 ## Your own commands
 
 On the settings page, under Commands, you can write a shell command and get a button for it in the quick settings. It runs as root and Atrio doesn't check it, so only use commands you understand. It is stopped after 30 seconds.

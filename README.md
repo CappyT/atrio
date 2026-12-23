@@ -40,7 +40,7 @@ Atrio can take over from three of the apps that come with the console:
 
 You decide how far to go. Out of the box Atrio is only the home screen, and the other two apps keep working next to it. You turn off Game Assistant from the settings of Atrio, and you can remove Handheld Settings with one command. Both can come back at any time.
 
-Without Handheld Settings you lose a few things that Atrio doesn't have: the editor for the fan curve, button remapping, dead zones, gyro aiming and the mouse mode. Video output to a TV isn't tested yet.
+Atrio has its own fan curve, button remapping, dead zones, gyro aiming, mouse mode and an equalizer. Without Handheld Settings you only lose the remapping of external controllers and the video modes for a TV. Video output to a TV isn't tested yet.
 
 [How to replace them](docs/usage.md#replace-the-stock-apps), step by step.
 

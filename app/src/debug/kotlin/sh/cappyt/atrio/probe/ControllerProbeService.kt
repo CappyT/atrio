@@ -81,6 +81,7 @@ class ControllerProbeService : Service() {
                 withDriver { inject(code, value) }
             }
             SCHEME -> withDriver { scheme() }
+            ZONES -> withDriver { zones() }
             NODE -> node(intent.getStringExtra("path") ?: "", intent.getStringExtra("value"))
             EQ -> equalizer(intent.getStringExtra("gains") ?: "")
             ROOT -> root(intent.getStringExtra("cmd") ?: "")
@@ -190,6 +191,25 @@ class ControllerProbeService : Service() {
         val written = value?.let { runCatching { File(path).writeText(it) }.fold({ "ok" }, { e -> e.toString() }) }
         val read = runCatching { File(path).readText().trim() }.getOrElse { it.toString() }
         Log.i(ProbeKeys.TAG, "node $path write=$written read=$read")
+    }
+
+    /** Logs the dead zones that the driver holds: left and right stick, then L2 and R2. */
+    private fun zones() {
+        val values = listOf(GET_STICK_ZONE to 0, GET_STICK_ZONE to 1, GET_TRIGGER_ZONE to 0, GET_TRIGGER_ZONE to 1).map { (code, side) ->
+            val data = Parcel.obtain()
+            val reply = Parcel.obtain()
+            try {
+                data.writeInterfaceToken(DRIVER)
+                data.writeInt(side)
+                checkNotNull(driver).transact(code, data, reply, 0)
+                reply.readException()
+                reply.readFloat()
+            } finally {
+                data.recycle()
+                reply.recycle()
+            }
+        }
+        Log.i(ProbeKeys.TAG, "zones $values")
     }
 
     /** Logs the scheme that the driver holds: its id, its app and each stick and key. */
@@ -335,6 +355,8 @@ class ControllerProbeService : Service() {
         const val ADD_LISTENER = 2
         const val REMOVE_LISTENER = 3
         const val GET_SCHEME = 5
+        const val GET_STICK_ZONE = 13
+        const val GET_TRIGGER_ZONE = 15
         const val INJECT_EVENTS = 8
         const val ON_INPUT_EVENT = 1
         const val HOME = "HOME"
@@ -343,6 +365,7 @@ class ControllerProbeService : Service() {
         const val UNREGISTER = "sh.cappyt.atrio.probe.UNREGISTER"
         const val INJECT = "sh.cappyt.atrio.probe.INJECT"
         const val SCHEME = "sh.cappyt.atrio.probe.SCHEME"
+        const val ZONES = "sh.cappyt.atrio.probe.ZONES"
         const val NODE = "sh.cappyt.atrio.probe.NODE"
         const val EQ = "sh.cappyt.atrio.probe.EQ"
         const val ROOT = "sh.cappyt.atrio.probe.ROOT"

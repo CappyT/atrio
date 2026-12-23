@@ -92,7 +92,7 @@ class EqualizerKeeperTest {
     fun aDeadEffectIsReplacedAndTheStopReleasesTheLastOne() = runTest {
         val job = start("atrio_equalizer" to "1")
         made.single().dead = true
-        advanceTimeBy(61_000)
+        advanceTimeBy(33_000)
         runCurrent()
         assertEquals(2, made.size)
         assertTrue(made.first().released)

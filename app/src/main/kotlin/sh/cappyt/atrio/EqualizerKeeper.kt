@@ -62,16 +62,19 @@ class EqualizerKeeper(private val vendor: VendorSource, private val open: (onCon
                 }
                 // The audio server can die with the effect. The next turn then makes a new one.
                 while (true) {
-                    try {
+                    // The delay stays outside: a cancellation is a RuntimeException too.
+                    val wait = try {
                         val live = effect ?: open { control.update { it + 1 } }.also { effect = it }
                         lost.value = !live.hasControl()
                         if (!lost.value) {
                             live.apply(live.bands.map { EqualizerRules.level(gains, it, live.range.first, live.range.last) })
                         }
+                        30.seconds
                     } catch (_: RuntimeException) {
                         close()
+                        2.seconds
                     }
-                    delay(30.seconds)
+                    delay(wait)
                 }
             }
         } finally {
