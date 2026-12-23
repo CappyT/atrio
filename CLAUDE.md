@@ -4,7 +4,7 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 
 ## Spec
 
-- Phases 1 to 5 are archived in `openspec/changes/archive/`. Phase 6 (`add-hardware-driver`) and phase 7 (`add-tuning`) are open: only checks of the owner are left. `openspec/specs/` holds the current requirements. A new phase starts with `openspec new change <name>`, and each brief names its change. `tasks.md` gives each task its Writes list and its Check. `design.md` holds every decision.
+- Phases 1 to 5 are archived in `openspec/changes/archive/`. Phase 6 (`add-hardware-driver`) and phase 7 (`add-tuning`) are open: only checks of the owner are left. Phase 8 (`add-vendor-parity`) is in progress. `openspec/specs/` holds the current requirements. A new phase starts with `openspec new change <name>`, and each brief names its change. `tasks.md` gives each task its Writes list and its Check. `design.md` holds every decision.
 - Write only the paths of your task. An undecided point, or a needed change in another path, is a question for the orchestrator: stop and report it.
 
 ## Documents

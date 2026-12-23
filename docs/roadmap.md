@@ -1,6 +1,6 @@
 # Roadmap
 
-Atrio ships in seven phases. Each phase leaves an app that the owner can install and use. A Vendor App is disabled only when Atrio covers everything it did.
+Atrio ships in eight phases. Each phase leaves an app that the owner can install and use. A Vendor App is disabled only when Atrio covers everything it did.
 
 Each phase is one OpenSpec change and one GitHub milestone. The terms are in the [glossary](../GLOSSARY.md).
 
@@ -13,15 +13,17 @@ Each phase is one OpenSpec change and one GitHub milestone. The terms are in the
 | 5. Touch Schemes | Import of the owner's and the built-in schemes, a scheme per app, an editor for tap, virtual stick and swipe | Game Assistant |
 | 6. Driver | Atrio applies the Device Functions to the hardware: fan loop and watchdog, charge, LEDs, haptics, input settings, video output, boot swap | Handheld Settings |
 | 7. Tuning | CPU frequency and GPU power limits, in the Device Page, the Overlay and the App Profiles | |
+| 8. Parity | What Handheld Settings has and Atrio does not: editor for the fan curve, button remapping, stick calibration, equalizer, mouse mode | |
 
 ## Order constraints
 
 - Game Assistant uses a binder service of Handheld Settings. Game Assistant leaves first.
 - The Device Panel does not change in phase 6: Atrio's driver observes the same settings keys as the vendor driver.
-- Tuning is last, because it carries the most hardware risk and needs the Overlay to be useful.
+- Tuning needs the Overlay to be useful.
+- Parity comes after the Driver: Atrio must own the hardware before it replaces the remaining screens.
 
 ## Later, not planned
 
 - A rewrite of the Controller Driver.
 - More built-in Backdrops, including pixel-art scenes.
-- A public release: licence, other devices, release builds.
+- Support for other devices.
