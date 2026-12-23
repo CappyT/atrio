@@ -73,6 +73,12 @@ sleep 15
 adb reboot
 ```
 
+If you used "Virtual RAM Swap", turn it on again after the restart. Atrio starts it 10 seconds later, and at every start from then on:
+
+```sh
+adb shell settings put system virtual_memory_mode 1
+```
+
 4. Open the settings page of Atrio, go to Fan and choose "Sport". You should hear the fan speed up. If you don't, go back as below.
 
 If Atrio ever stops working, a small safety process turns the fan on by itself.
