@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.database.sqlite.SQLiteDatabase
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.Equalizer
 import android.os.Binder
 import android.os.IBinder
 import android.os.Parcel
@@ -28,7 +30,8 @@ import java.io.File
  * line) on the database file `cache/<path>` of Atrio with the platform `SQLiteDatabase`, opened read-write only with the
  * extra `write` true. It writes the result to `cache/<out>`. The column `package_name` shows as `<pkg-N>`, except for the
  * stand-in game. `NODE` reads the file of the extra `path` from the app process, and with the extra `value` it writes that
- * value first.
+ * value first. `EQ` puts an `Equalizer` on the output mix (session 0) and logs its bands. The extra `gains` sets the bands
+ * in millibel, separated by commas, and `off` releases the effect.
  */
 class ControllerProbeService : Service() {
     private var driver: IBinder? = null
@@ -79,6 +82,7 @@ class ControllerProbeService : Service() {
             }
             SCHEME -> withDriver { scheme() }
             NODE -> node(intent.getStringExtra("path") ?: "", intent.getStringExtra("value"))
+            EQ -> equalizer(intent.getStringExtra("gains") ?: "")
             ROOT -> root(intent.getStringExtra("cmd") ?: "")
             SQL -> sql(intent)
             STOP -> {
@@ -155,6 +159,31 @@ class ControllerProbeService : Service() {
     private fun inject(code: Int, value: Int) {
         Log.i(ProbeKeys.TAG, "inject code=$code value=$value at ${SystemClock.uptimeMillis()}")
         call(INJECT_EVENTS, "inject events") { it.writeTypedList(listOf(InjectedEvent(code, value))) }
+    }
+
+    private var effect: Equalizer? = null
+
+    private fun equalizer(gains: String) {
+        if (gains == "off") {
+            effect?.release()
+            effect = null
+            Log.i(ProbeKeys.TAG, "eq released")
+            return
+        }
+        try {
+            val eq = effect ?: Equalizer(0, 0).also { effect = it }
+            gains.split(',').mapNotNull { it.trim().toShortOrNull() }.forEachIndexed { band, level ->
+                if (band < eq.numberOfBands) eq.setBandLevel(band.toShort(), level)
+            }
+            val on = eq.setEnabled(true)
+            val bands = (0 until eq.numberOfBands).joinToString(" ") {
+                "${eq.getCenterFreq(it.toShort()) / 1000}Hz=${eq.getBandLevel(it.toShort())}"
+            }
+            val effects = AudioEffect.queryEffects().filter { it.type == AudioEffect.EFFECT_TYPE_EQUALIZER }.map { it.name + "/" + it.implementor }
+            Log.i(ProbeKeys.TAG, "eq enabled=${eq.enabled} set=$on control=${eq.hasControl()} range=${eq.bandLevelRange.toList()} bands=[$bands] presets=${eq.numberOfPresets} impl=$effects")
+        } catch (e: RuntimeException) {
+            Log.e(ProbeKeys.TAG, "eq failed: $e")
+        }
     }
 
     private fun node(path: String, value: String?) {
@@ -315,6 +344,7 @@ class ControllerProbeService : Service() {
         const val INJECT = "sh.cappyt.atrio.probe.INJECT"
         const val SCHEME = "sh.cappyt.atrio.probe.SCHEME"
         const val NODE = "sh.cappyt.atrio.probe.NODE"
+        const val EQ = "sh.cappyt.atrio.probe.EQ"
         const val ROOT = "sh.cappyt.atrio.probe.ROOT"
         const val SQL = "sh.cappyt.atrio.probe.SQL"
         const val STAND_IN = "sh.cappyt.atrio.test"

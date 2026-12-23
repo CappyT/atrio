@@ -246,3 +246,8 @@ Prefixes:
 - The scheme runs in the driver, so an active mode does not need the vendor process (from the code; device measure).
 - The shortcut, the lock handling and the send at boot do need it. The driver drops a listener when its process dies (`ApiService.java:101`).
 - A start of the vendor process with the mode on sends no scheme by itself: `B.g()` is empty (`B.java:175`).
+
+## Measured on 2026-12-23
+
+- Calibration: `com.rp.factorytest/com.ro.factorytest.itemstest.GamepadCalibrationActivity` opens with an explicit component, also with Handheld Settings removed. It covers both sticks, L2 and R2. An implicit start with the action fails, because the filter has no DEFAULT category.
+- Equalizer: `Equalizer(0, 0)` has 10 bands (32, 62, 125, 250, 500, 1000, 2000, 4000, 8000 and 16000 Hz) and a range of -1500 to 1500 mB. It needs `MODIFY_AUDIO_SETTINGS`. Its 16 kHz band starts at 200 mB and not at 0. With a track of `USAGE_GAME`, Android moved the effect to the deep buffer output that plays the track. Not measured: a track of low latency.
