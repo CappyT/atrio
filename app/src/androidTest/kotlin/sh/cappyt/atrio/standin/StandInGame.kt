@@ -38,11 +38,16 @@ import kotlin.math.sin
  * A game for device checks, with plain Views. It moves a square each frame and logs each key event, each
  * gamepad motion event, each touch as shares of the window from 0 to 10000, and each focus change with the tag
  * `AtrioStandIn`. While it gets the string extra `tone` with the value `on`, it plays a 1 kHz tone with the usage `USAGE_GAME`. With the string extra `scene` with the value `on`, it
- * fills the screen with a drawn landscape, for the screenshots of the documentation.
+ * fills the screen with a drawn landscape, for the screenshots of the documentation. With the int extra `memory` it takes
+ * that many MB of memory that does not compress, and logs the time of each step and the slowest frame of each second.
  */
 class StandInGame : Activity() {
     private var track: AudioTrack? = null
     private var label: TextView? = null
+
+    // The field keeps the bitmaps alive.
+    @Volatile
+    private var memory: Array<Bitmap?>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val scene = TextUtils.equals("on", intent?.getStringExtra("scene"))
@@ -76,6 +81,7 @@ class StandInGame : Activity() {
         startFrames(field, square)
         applyTone(intent)
         applyLabel(intent)
+        applyMemory(intent)
         Log.i(TAG, "create pid=${android.os.Process.myPid()}")
     }
 
@@ -147,6 +153,70 @@ class StandInGame : Activity() {
         return true
     }
 
+    private fun applyMemory(intent: Intent?) {
+        val asked = intent?.getIntExtra("memory", 0) ?: 0
+        if (asked == 0) return
+        watchFrames()
+        Thread { takeMemory(asked) }.start()
+    }
+
+    /** Bitmaps live in the native heap, so the limit of the Java heap does not count. */
+    private fun takeMemory(asked: Int) {
+        val random = java.util.Random(7)
+        val row = IntArray(STEP_WIDTH)
+        val steps = asked / STEP_MB
+        val held = arrayOfNulls<Bitmap>(steps)
+        memory = held
+        var step = 0
+        while (step < steps) {
+            val start = SystemClock.uptimeMillis()
+            val bitmap: Bitmap? = Bitmap.createBitmap(STEP_WIDTH, STEP_HEIGHT, Bitmap.Config.ARGB_8888)
+            if (bitmap == null) return
+            var y = 0
+            while (y < STEP_HEIGHT) {
+                var x = 0
+                while (x < STEP_WIDTH) {
+                    row[x] = random.nextInt() or (0xFF shl 24)
+                    x++
+                }
+                bitmap.setPixels(row, 0, STEP_WIDTH, 0, y, STEP_WIDTH, 1)
+                y++
+            }
+            held[step] = bitmap
+            step++
+            Log.i(TAG, "memory mb=${step * STEP_MB} ms=${SystemClock.uptimeMillis() - start}")
+        }
+        Log.i(TAG, "memory done")
+    }
+
+    private fun watchFrames() {
+        val choreographer: Choreographer? = Choreographer.getInstance()
+        if (choreographer == null) return
+        choreographer.postFrameCallback(object : Choreographer.FrameCallback {
+            private var last = 0L
+            private var second = 0L
+            private var worst = 0L
+            private var frames = 0
+
+            override fun doFrame(frameTimeNanos: Long) {
+                if (last != 0L) {
+                    val gap = frameTimeNanos - last
+                    if (gap > worst) worst = gap
+                    frames++
+                }
+                last = frameTimeNanos
+                if (second == 0L) second = frameTimeNanos
+                if (frameTimeNanos - second >= 1_000_000_000L) {
+                    Log.i(TAG, "frames n=$frames worst=${worst / 1_000_000}")
+                    second = frameTimeNanos
+                    worst = 0L
+                    frames = 0
+                }
+                choreographer.postFrameCallback(this)
+            }
+        })
+    }
+
     private fun applyTone(intent: Intent?) {
         val tone = intent?.getStringExtra("tone")
         if (tone != null && tone.equals("on")) startTone() else stopTone()
@@ -212,6 +282,9 @@ class StandInGame : Activity() {
     }
 }
 
+private const val STEP_MB = 64
+private const val STEP_WIDTH = 4096
+private const val STEP_HEIGHT = 4096
 private const val TAG = "AtrioStandIn"
 
 /**
