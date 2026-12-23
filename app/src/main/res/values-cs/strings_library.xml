@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Knihovna</string>
+    <string name="library_counts">%1$s, %2$s</string>
+    <plurals name="library_apps">
+        <item quantity="one">%d aplikace</item>
+        <item quantity="few">%d aplikace</item>
+        <item quantity="many">%d aplikace</item>
+        <item quantity="other">%d aplikací</item>
+    </plurals>
+    <plurals name="library_hidden">
+        <item quantity="one">%d skrytá</item>
+        <item quantity="few">%d skryté</item>
+        <item quantity="many">%d skryté</item>
+        <item quantity="other">%d skrytých</item>
+    </plurals>
+    <string name="library_empty">Všechny aplikace jsou na ploše nebo skryté.</string>
+    <string name="library_not_installed">Aplikace už není nainstalována</string>
+    <string name="library_cannot_open">Toto nelze otevřít</string>
+    <string name="library_open">Otevřít</string>
+    <string name="library_pin">Připnout na plochu</string>
+    <string name="library_hide">Skrýt</string>
+    <string name="library_home">Plocha</string>
+    <string name="library_back">Zpět</string>
+    <string name="library_options">Možnosti</string>
+    <string name="library_device">Zařízení</string>
+    <string name="library_select">Vybrat</string>
+    <string name="library_close">Zavřít</string>
+    <string name="library_profile">Profil aplikace</string>
+    <string name="library_info">O aplikaci</string>
+</resources>

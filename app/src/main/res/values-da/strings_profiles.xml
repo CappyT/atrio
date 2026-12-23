@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_edit">Rediger profil</string>
+    <string name="profile_refresh_rate">Skærmfrekvens</string>
+    <string name="profile_app">App-profil</string>
+    <string name="profile_summary">Profil: %1$s</string>
+    <string name="profile_fan">blæser %1$s</string>
+    <string name="profile_triggers">triggere %1$s</string>
+    <string name="profile_keep">Skift ikke</string>
+    <string name="profile_save">Gem profil</string>
+    <string name="profile_remove">Fjern profil</string>
+    <string name="profile_needs_service">Profiler kræver Overlay-tjenesten</string>
+    <string name="profiles_section">App-profiler</string>
+    <string name="profiles_empty">Ingen profiler endnu. Opret en fra en apps valgmuligheder eller fra Overlay.</string>
+</resources>

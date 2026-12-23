@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheme_title">Esquema táctil</string>
+    <string name="scheme_state">Esquema</string>
+    <string name="scheme_on">Activado</string>
+    <string name="scheme_off">Desactivado</string>
+    <string name="scheme_element">%1$s: %2$s</string>
+    <string name="scheme_kind_tap">Toque</string>
+    <string name="scheme_kind_swipe">Deslizamiento</string>
+    <string name="scheme_kind_stick">Stick virtual</string>
+    <string name="scheme_kind_other">Especial</string>
+    <string name="scheme_add_tap">Añadir toque</string>
+    <string name="scheme_add_swipe">Añadir deslizamiento</string>
+    <string name="scheme_add_stick">Añadir stick virtual</string>
+    <string name="scheme_built_in">Usar \"%1$s\"</string>
+    <string name="scheme_save">Guardar esquema</string>
+    <string name="scheme_remove">Eliminar esquema</string>
+    <string name="scheme_input">Botón</string>
+    <string name="scheme_direction">Dirección</string>
+    <string name="scheme_up">Arriba</string>
+    <string name="scheme_down">Abajo</string>
+    <string name="scheme_left">Izquierda</string>
+    <string name="scheme_right">Derecha</string>
+    <string name="scheme_length">Longitud</string>
+    <string name="scheme_size">Tamaño</string>
+    <string name="scheme_place">Colocar en pantalla</string>
+    <string name="scheme_remove_element">Eliminar elemento</string>
+    <string name="scheme_left_stick">Stick izquierdo</string>
+    <string name="scheme_right_stick">Stick derecho</string>
+    <string name="scheme_dpad">D-pad %1$s</string>
+    <string name="scheme_place_here">Colocar aquí</string>
+    <string name="scheme_place_cancel">Cancelar</string>
+    <string name="scheme_needs_off">Requiere desactivar Game Assistant</string>
+    <string name="scheme_landscape_only">Los esquemas táctiles requieren una app en horizontal</string>
+    <string name="scheme_not_applied">Esquema táctil no aplicado</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_section_backdrop">Fond</string>
+    <string name="settings_section_icons">Icônes</string>
+    <string name="settings_section_feedback">Sons et vibration</string>
+    <string name="settings_overlay">Overlay</string>
+    <string name="settings_section_hidden">Applis masquées</string>
+    <string name="settings_section_about">À propos</string>
+    <string name="settings_backdrop_landscape">Paysage intégré</string>
+    <string name="settings_backdrop_wallpaper">Fond d\'écran système</string>
+    <string name="settings_backdrop_in_use">Utilisé</string>
+    <string name="settings_icon_pack">Pack d\'icônes</string>
+    <string name="settings_icon_pack_none">Aucun</string>
+    <string name="settings_source_owner">Votre image</string>
+    <string name="settings_source_app">Icône de l\'appli</string>
+    <string name="settings_source_pack">Pack d\'icônes</string>
+    <string name="settings_source_silhouette">Silhouette</string>
+    <string name="settings_sounds">Sons de l\'interface</string>
+    <string name="settings_haptics">Vibration</string>
+    <string name="settings_readings_over_apps">Barre de perf.</string>
+    <string name="settings_home_protection">Protection Home</string>
+    <string name="settings_overlay_service">Service Overlay</string>
+    <string name="settings_overlay_on">Activé</string>
+    <string name="settings_overlay_off">Désactivé</string>
+    <string name="settings_overlay_turn_on">Activer</string>
+    <string name="settings_hidden_none">Aucune appli masquée</string>
+    <string name="settings_image_unreadable">Impossible d\'utiliser cette image</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_root_available">Disponible</string>
+    <string name="settings_root_not_available">Indisponible</string>
+    <string name="settings_home_app">Appli d\'accueil</string>
+    <string name="settings_home_other">Autre appli</string>
+    <string name="settings_font">Police</string>
+    <string name="settings_legend_open">Ouvrir</string>
+    <string name="settings_legend_change">Modifier</string>
+    <string name="settings_legend_show">Afficher dans la Bibliothèque</string>
+    <string name="settings_legend_remove_image">Retirer l\'image</string>
+    <string name="settings_legend_back">Retour</string>
+    <string name="settings_game_assistant">Game Assistant</string>
+    <string name="settings_game_assistant_turn_on">Activer</string>
+    <string name="settings_game_assistant_turn_off">Désactiver</string>
+    <string name="settings_game_assistant_failed">Game Assistant n\'a pas changé</string>
+    <string name="settings_game_assistant_restart">Game Assistant disparaît de l\'écran au prochain redémarrage</string>
+</resources>

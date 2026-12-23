@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="panel_performance">Rendimiento</string>
+    <string name="panel_fan">Ventilador</string>
+    <string name="panel_brightness">Brillo</string>
+    <string name="panel_volume">Volumen</string>
+    <string name="panel_percent">%1$d %%</string>
+    <string name="panel_fan_speed">%1$d rpm</string>
+    <string name="panel_tile_bar">Barra</string>
+    <string name="panel_legend_page">Todos los ajustes</string>
+    <string name="panel_legend_close">Cerrar</string>
+</resources>

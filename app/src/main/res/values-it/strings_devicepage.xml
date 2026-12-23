@@ -27,6 +27,7 @@
     <string name="devicepage_trigger_analog">Analogico</string>
     <string name="devicepage_trigger_digital">Digitale</string>
     <string name="devicepage_trigger_both">Entrambi</string>
+    <string name="devicepage_section_controller">Controller</string>
     <string name="devicepage_controller_test">Test del controller</string>
     <string name="devicepage_key_mapping">Mappatura dei tasti</string>
     <string name="devicepage_controller_settings">Altre impostazioni del controller</string>

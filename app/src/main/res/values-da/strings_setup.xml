@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_failed_not_available">Root Helper svarer ikke. Bekræft Atrio som startapp i den næste dialogboks.</string>
+    <string name="setup_failed_busy">Root Helper er optaget. Bekræft Atrio som startapp i den næste dialogboks.</string>
+    <string name="setup_failed_timeout">Root Helper tog for lang tid. Bekræft Atrio som startapp i den næste dialogboks.</string>
+    <string name="setup_failed_not_granted">Kommandoen blev kørt, men Atrio er ikke startappen. Bekræft det i den næste dialogboks.</string>
+</resources>

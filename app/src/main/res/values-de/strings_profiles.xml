@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_edit">Profil bearbeiten</string>
+    <string name="profile_refresh_rate">Bildrate</string>
+    <string name="profile_app">App-Profil</string>
+    <string name="profile_summary">Profil: %1$s</string>
+    <string name="profile_fan">Lüfter %1$s</string>
+    <string name="profile_triggers">Trigger %1$s</string>
+    <string name="profile_keep">Nicht ändern</string>
+    <string name="profile_save">Profil speichern</string>
+    <string name="profile_remove">Profil entfernen</string>
+    <string name="profile_needs_service">Profile benötigen den Overlay-Dienst</string>
+    <string name="profiles_section">App-Profile</string>
+    <string name="profiles_empty">Noch kein Profil. Erstelle eins über die Optionen einer App oder im Overlay.</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheme_title">Touchskema</string>
+    <string name="scheme_state">Skema</string>
+    <string name="scheme_on">Til</string>
+    <string name="scheme_off">Fra</string>
+    <string name="scheme_element">%1$s: %2$s</string>
+    <string name="scheme_kind_tap">Tryk</string>
+    <string name="scheme_kind_swipe">Strygning</string>
+    <string name="scheme_kind_stick">Virtuel stick</string>
+    <string name="scheme_kind_other">Speciel</string>
+    <string name="scheme_add_tap">Tilføj tryk</string>
+    <string name="scheme_add_swipe">Tilføj strygning</string>
+    <string name="scheme_add_stick">Tilføj virtuel stick</string>
+    <string name="scheme_built_in">Brug \"%1$s\"</string>
+    <string name="scheme_save">Gem skema</string>
+    <string name="scheme_remove">Fjern skema</string>
+    <string name="scheme_input">Knap</string>
+    <string name="scheme_direction">Retning</string>
+    <string name="scheme_up">Op</string>
+    <string name="scheme_down">Ned</string>
+    <string name="scheme_left">Venstre</string>
+    <string name="scheme_right">Højre</string>
+    <string name="scheme_length">Længde</string>
+    <string name="scheme_size">Størrelse</string>
+    <string name="scheme_place">Placer på skærm</string>
+    <string name="scheme_remove_element">Fjern element</string>
+    <string name="scheme_left_stick">Venstre stick</string>
+    <string name="scheme_right_stick">Højre stick</string>
+    <string name="scheme_dpad">D-pad %1$s</string>
+    <string name="scheme_place_here">Placer her</string>
+    <string name="scheme_place_cancel">Annuller</string>
+    <string name="scheme_needs_off">Kræver, at Game Assistant er slået fra</string>
+    <string name="scheme_landscape_only">Touchskemaer kræver en app i liggende format</string>
+    <string name="scheme_not_applied">Touchskemaet blev ikke anvendt</string>
+</resources>

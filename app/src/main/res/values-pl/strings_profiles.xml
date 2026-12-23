@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_edit">Edytuj profil</string>
+    <string name="profile_refresh_rate">Odświeżanie</string>
+    <string name="profile_app">Profil aplikacji</string>
+    <string name="profile_summary">Profil: %1$s</string>
+    <string name="profile_fan">wentylator %1$s</string>
+    <string name="profile_triggers">spusty %1$s</string>
+    <string name="profile_keep">Nie zmieniaj</string>
+    <string name="profile_save">Zapisz profil</string>
+    <string name="profile_remove">Usuń profil</string>
+    <string name="profile_needs_service">Profile wymagają usługi nakładki</string>
+    <string name="profiles_section">Profile aplikacji</string>
+    <string name="profiles_empty">Brak profili. Utwórz profil w opcjach aplikacji lub w nakładce.</string>
+</resources>

@@ -4,7 +4,7 @@
     <string name="devicepage_section_fan">Fan</string>
     <string name="devicepage_section_lights">Lights</string>
     <string name="devicepage_section_battery">Battery</string>
-    <string name="devicepage_section_controller" translatable="false">Controller</string>
+    <string name="devicepage_section_controller">Controller</string>
     <string name="devicepage_section_screen">Screen</string>
     <string name="devicepage_section_commands">Commands</string>
     <string name="devicepage_percent">%1$d%%</string>

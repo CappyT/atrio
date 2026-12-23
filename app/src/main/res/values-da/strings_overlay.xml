@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_resume">Fortsæt</string>
+    <string name="overlay_screenshot">Skærmbillede</string>
+    <string name="overlay_record">Optag</string>
+    <string name="overlay_record_stop">Stop optagelse</string>
+    <string name="overlay_close_app">Luk app</string>
+    <string name="overlay_legend_device">Enhed</string>
+    <string name="overlay_legend_session">Session</string>
+    <string name="overlay_home_again">Tryk på Home igen for at gå til startskærmen</string>
+    <string name="overlay_not_closed">%1$s blev ikke lukket</string>
+    <string name="overlay_screenshot_failed">Skærmbillede mislykkedes</string>
+</resources>

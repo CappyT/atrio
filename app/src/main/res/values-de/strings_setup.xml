@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_failed_not_available">Der Root Helper antwortet nicht. Bestätige Atrio im nächsten Dialog als Start-App.</string>
+    <string name="setup_failed_busy">Der Root Helper ist beschäftigt. Bestätige Atrio im nächsten Dialog als Start-App.</string>
+    <string name="setup_failed_timeout">Der Root Helper hat zu lange gebraucht. Bestätige Atrio im nächsten Dialog als Start-App.</string>
+    <string name="setup_failed_not_granted">Der Befehl lief, aber Atrio ist nicht die Start-App. Bestätige es im nächsten Dialog.</string>
+</resources>

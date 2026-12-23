@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_temperature">%1$d°</string>
+    <string name="hub_battery">%1$d %%</string>
+    <string name="hub_fan_off">Vypnutý</string>
+    <string name="hub_fan_quiet">Tichý</string>
+    <string name="hub_fan_smart">Smart</string>
+    <string name="hub_fan_sport">Sport</string>
+    <string name="hub_fan_custom">Vlastní</string>
+    <string name="hub_performance_standard">Standard</string>
+    <string name="hub_performance_performance">Výkon</string>
+    <string name="hub_performance_high">Maximum</string>
+    <string name="hub_device_title">Zařízení</string>
+    <string name="hub_command_done">%1$s: hotovo</string>
+    <string name="hub_command_failed">%1$s: chyba, kód %2$d</string>
+    <string name="hub_command_long">%1$s: trvalo příliš dlouho</string>
+    <string name="hub_command_unstarted">%1$s: nespustilo se</string>
+    <string name="hub_command_other_runs">Běží jiný příkaz</string>
+    <string name="hub_failed_performance_mode">Režim výkonu se nezměnil</string>
+    <string name="hub_failed_fan_mode">Režim ventilátoru se nezměnil</string>
+    <string name="hub_failed_fan_speed">Otáčky ventilátoru se nezměnily</string>
+    <string name="hub_failed_fan_source">Zdroj teploty ventilátoru se nezměnil</string>
+    <string name="hub_failed_leds_on">LED páček se nezměnily</string>
+    <string name="hub_failed_led_colour">Barva LED páček se nezměnila</string>
+    <string name="hub_failed_led_brightness">Jas LED páček se nezměnil</string>
+    <string name="hub_failed_charge_limit">Limit nabíjení se nezměnil</string>
+    <string name="hub_failed_charge_separation">Oddělené napájení se nezměnilo</string>
+    <string name="hub_failed_refresh_rate">Obnovovací frekvence se nezměnila</string>
+    <string name="hub_failed_controller_style">Styl ovladače se nezměnil</string>
+    <string name="hub_failed_trigger_mode">Režim spouští se nezměnil</string>
+    <string name="hub_failed_screen_brightness">Jas obrazovky se nezměnil</string>
+    <string name="hub_failed_cpu_limit">Limit CPU se nezměnil</string>
+    <string name="hub_failed_gpu_limit">Limit GPU se nezměnil</string>
+</resources>

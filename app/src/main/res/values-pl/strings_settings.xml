@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Ustawienia</string>
+    <string name="settings_section_backdrop">Tło</string>
+    <string name="settings_section_icons">Ikony</string>
+    <string name="settings_section_feedback">Dźwięki i wibracje</string>
+    <string name="settings_overlay">Nakładka</string>
+    <string name="settings_section_hidden">Ukryte aplikacje</string>
+    <string name="settings_section_about">Informacje</string>
+    <string name="settings_backdrop_landscape">Wbudowany krajobraz</string>
+    <string name="settings_backdrop_wallpaper">Tapeta systemowa</string>
+    <string name="settings_backdrop_in_use">W użyciu</string>
+    <string name="settings_icon_pack">Pakiet ikon</string>
+    <string name="settings_icon_pack_none">Brak</string>
+    <string name="settings_source_owner">Twój obraz</string>
+    <string name="settings_source_app">Ikona aplikacji</string>
+    <string name="settings_source_pack">Pakiet ikon</string>
+    <string name="settings_source_silhouette">Sylwetka</string>
+    <string name="settings_sounds">Dźwięki interfejsu</string>
+    <string name="settings_haptics">Wibracje</string>
+    <string name="settings_readings_over_apps">Pasek wydajności</string>
+    <string name="settings_home_protection">Ochrona Home</string>
+    <string name="settings_overlay_service">Usługa nakładki</string>
+    <string name="settings_overlay_on">Wł.</string>
+    <string name="settings_overlay_off">Wył.</string>
+    <string name="settings_overlay_turn_on">Włącz</string>
+    <string name="settings_hidden_none">Brak ukrytych aplikacji</string>
+    <string name="settings_image_unreadable">Nie można użyć tego obrazu</string>
+    <string name="settings_version">Wersja</string>
+    <string name="settings_root_available">Dostępny</string>
+    <string name="settings_root_not_available">Niedostępny</string>
+    <string name="settings_home_app">Aplikacja główna</string>
+    <string name="settings_home_other">Inna aplikacja</string>
+    <string name="settings_font">Czcionka</string>
+    <string name="settings_legend_open">Otwórz</string>
+    <string name="settings_legend_change">Zmień</string>
+    <string name="settings_legend_show">Pokaż w Bibliotece</string>
+    <string name="settings_legend_remove_image">Usuń obraz</string>
+    <string name="settings_legend_back">Wstecz</string>
+    <string name="settings_game_assistant">Game Assistant</string>
+    <string name="settings_game_assistant_turn_on">Włącz</string>
+    <string name="settings_game_assistant_turn_off">Wyłącz</string>
+    <string name="settings_game_assistant_failed">Nie zmieniono Game Assistant</string>
+    <string name="settings_game_assistant_restart">Game Assistant zniknie z ekranu po restarcie</string>
+</resources>

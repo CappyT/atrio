@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_temperature">%1$d°</string>
+    <string name="hub_battery">%1$d %%</string>
+    <string name="hub_fan_off">Arrêt</string>
+    <string name="hub_fan_quiet">Silencieux</string>
+    <string name="hub_fan_smart">Smart</string>
+    <string name="hub_fan_sport">Sport</string>
+    <string name="hub_fan_custom">Manuel</string>
+    <string name="hub_performance_standard">Standard</string>
+    <string name="hub_performance_performance">Performance</string>
+    <string name="hub_performance_high">Maximum</string>
+    <string name="hub_device_title">Appareil</string>
+    <string name="hub_command_done">%1$s : terminé</string>
+    <string name="hub_command_failed">%1$s : échec avec le code %2$d</string>
+    <string name="hub_command_long">%1$s : délai trop long</string>
+    <string name="hub_command_unstarted">%1$s : n\'a pas démarré</string>
+    <string name="hub_command_other_runs">Une autre commande est en cours</string>
+    <string name="hub_failed_performance_mode">Le mode de performance n\'a pas changé</string>
+    <string name="hub_failed_fan_mode">Le mode du ventilateur n\'a pas changé</string>
+    <string name="hub_failed_fan_speed">La vitesse du ventilateur n\'a pas changé</string>
+    <string name="hub_failed_fan_source">La source de température du ventilateur n\'a pas changé</string>
+    <string name="hub_failed_leds_on">Les LED des sticks n\'ont pas changé</string>
+    <string name="hub_failed_led_colour">La couleur des LED des sticks n\'a pas changé</string>
+    <string name="hub_failed_led_brightness">La luminosité des LED des sticks n\'a pas changé</string>
+    <string name="hub_failed_charge_limit">La limite de charge n\'a pas changé</string>
+    <string name="hub_failed_charge_separation">La séparation de charge n\'a pas changé</string>
+    <string name="hub_failed_refresh_rate">La fréquence d\'actualisation n\'a pas changé</string>
+    <string name="hub_failed_controller_style">Le style de la manette n\'a pas changé</string>
+    <string name="hub_failed_trigger_mode">Le mode des gâchettes n\'a pas changé</string>
+    <string name="hub_failed_screen_brightness">La luminosité de l\'écran n\'a pas changé</string>
+    <string name="hub_failed_cpu_limit">La limite CPU n\'a pas changé</string>
+    <string name="hub_failed_gpu_limit">La limite GPU n\'a pas changé</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_library">Knižnica</string>
+    <string name="home_opened_today">Otvorené dnes</string>
+    <string name="home_opened_yesterday">Otvorené včera</string>
+    <string name="home_opened_days_ago">Otvorené pred %1$d dňami</string>
+    <string name="home_opened_on">Otvorené: %1$s</string>
+    <string name="home_not_opened">Zatiaľ neotvorené</string>
+    <string name="home_pin_hint">Pripnite aplikáciu z Knižnice.</string>
+    <string name="home_library_counts">%1$s, %2$s</string>
+    <plurals name="home_library_apps">
+        <item quantity="one">%1$d aplikácia</item>
+        <item quantity="few">%1$d aplikácie</item>
+        <item quantity="many">%1$d aplikácie</item>
+        <item quantity="other">%1$d aplikácií</item>
+    </plurals>
+    <plurals name="home_library_hidden">
+        <item quantity="one">%1$d skrytá</item>
+        <item quantity="few">%1$d skryté</item>
+        <item quantity="many">%1$d skrytej</item>
+        <item quantity="other">%1$d skrytých</item>
+    </plurals>
+    <string name="home_not_installed">Aplikácia už nie je nainštalovaná</string>
+    <string name="home_cannot_open">Toto sa nedá otvoriť</string>
+    <string name="home_open">Otvoriť</string>
+    <string name="home_options">Možnosti</string>
+    <string name="home_settings">Nastavenia</string>
+    <string name="home_device">Zariadenie</string>
+    <string name="home_select">Vybrať</string>
+    <string name="home_close">Zavrieť</string>
+    <string name="home_move">Presunúť</string>
+    <string name="home_keep">Potvrdiť</string>
+    <string name="home_cancel">Zrušiť</string>
+    <string name="home_key_dpad">D-pad</string>
+    <string name="home_option_unpin">Odstrániť z plochy</string>
+    <string name="home_option_hide">Skryť</string>
+    <string name="home_option_profile">Profil aplikácie</string>
+    <string name="home_option_info">Info o aplikácii</string>
+    <string name="home_option_settings">Nastavenia Atrio</string>
+</resources>

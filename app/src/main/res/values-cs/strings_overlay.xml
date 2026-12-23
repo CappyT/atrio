@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_resume">Pokračovat</string>
+    <string name="overlay_screenshot">Snímek</string>
+    <string name="overlay_record">Nahrát</string>
+    <string name="overlay_record_stop">Zastavit nahrávání</string>
+    <string name="overlay_close_app">Zavřít aplikaci</string>
+    <string name="overlay_legend_device">Zařízení</string>
+    <string name="overlay_legend_session">Relace</string>
+    <string name="overlay_home_again">Dalším stiskem Home přejdete na plochu</string>
+    <string name="overlay_not_closed">Nepodařilo se zavřít: %1$s</string>
+    <string name="overlay_screenshot_failed">Snímek se nezdařil</string>
+</resources>

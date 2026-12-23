@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_failed_not_available">Root Helper nie odpowiada. W następnym oknie potwierdź Atrio jako aplikację główną.</string>
+    <string name="setup_failed_busy">Root Helper jest zajęty. W następnym oknie potwierdź Atrio jako aplikację główną.</string>
+    <string name="setup_failed_timeout">Root Helper nie odpowiedział na czas. W następnym oknie potwierdź Atrio jako aplikację główną.</string>
+    <string name="setup_failed_not_granted">Polecenie wykonano, ale Atrio nie jest aplikacją główną. Potwierdź to w następnym oknie.</string>
+</resources>

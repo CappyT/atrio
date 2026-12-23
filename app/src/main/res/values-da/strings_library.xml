@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Bibliotek</string>
+    <string name="library_counts">%1$s, %2$s</string>
+    <plurals name="library_apps">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <plurals name="library_hidden">
+        <item quantity="one">%d skjult</item>
+        <item quantity="other">%d skjulte</item>
+    </plurals>
+    <string name="library_empty">Alle apps er på startskærmen eller skjult.</string>
+    <string name="library_not_installed">Appen er ikke længere installeret</string>
+    <string name="library_cannot_open">Kan ikke åbnes</string>
+    <string name="library_open">Åbn</string>
+    <string name="library_pin">Fastgør til Home</string>
+    <string name="library_hide">Skjul</string>
+    <string name="library_home">Home</string>
+    <string name="library_back">Tilbage</string>
+    <string name="library_options">Valg</string>
+    <string name="library_device">Enhed</string>
+    <string name="library_select">Vælg</string>
+    <string name="library_close">Luk</string>
+    <string name="library_profile">App-profil</string>
+    <string name="library_info">Appinfo</string>
+</resources>

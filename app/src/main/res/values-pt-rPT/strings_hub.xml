@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_temperature">%1$d°</string>
+    <string name="hub_battery">%1$d%%</string>
+    <string name="hub_fan_off">Desligada</string>
+    <string name="hub_fan_quiet">Silencioso</string>
+    <string name="hub_fan_smart">Smart</string>
+    <string name="hub_fan_sport">Sport</string>
+    <string name="hub_fan_custom">Manual</string>
+    <string name="hub_performance_standard">Padrão</string>
+    <string name="hub_performance_performance">Desempenho</string>
+    <string name="hub_performance_high">Máximo</string>
+    <string name="hub_device_title">Dispositivo</string>
+    <string name="hub_command_done">%1$s: concluído</string>
+    <string name="hub_command_failed">%1$s: falhou com o código %2$d</string>
+    <string name="hub_command_long">%1$s: demorou demasiado</string>
+    <string name="hub_command_unstarted">%1$s: não foi iniciado</string>
+    <string name="hub_command_other_runs">Está outro comando a ser executado</string>
+    <string name="hub_failed_performance_mode">O modo de desempenho não foi alterado</string>
+    <string name="hub_failed_fan_mode">O modo da ventoinha não foi alterado</string>
+    <string name="hub_failed_fan_speed">A velocidade da ventoinha não foi alterada</string>
+    <string name="hub_failed_fan_source">A origem da temperatura da ventoinha não foi alterada</string>
+    <string name="hub_failed_leds_on">Os LEDs dos manípulos não foram alterados</string>
+    <string name="hub_failed_led_colour">A cor dos LEDs dos manípulos não foi alterada</string>
+    <string name="hub_failed_led_brightness">O brilho dos LEDs dos manípulos não foi alterado</string>
+    <string name="hub_failed_charge_limit">O limite de carga não foi alterado</string>
+    <string name="hub_failed_charge_separation">A separação de carga não foi alterada</string>
+    <string name="hub_failed_refresh_rate">A frequência de atualização não foi alterada</string>
+    <string name="hub_failed_controller_style">O estilo do comando não foi alterado</string>
+    <string name="hub_failed_trigger_mode">O modo dos gatilhos não foi alterado</string>
+    <string name="hub_failed_screen_brightness">O brilho do ecrã não foi alterado</string>
+    <string name="hub_failed_cpu_limit">O limite da CPU não foi alterado</string>
+    <string name="hub_failed_gpu_limit">O limite da GPU não foi alterado</string>
+</resources>

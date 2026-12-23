@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_temperature">%1$d°</string>
+    <string name="hub_battery">%1$d%%</string>
+    <string name="hub_fan_off">Wył.</string>
+    <string name="hub_fan_quiet">Cichy</string>
+    <string name="hub_fan_smart">Smart</string>
+    <string name="hub_fan_sport">Sport</string>
+    <string name="hub_fan_custom">Własny</string>
+    <string name="hub_performance_standard">Standard</string>
+    <string name="hub_performance_performance">Wydajny</string>
+    <string name="hub_performance_high">Maksimum</string>
+    <string name="hub_device_title">Urządzenie</string>
+    <string name="hub_command_done">%1$s: gotowe</string>
+    <string name="hub_command_failed">%1$s: błąd, kod %2$d</string>
+    <string name="hub_command_long">%1$s: przekroczono czas</string>
+    <string name="hub_command_unstarted">%1$s: nie uruchomiono</string>
+    <string name="hub_command_other_runs">Działa inne polecenie</string>
+    <string name="hub_failed_performance_mode">Nie zmieniono trybu wydajności</string>
+    <string name="hub_failed_fan_mode">Nie zmieniono trybu wentylatora</string>
+    <string name="hub_failed_fan_speed">Nie zmieniono prędkości wentylatora</string>
+    <string name="hub_failed_fan_source">Nie zmieniono źródła temperatury wentylatora</string>
+    <string name="hub_failed_leds_on">Nie zmieniono LED-ów drążków</string>
+    <string name="hub_failed_led_colour">Nie zmieniono koloru LED-ów drążków</string>
+    <string name="hub_failed_led_brightness">Nie zmieniono jasności LED-ów drążków</string>
+    <string name="hub_failed_charge_limit">Nie zmieniono limitu ładowania</string>
+    <string name="hub_failed_charge_separation">Nie zmieniono separacji ładowania</string>
+    <string name="hub_failed_refresh_rate">Nie zmieniono częstotliwości odświeżania</string>
+    <string name="hub_failed_controller_style">Nie zmieniono stylu kontrolera</string>
+    <string name="hub_failed_trigger_mode">Nie zmieniono trybu spustów</string>
+    <string name="hub_failed_screen_brightness">Nie zmieniono jasności ekranu</string>
+    <string name="hub_failed_cpu_limit">Nie zmieniono limitu CPU</string>
+    <string name="hub_failed_gpu_limit">Nie zmieniono limitu GPU</string>
+</resources>

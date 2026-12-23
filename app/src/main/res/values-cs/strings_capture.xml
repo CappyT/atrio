@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_record_failed">Nahrávání se nespustilo</string>
+    <string name="overlay_record_no_sound">Nahrávání beze zvuku</string>
+    <string name="overlay_record_low_space">Nahrávání zastaveno: volných méně než 500 MB</string>
+    <string name="record_channel">Nahrávání</string>
+    <string name="record_notification">Probíhá nahrávání</string>
+    <string name="record_stop">Zastavit</string>
+</resources>

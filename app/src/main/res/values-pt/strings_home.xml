@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_library">Biblioteca</string>
+    <string name="home_opened_today">Aberto hoje</string>
+    <string name="home_opened_yesterday">Aberto ontem</string>
+    <string name="home_opened_days_ago">Aberto há %1$d dias</string>
+    <string name="home_opened_on">Aberto em %1$s</string>
+    <string name="home_not_opened">Ainda não aberto</string>
+    <string name="home_pin_hint">Fixe um app pela Biblioteca.</string>
+    <string name="home_library_counts">%1$s, %2$s</string>
+    <plurals name="home_library_apps">
+        <item quantity="one">%1$d app</item>
+        <item quantity="many">%1$d de apps</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <plurals name="home_library_hidden">
+        <item quantity="one">%1$d oculto</item>
+        <item quantity="many">%1$d de ocultos</item>
+        <item quantity="other">%1$d ocultos</item>
+    </plurals>
+    <string name="home_not_installed">Este app não está mais instalado</string>
+    <string name="home_cannot_open">Não é possível abrir</string>
+    <string name="home_open">Abrir</string>
+    <string name="home_options">Opções</string>
+    <string name="home_settings">Configurações</string>
+    <string name="home_device">Dispositivo</string>
+    <string name="home_select">Selecionar</string>
+    <string name="home_close">Fechar</string>
+    <string name="home_move">Mover</string>
+    <string name="home_keep">Manter</string>
+    <string name="home_cancel">Cancelar</string>
+    <string name="home_key_dpad">D-pad</string>
+    <string name="home_option_unpin">Remover do início</string>
+    <string name="home_option_hide">Ocultar</string>
+    <string name="home_option_profile">Perfil do app</string>
+    <string name="home_option_info">Info do app</string>
+    <string name="home_option_settings">Configurações do Atrio</string>
+</resources>

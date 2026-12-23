@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="devicepage_cpu_limit">CPU-Limit</string>
+    <string name="devicepage_gpu_limit">GPU-Limit</string>
+    <string name="clock_no_limit">Keins</string>
+    <string name="clock_gigahertz">%1$.1f GHz</string>
+    <string name="clock_megahertz">%1$d MHz</string>
+    <string name="profile_cpu">CPU %1$s</string>
+    <string name="profile_gpu">GPU %1$s</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_library">Biblioteka</string>
+    <string name="home_opened_today">Otwarto dzisiaj</string>
+    <string name="home_opened_yesterday">Otwarto wczoraj</string>
+    <string name="home_opened_days_ago">Otwarto %1$d dni temu</string>
+    <string name="home_opened_on">Otwarto: %1$s</string>
+    <string name="home_not_opened">Jeszcze nie otwarto</string>
+    <string name="home_pin_hint">Przypnij aplikację z Biblioteki.</string>
+    <string name="home_library_counts">%1$s, %2$s</string>
+    <plurals name="home_library_apps">
+        <item quantity="one">%1$d aplikacja</item>
+        <item quantity="few">%1$d aplikacje</item>
+        <item quantity="many">%1$d aplikacji</item>
+        <item quantity="other">%1$d aplikacji</item>
+    </plurals>
+    <plurals name="home_library_hidden">
+        <item quantity="one">%1$d ukryta</item>
+        <item quantity="few">%1$d ukryte</item>
+        <item quantity="many">%1$d ukrytych</item>
+        <item quantity="other">%1$d ukrytej</item>
+    </plurals>
+    <string name="home_not_installed">Ta aplikacja nie jest już zainstalowana</string>
+    <string name="home_cannot_open">Nie można otworzyć</string>
+    <string name="home_open">Otwórz</string>
+    <string name="home_options">Opcje</string>
+    <string name="home_settings">Ustawienia</string>
+    <string name="home_device">Urządzenie</string>
+    <string name="home_select">Wybierz</string>
+    <string name="home_close">Zamknij</string>
+    <string name="home_move">Przenieś</string>
+    <string name="home_keep">Zatwierdź</string>
+    <string name="home_cancel">Anuluj</string>
+    <string name="home_key_dpad">D-pad</string>
+    <string name="home_option_unpin">Odepnij</string>
+    <string name="home_option_hide">Ukryj</string>
+    <string name="home_option_profile">Profil aplikacji</string>
+    <string name="home_option_info">O aplikacji</string>
+    <string name="home_option_settings">Ustawienia Atrio</string>
+</resources>

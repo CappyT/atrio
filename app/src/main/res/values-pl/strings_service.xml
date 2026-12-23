@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_service_description">Otwiera nakładkę po długim naciśnięciu Home i pokazuje pasek wydajności.</string>
+</resources>

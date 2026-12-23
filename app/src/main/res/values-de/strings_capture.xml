@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_record_failed">Aufnahme nicht gestartet</string>
+    <string name="overlay_record_no_sound">Aufnahme ohne Ton</string>
+    <string name="overlay_record_low_space">Aufnahme gestoppt: unter 500 MB frei</string>
+    <string name="record_channel">Aufnahme</string>
+    <string name="record_notification">Aufnahme läuft</string>
+    <string name="record_stop">Stopp</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheme_title">Schéma tactile</string>
+    <string name="scheme_state">Schéma</string>
+    <string name="scheme_on">Activé</string>
+    <string name="scheme_off">Désactivé</string>
+    <string name="scheme_element">%1$s : %2$s</string>
+    <string name="scheme_kind_tap">Appui</string>
+    <string name="scheme_kind_swipe">Balayage</string>
+    <string name="scheme_kind_stick">Stick virtuel</string>
+    <string name="scheme_kind_other">Spécial</string>
+    <string name="scheme_add_tap">Ajouter un appui</string>
+    <string name="scheme_add_swipe">Ajouter un balayage</string>
+    <string name="scheme_add_stick">Ajouter un stick</string>
+    <string name="scheme_built_in">Utiliser \"%1$s\"</string>
+    <string name="scheme_save">Enregistrer le schéma</string>
+    <string name="scheme_remove">Supprimer le schéma</string>
+    <string name="scheme_input">Bouton</string>
+    <string name="scheme_direction">Direction</string>
+    <string name="scheme_up">Haut</string>
+    <string name="scheme_down">Bas</string>
+    <string name="scheme_left">Gauche</string>
+    <string name="scheme_right">Droite</string>
+    <string name="scheme_length">Longueur</string>
+    <string name="scheme_size">Taille</string>
+    <string name="scheme_place">Placer à l\'écran</string>
+    <string name="scheme_remove_element">Supprimer l\'élément</string>
+    <string name="scheme_left_stick">Stick gauche</string>
+    <string name="scheme_right_stick">Stick droit</string>
+    <string name="scheme_dpad">D-pad %1$s</string>
+    <string name="scheme_place_here">Placer ici</string>
+    <string name="scheme_place_cancel">Annuler</string>
+    <string name="scheme_needs_off">Game Assistant doit être désactivé</string>
+    <string name="scheme_landscape_only">Les schémas tactiles exigent une appli en mode paysage</string>
+    <string name="scheme_not_applied">Schéma tactile non appliqué</string>
+</resources>

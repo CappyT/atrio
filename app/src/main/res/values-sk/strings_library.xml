@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Knižnica</string>
+    <string name="library_counts">%1$s, %2$s</string>
+    <plurals name="library_apps">
+        <item quantity="one">%d aplikácia</item>
+        <item quantity="few">%d aplikácie</item>
+        <item quantity="many">%d aplikácie</item>
+        <item quantity="other">%d aplikácií</item>
+    </plurals>
+    <plurals name="library_hidden">
+        <item quantity="one">%d skrytá</item>
+        <item quantity="few">%d skryté</item>
+        <item quantity="many">%d skrytej</item>
+        <item quantity="other">%d skrytých</item>
+    </plurals>
+    <string name="library_empty">Všetky aplikácie sú na ploche alebo skryté.</string>
+    <string name="library_not_installed">Aplikácia už nie je nainštalovaná</string>
+    <string name="library_cannot_open">Toto sa nedá otvoriť</string>
+    <string name="library_open">Otvoriť</string>
+    <string name="library_pin">Pripnúť na plochu</string>
+    <string name="library_hide">Skryť</string>
+    <string name="library_home">Plocha</string>
+    <string name="library_back">Späť</string>
+    <string name="library_options">Možnosti</string>
+    <string name="library_device">Zariadenie</string>
+    <string name="library_select">Vybrať</string>
+    <string name="library_close">Zavrieť</string>
+    <string name="library_profile">Profil aplikácie</string>
+    <string name="library_info">Info o aplikácii</string>
+</resources>

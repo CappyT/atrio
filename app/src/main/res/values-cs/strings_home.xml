@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_library">Knihovna</string>
+    <string name="home_opened_today">Otevřeno dnes</string>
+    <string name="home_opened_yesterday">Otevřeno včera</string>
+    <string name="home_opened_days_ago">Otevřeno před %1$d dny</string>
+    <string name="home_opened_on">Otevřeno: %1$s</string>
+    <string name="home_not_opened">Zatím neotevřeno</string>
+    <string name="home_pin_hint">Připněte aplikaci z Knihovny.</string>
+    <string name="home_library_counts">%1$s, %2$s</string>
+    <plurals name="home_library_apps">
+        <item quantity="one">%1$d aplikace</item>
+        <item quantity="few">%1$d aplikace</item>
+        <item quantity="many">%1$d aplikace</item>
+        <item quantity="other">%1$d aplikací</item>
+    </plurals>
+    <plurals name="home_library_hidden">
+        <item quantity="one">%1$d skrytá</item>
+        <item quantity="few">%1$d skryté</item>
+        <item quantity="many">%1$d skryté</item>
+        <item quantity="other">%1$d skrytých</item>
+    </plurals>
+    <string name="home_not_installed">Aplikace už není nainstalována</string>
+    <string name="home_cannot_open">Toto nelze otevřít</string>
+    <string name="home_open">Otevřít</string>
+    <string name="home_options">Možnosti</string>
+    <string name="home_settings">Nastavení</string>
+    <string name="home_device">Zařízení</string>
+    <string name="home_select">Vybrat</string>
+    <string name="home_close">Zavřít</string>
+    <string name="home_move">Přesunout</string>
+    <string name="home_keep">Potvrdit</string>
+    <string name="home_cancel">Zrušit</string>
+    <string name="home_key_dpad">D-pad</string>
+    <string name="home_option_unpin">Odebrat z plochy</string>
+    <string name="home_option_hide">Skrýt</string>
+    <string name="home_option_profile">Profil aplikace</string>
+    <string name="home_option_info">O aplikaci</string>
+    <string name="home_option_settings">Nastavení Atrio</string>
+</resources>

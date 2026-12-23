@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheme_title">Schemat dotykowy</string>
+    <string name="scheme_state">Schemat</string>
+    <string name="scheme_on">Wł.</string>
+    <string name="scheme_off">Wył.</string>
+    <string name="scheme_element">%1$s: %2$s</string>
+    <string name="scheme_kind_tap">Dotknięcie</string>
+    <string name="scheme_kind_swipe">Przesunięcie</string>
+    <string name="scheme_kind_stick">Wirtualny drążek</string>
+    <string name="scheme_kind_other">Specjalny</string>
+    <string name="scheme_add_tap">Dodaj dotknięcie</string>
+    <string name="scheme_add_swipe">Dodaj przesunięcie</string>
+    <string name="scheme_add_stick">Dodaj wirtualny drążek</string>
+    <string name="scheme_built_in">Użyj \"%1$s\"</string>
+    <string name="scheme_save">Zapisz schemat</string>
+    <string name="scheme_remove">Usuń schemat</string>
+    <string name="scheme_input">Przycisk</string>
+    <string name="scheme_direction">Kierunek</string>
+    <string name="scheme_up">Góra</string>
+    <string name="scheme_down">Dół</string>
+    <string name="scheme_left">Lewo</string>
+    <string name="scheme_right">Prawo</string>
+    <string name="scheme_length">Długość</string>
+    <string name="scheme_size">Rozmiar</string>
+    <string name="scheme_place">Ustaw na ekranie</string>
+    <string name="scheme_remove_element">Usuń element</string>
+    <string name="scheme_left_stick">Lewy drążek</string>
+    <string name="scheme_right_stick">Prawy drążek</string>
+    <string name="scheme_dpad">D-pad %1$s</string>
+    <string name="scheme_place_here">Ustaw tutaj</string>
+    <string name="scheme_place_cancel">Anuluj</string>
+    <string name="scheme_needs_off">Wyłącz Game Assistant, aby działały</string>
+    <string name="scheme_landscape_only">Schematy dotykowe wymagają aplikacji poziomej</string>
+    <string name="scheme_not_applied">Nie użyto schematu dotykowego</string>
+</resources>

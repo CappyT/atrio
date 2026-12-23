@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Bibliothèque</string>
+    <string name="library_counts">%1$s, %2$s</string>
+    <plurals name="library_apps">
+        <item quantity="one">%d appli</item>
+        <item quantity="many">%d applis</item>
+        <item quantity="other">%d applis</item>
+    </plurals>
+    <plurals name="library_hidden">
+        <item quantity="one">%d masquée</item>
+        <item quantity="many">%d masquées</item>
+        <item quantity="other">%d masquées</item>
+    </plurals>
+    <string name="library_empty">Chaque appli est sur l\'écran d\'accueil ou masquée.</string>
+    <string name="library_not_installed">Cette appli n\'est plus installée</string>
+    <string name="library_cannot_open">Impossible d\'ouvrir cet élément</string>
+    <string name="library_open">Ouvrir</string>
+    <string name="library_pin">Épingler à l\'accueil</string>
+    <string name="library_hide">Masquer</string>
+    <string name="library_home">Accueil</string>
+    <string name="library_back">Retour</string>
+    <string name="library_options">Options</string>
+    <string name="library_device">Appareil</string>
+    <string name="library_select">Choisir</string>
+    <string name="library_close">Fermer</string>
+    <string name="library_profile">Profil de l\'appli</string>
+    <string name="library_info">Infos sur l\'appli</string>
+</resources>

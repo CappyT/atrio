@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_record_failed">Nie rozpoczęto nagrywania</string>
+    <string name="overlay_record_no_sound">Nagrywanie bez dźwięku</string>
+    <string name="overlay_record_low_space">Nagrywanie zatrzymane: mniej niż 500 MB wolnego</string>
+    <string name="record_channel">Nagrywanie</string>
+    <string name="record_notification">Nagrywanie</string>
+    <string name="record_stop">Zatrzymaj</string>
+</resources>

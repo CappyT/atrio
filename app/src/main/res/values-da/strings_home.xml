@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_library">Bibliotek</string>
+    <string name="home_opened_today">Åbnet i dag</string>
+    <string name="home_opened_yesterday">Åbnet i går</string>
+    <string name="home_opened_days_ago">Åbnet for %1$d dage siden</string>
+    <string name="home_opened_on">Åbnet %1$s</string>
+    <string name="home_not_opened">Ikke åbnet endnu</string>
+    <string name="home_pin_hint">Fastgør en app fra biblioteket.</string>
+    <string name="home_library_counts">%1$s, %2$s</string>
+    <plurals name="home_library_apps">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <plurals name="home_library_hidden">
+        <item quantity="one">%1$d skjult</item>
+        <item quantity="other">%1$d skjulte</item>
+    </plurals>
+    <string name="home_not_installed">Appen er ikke længere installeret</string>
+    <string name="home_cannot_open">Kan ikke åbnes</string>
+    <string name="home_open">Åbn</string>
+    <string name="home_options">Valg</string>
+    <string name="home_settings">Indstillinger</string>
+    <string name="home_device">Enhed</string>
+    <string name="home_select">Vælg</string>
+    <string name="home_close">Luk</string>
+    <string name="home_move">Flyt</string>
+    <string name="home_keep">Behold</string>
+    <string name="home_cancel">Annuller</string>
+    <string name="home_key_dpad">D-pad</string>
+    <string name="home_option_unpin">Fjern fra Home</string>
+    <string name="home_option_hide">Skjul</string>
+    <string name="home_option_profile">App-profil</string>
+    <string name="home_option_info">Appinfo</string>
+    <string name="home_option_settings">Atrio-indstillinger</string>
+</resources>

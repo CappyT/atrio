@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_edit">Modifier le profil</string>
+    <string name="profile_refresh_rate">Fréquence</string>
+    <string name="profile_app">Profil de l\'appli</string>
+    <string name="profile_summary">Profil : %1$s</string>
+    <string name="profile_fan">ventilateur %1$s</string>
+    <string name="profile_triggers">gâchettes %1$s</string>
+    <string name="profile_keep">Ne pas modifier</string>
+    <string name="profile_save">Enregistrer le profil</string>
+    <string name="profile_remove">Supprimer le profil</string>
+    <string name="profile_needs_service">Les profils nécessitent le service Overlay</string>
+    <string name="profiles_section">Profils d\'applis</string>
+    <string name="profiles_empty">Aucun profil. Créez-en un depuis les options d\'une appli ou depuis l\'Overlay.</string>
+</resources>

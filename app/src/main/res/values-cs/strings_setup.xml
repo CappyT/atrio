@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_failed_not_available">Root Helper neodpovídá. V dalším okně potvrďte Atrio jako domovskou aplikaci.</string>
+    <string name="setup_failed_busy">Root Helper je zaneprázdněný. V dalším okně potvrďte Atrio jako domovskou aplikaci.</string>
+    <string name="setup_failed_timeout">Root Helper neodpověděl včas. V dalším okně potvrďte Atrio jako domovskou aplikaci.</string>
+    <string name="setup_failed_not_granted">Příkaz proběhl, ale Atrio není domovská aplikace. Potvrďte ho v dalším okně.</string>
+</resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Biblioteka</string>
+    <string name="library_counts">%1$s, %2$s</string>
+    <plurals name="library_apps">
+        <item quantity="one">%d aplikacja</item>
+        <item quantity="few">%d aplikacje</item>
+        <item quantity="many">%d aplikacji</item>
+        <item quantity="other">%d aplikacji</item>
+    </plurals>
+    <plurals name="library_hidden">
+        <item quantity="one">%d ukryta</item>
+        <item quantity="few">%d ukryte</item>
+        <item quantity="many">%d ukrytych</item>
+        <item quantity="other">%d ukrytej</item>
+    </plurals>
+    <string name="library_empty">Każda aplikacja jest na ekranie głównym lub ukryta.</string>
+    <string name="library_not_installed">Ta aplikacja nie jest już zainstalowana</string>
+    <string name="library_cannot_open">Nie można otworzyć</string>
+    <string name="library_open">Otwórz</string>
+    <string name="library_pin">Przypnij</string>
+    <string name="library_hide">Ukryj</string>
+    <string name="library_home">Home</string>
+    <string name="library_back">Wstecz</string>
+    <string name="library_options">Opcje</string>
+    <string name="library_device">Urządzenie</string>
+    <string name="library_select">Wybierz</string>
+    <string name="library_close">Zamknij</string>
+    <string name="library_profile">Profil aplikacji</string>
+    <string name="library_info">O aplikacji</string>
+</resources>

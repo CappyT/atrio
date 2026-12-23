@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_service_description">Ouvre l\'Overlay par un appui long sur Home et affiche la barre de performances.</string>
+</resources>

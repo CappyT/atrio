@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_record_failed">Optagelsen startede ikke</string>
+    <string name="overlay_record_no_sound">Optagelse uden lyd</string>
+    <string name="overlay_record_low_space">Optagelse stoppet: under 500 MB ledigt</string>
+    <string name="record_channel">Optagelse</string>
+    <string name="record_notification">Optager</string>
+    <string name="record_stop">Stop</string>
+</resources>

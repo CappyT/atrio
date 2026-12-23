@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_section_backdrop">Hintergrund</string>
+    <string name="settings_section_icons">Symbole</string>
+    <string name="settings_section_feedback">Töne und Haptik</string>
+    <string name="settings_overlay">Overlay</string>
+    <string name="settings_section_hidden">Ausgeblendet</string>
+    <string name="settings_section_about">Über</string>
+    <string name="settings_backdrop_landscape">Integrierte Landschaft</string>
+    <string name="settings_backdrop_wallpaper">System-Hintergrund</string>
+    <string name="settings_backdrop_in_use">Aktiv</string>
+    <string name="settings_icon_pack">Icon-Pack</string>
+    <string name="settings_icon_pack_none">Keins</string>
+    <string name="settings_source_owner">Eigenes Bild</string>
+    <string name="settings_source_app">App-Symbol</string>
+    <string name="settings_source_pack">Icon-Pack</string>
+    <string name="settings_source_silhouette">Silhouette</string>
+    <string name="settings_sounds">Bedientöne</string>
+    <string name="settings_haptics">Haptik</string>
+    <string name="settings_readings_over_apps">Leistungsleiste</string>
+    <string name="settings_home_protection">Home-Schutz</string>
+    <string name="settings_overlay_service">Overlay-Dienst</string>
+    <string name="settings_overlay_on">An</string>
+    <string name="settings_overlay_off">Aus</string>
+    <string name="settings_overlay_turn_on">Einschalten</string>
+    <string name="settings_hidden_none">Keine App ausgeblendet</string>
+    <string name="settings_image_unreadable">Dieses Bild kann nicht verwendet werden</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_root_available">Verfügbar</string>
+    <string name="settings_root_not_available">Nicht verfügbar</string>
+    <string name="settings_home_app">Start-App</string>
+    <string name="settings_home_other">Andere App</string>
+    <string name="settings_font">Schriftart</string>
+    <string name="settings_legend_open">Öffnen</string>
+    <string name="settings_legend_change">Ändern</string>
+    <string name="settings_legend_show">In Bibliothek zeigen</string>
+    <string name="settings_legend_remove_image">Bild entfernen</string>
+    <string name="settings_legend_back">Zurück</string>
+    <string name="settings_game_assistant">Game Assistant</string>
+    <string name="settings_game_assistant_turn_on">Einschalten</string>
+    <string name="settings_game_assistant_turn_off">Ausschalten</string>
+    <string name="settings_game_assistant_failed">Game Assistant wurde nicht geändert</string>
+    <string name="settings_game_assistant_restart">Game Assistant verschwindet beim nächsten Neustart vom Bildschirm</string>
+</resources>

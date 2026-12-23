@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Nastavení</string>
+    <string name="settings_section_backdrop">Pozadí</string>
+    <string name="settings_section_icons">Ikony</string>
+    <string name="settings_section_feedback">Zvuk a vibrace</string>
+    <string name="settings_overlay">Overlay</string>
+    <string name="settings_section_hidden">Skryté aplikace</string>
+    <string name="settings_section_about">O aplikaci</string>
+    <string name="settings_backdrop_landscape">Vestavěná krajina</string>
+    <string name="settings_backdrop_wallpaper">Tapeta systému</string>
+    <string name="settings_backdrop_in_use">Používá se</string>
+    <string name="settings_icon_pack">Balíček ikon</string>
+    <string name="settings_icon_pack_none">Žádný</string>
+    <string name="settings_source_owner">Váš obrázek</string>
+    <string name="settings_source_app">Ikona aplikace</string>
+    <string name="settings_source_pack">Balíček ikon</string>
+    <string name="settings_source_silhouette">Silueta</string>
+    <string name="settings_sounds">Zvuky rozhraní</string>
+    <string name="settings_haptics">Vibrace</string>
+    <string name="settings_readings_over_apps">Lišta výkonu</string>
+    <string name="settings_home_protection">Ochrana Home</string>
+    <string name="settings_overlay_service">Služba Overlay</string>
+    <string name="settings_overlay_on">Zapnuto</string>
+    <string name="settings_overlay_off">Vypnuto</string>
+    <string name="settings_overlay_turn_on">Zapnout</string>
+    <string name="settings_hidden_none">Žádná skrytá aplikace</string>
+    <string name="settings_image_unreadable">Tento obrázek nelze použít</string>
+    <string name="settings_version">Verze</string>
+    <string name="settings_root_available">Dostupný</string>
+    <string name="settings_root_not_available">Nedostupný</string>
+    <string name="settings_home_app">Domovská aplikace</string>
+    <string name="settings_home_other">Jiná aplikace</string>
+    <string name="settings_font">Písmo</string>
+    <string name="settings_legend_open">Otevřít</string>
+    <string name="settings_legend_change">Změnit</string>
+    <string name="settings_legend_show">Zobrazit v Knihovně</string>
+    <string name="settings_legend_remove_image">Odebrat obrázek</string>
+    <string name="settings_legend_back">Zpět</string>
+    <string name="settings_game_assistant">Game Assistant</string>
+    <string name="settings_game_assistant_turn_on">Zapnout</string>
+    <string name="settings_game_assistant_turn_off">Vypnout</string>
+    <string name="settings_game_assistant_failed">Game Assistant se nezměnil</string>
+    <string name="settings_game_assistant_restart">Game Assistant zmizí z obrazovky po restartu</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheme_title">Touch-Schema</string>
+    <string name="scheme_state">Schema</string>
+    <string name="scheme_on">An</string>
+    <string name="scheme_off">Aus</string>
+    <string name="scheme_element">%1$s: %2$s</string>
+    <string name="scheme_kind_tap">Tippen</string>
+    <string name="scheme_kind_swipe">Wischen</string>
+    <string name="scheme_kind_stick">Virtueller Stick</string>
+    <string name="scheme_kind_other">Spezial</string>
+    <string name="scheme_add_tap">Tippen hinzufügen</string>
+    <string name="scheme_add_swipe">Wischen hinzufügen</string>
+    <string name="scheme_add_stick">Virtuellen Stick hinzufügen</string>
+    <string name="scheme_built_in">\"%1$s\" verwenden</string>
+    <string name="scheme_save">Schema speichern</string>
+    <string name="scheme_remove">Schema entfernen</string>
+    <string name="scheme_input">Taste</string>
+    <string name="scheme_direction">Richtung</string>
+    <string name="scheme_up">Oben</string>
+    <string name="scheme_down">Unten</string>
+    <string name="scheme_left">Links</string>
+    <string name="scheme_right">Rechts</string>
+    <string name="scheme_length">Länge</string>
+    <string name="scheme_size">Größe</string>
+    <string name="scheme_place">Platzieren</string>
+    <string name="scheme_remove_element">Element entfernen</string>
+    <string name="scheme_left_stick">Linker Stick</string>
+    <string name="scheme_right_stick">Rechter Stick</string>
+    <string name="scheme_dpad">D-pad %1$s</string>
+    <string name="scheme_place_here">Hier platzieren</string>
+    <string name="scheme_place_cancel">Abbrechen</string>
+    <string name="scheme_needs_off">Schemas starten, wenn Game Assistant aus ist</string>
+    <string name="scheme_landscape_only">Touch-Schemas brauchen eine App im Querformat</string>
+    <string name="scheme_not_applied">Touch-Schema nicht angewendet</string>
+</resources>

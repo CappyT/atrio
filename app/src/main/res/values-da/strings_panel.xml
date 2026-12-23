@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="panel_performance">Ydeevne</string>
+    <string name="panel_fan">Blæser</string>
+    <string name="panel_brightness">Lysstyrke</string>
+    <string name="panel_volume">Lydstyrke</string>
+    <string name="panel_percent">%1$d%%</string>
+    <string name="panel_fan_speed">%1$d o/min</string>
+    <string name="panel_tile_bar">Linje</string>
+    <string name="panel_legend_page">Alle indstillinger</string>
+    <string name="panel_legend_close">Luk</string>
+</resources>

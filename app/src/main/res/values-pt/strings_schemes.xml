@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheme_title">Esquema de toque</string>
+    <string name="scheme_state">Esquema</string>
+    <string name="scheme_on">Ativado</string>
+    <string name="scheme_off">Desativado</string>
+    <string name="scheme_element">%1$s: %2$s</string>
+    <string name="scheme_kind_tap">Toque</string>
+    <string name="scheme_kind_swipe">Deslize</string>
+    <string name="scheme_kind_stick">Analógico virtual</string>
+    <string name="scheme_kind_other">Especial</string>
+    <string name="scheme_add_tap">Adicionar toque</string>
+    <string name="scheme_add_swipe">Adicionar deslize</string>
+    <string name="scheme_add_stick">Adicionar analógico virtual</string>
+    <string name="scheme_built_in">Usar \"%1$s\"</string>
+    <string name="scheme_save">Salvar esquema</string>
+    <string name="scheme_remove">Remover esquema</string>
+    <string name="scheme_input">Botão</string>
+    <string name="scheme_direction">Direção</string>
+    <string name="scheme_up">Cima</string>
+    <string name="scheme_down">Baixo</string>
+    <string name="scheme_left">Esquerda</string>
+    <string name="scheme_right">Direita</string>
+    <string name="scheme_length">Comprimento</string>
+    <string name="scheme_size">Tamanho</string>
+    <string name="scheme_place">Posicionar na tela</string>
+    <string name="scheme_remove_element">Remover elemento</string>
+    <string name="scheme_left_stick">Analógico esquerdo</string>
+    <string name="scheme_right_stick">Analógico direito</string>
+    <string name="scheme_dpad">D-pad %1$s</string>
+    <string name="scheme_place_here">Posicionar aqui</string>
+    <string name="scheme_place_cancel">Cancelar</string>
+    <string name="scheme_needs_off">Requer o Game Assistant desativado</string>
+    <string name="scheme_landscape_only">Esquemas de toque exigem um app em modo paisagem</string>
+    <string name="scheme_not_applied">Esquema de toque não aplicado</string>
+</resources>

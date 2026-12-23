@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_library">Bibliothek</string>
+    <string name="home_opened_today">Heute geöffnet</string>
+    <string name="home_opened_yesterday">Gestern geöffnet</string>
+    <string name="home_opened_days_ago">Vor %1$d Tagen geöffnet</string>
+    <string name="home_opened_on">Geöffnet am %1$s</string>
+    <string name="home_not_opened">Noch nicht geöffnet</string>
+    <string name="home_pin_hint">Hefte eine App aus der Bibliothek an.</string>
+    <string name="home_library_counts">%1$s, %2$s</string>
+    <plurals name="home_library_apps">
+        <item quantity="one">%1$d App</item>
+        <item quantity="other">%1$d Apps</item>
+    </plurals>
+    <plurals name="home_library_hidden">
+        <item quantity="one">%1$d ausgeblendet</item>
+        <item quantity="other">%1$d ausgeblendet</item>
+    </plurals>
+    <string name="home_not_installed">Diese App ist nicht mehr installiert</string>
+    <string name="home_cannot_open">Kann nicht geöffnet werden</string>
+    <string name="home_open">Öffnen</string>
+    <string name="home_options">Optionen</string>
+    <string name="home_settings">Einstellungen</string>
+    <string name="home_device">Gerät</string>
+    <string name="home_select">Wählen</string>
+    <string name="home_close">Schließen</string>
+    <string name="home_move">Bewegen</string>
+    <string name="home_keep">Ablegen</string>
+    <string name="home_cancel">Abbrechen</string>
+    <string name="home_key_dpad">D-pad</string>
+    <string name="home_option_unpin">Von Home entfernen</string>
+    <string name="home_option_hide">Ausblenden</string>
+    <string name="home_option_profile">App-Profil</string>
+    <string name="home_option_info">App-Info</string>
+    <string name="home_option_settings">Atrio-Einstellungen</string>
+</resources>

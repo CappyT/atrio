@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_service_description">Öffnet das Overlay bei langem Drücken auf Home und zeigt die Leistungsleiste.</string>
+</resources>

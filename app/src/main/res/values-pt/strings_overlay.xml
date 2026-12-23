@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_resume">Retomar</string>
+    <string name="overlay_screenshot">Captura</string>
+    <string name="overlay_record">Gravar</string>
+    <string name="overlay_record_stop">Parar gravação</string>
+    <string name="overlay_close_app">Fechar app</string>
+    <string name="overlay_legend_device">Dispositivo</string>
+    <string name="overlay_legend_session">Sessão</string>
+    <string name="overlay_home_again">Pressione Home de novo para ir ao início</string>
+    <string name="overlay_not_closed">%1$s não fechou</string>
+    <string name="overlay_screenshot_failed">Falha na captura de tela</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_edit">Upravit profil</string>
+    <string name="profile_refresh_rate">Frekvence</string>
+    <string name="profile_app">Profil aplikace</string>
+    <string name="profile_summary">Profil: %1$s</string>
+    <string name="profile_fan">ventilátor %1$s</string>
+    <string name="profile_triggers">spouště %1$s</string>
+    <string name="profile_keep">Neměnit</string>
+    <string name="profile_save">Uložit profil</string>
+    <string name="profile_remove">Odstranit profil</string>
+    <string name="profile_needs_service">Profily vyžadují službu Overlay</string>
+    <string name="profiles_section">Profily aplikací</string>
+    <string name="profiles_empty">Zatím žádný profil. Vytvořte ho v možnostech aplikace nebo v nabídce Overlay.</string>
+</resources>

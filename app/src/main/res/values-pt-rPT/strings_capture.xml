@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="overlay_record_failed">A gravação não foi iniciada</string>
+    <string name="overlay_record_no_sound">A gravar sem som</string>
+    <string name="overlay_record_low_space">Gravação parada: menos de 500 MB livres</string>
+    <string name="record_channel">Gravação</string>
+    <string name="record_notification">A gravar</string>
+    <string name="record_stop">Parar</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scheme_title">Dotykové schéma</string>
+    <string name="scheme_state">Schéma</string>
+    <string name="scheme_on">Zapnuto</string>
+    <string name="scheme_off">Vypnuto</string>
+    <string name="scheme_element">%1$s: %2$s</string>
+    <string name="scheme_kind_tap">Klepnutí</string>
+    <string name="scheme_kind_swipe">Přejetí</string>
+    <string name="scheme_kind_stick">Virtuální páčka</string>
+    <string name="scheme_kind_other">Speciální</string>
+    <string name="scheme_add_tap">Přidat klepnutí</string>
+    <string name="scheme_add_swipe">Přidat přejetí</string>
+    <string name="scheme_add_stick">Přidat virtuální páčku</string>
+    <string name="scheme_built_in">Použít \"%1$s\"</string>
+    <string name="scheme_save">Uložit schéma</string>
+    <string name="scheme_remove">Odstranit schéma</string>
+    <string name="scheme_input">Tlačítko</string>
+    <string name="scheme_direction">Směr</string>
+    <string name="scheme_up">Nahoru</string>
+    <string name="scheme_down">Dolů</string>
+    <string name="scheme_left">Vlevo</string>
+    <string name="scheme_right">Vpravo</string>
+    <string name="scheme_length">Délka</string>
+    <string name="scheme_size">Velikost</string>
+    <string name="scheme_place">Umístit na obrazovce</string>
+    <string name="scheme_remove_element">Odstranit prvek</string>
+    <string name="scheme_left_stick">Levá páčka</string>
+    <string name="scheme_right_stick">Pravá páčka</string>
+    <string name="scheme_dpad">D-pad %1$s</string>
+    <string name="scheme_place_here">Umístit sem</string>
+    <string name="scheme_place_cancel">Zrušit</string>
+    <string name="scheme_needs_off">Schémata fungují s vypnutým Game Assistant</string>
+    <string name="scheme_landscape_only">Dotyková schémata vyžadují aplikaci na šířku</string>
+    <string name="scheme_not_applied">Dotykové schéma nepoužito</string>
+</resources>

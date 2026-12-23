@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_temperature">%1$d°</string>
+    <string name="hub_battery">%1$d%%</string>
+    <string name="hub_fan_off">Aus</string>
+    <string name="hub_fan_quiet">Leise</string>
+    <string name="hub_fan_smart">Smart</string>
+    <string name="hub_fan_sport">Sport</string>
+    <string name="hub_fan_custom">Manuell</string>
+    <string name="hub_performance_standard">Standard</string>
+    <string name="hub_performance_performance">Performance</string>
+    <string name="hub_performance_high">Maximum</string>
+    <string name="hub_device_title">Gerät</string>
+    <string name="hub_command_done">%1$s: fertig</string>
+    <string name="hub_command_failed">%1$s: Fehler, Code %2$d</string>
+    <string name="hub_command_long">%1$s: hat zu lange gedauert</string>
+    <string name="hub_command_unstarted">%1$s: nicht gestartet</string>
+    <string name="hub_command_other_runs">Ein anderer Befehl läuft</string>
+    <string name="hub_failed_performance_mode">Der Leistungsmodus wurde nicht geändert</string>
+    <string name="hub_failed_fan_mode">Der Lüftermodus wurde nicht geändert</string>
+    <string name="hub_failed_fan_speed">Das Lüftertempo wurde nicht geändert</string>
+    <string name="hub_failed_fan_source">Die Temperaturquelle des Lüfters wurde nicht geändert</string>
+    <string name="hub_failed_leds_on">Die Stick-LEDs wurden nicht geändert</string>
+    <string name="hub_failed_led_colour">Die Farbe der Stick-LEDs wurde nicht geändert</string>
+    <string name="hub_failed_led_brightness">Die Helligkeit der Stick-LEDs wurde nicht geändert</string>
+    <string name="hub_failed_charge_limit">Das Ladelimit wurde nicht geändert</string>
+    <string name="hub_failed_charge_separation">Die Ladetrennung wurde nicht geändert</string>
+    <string name="hub_failed_refresh_rate">Die Bildrate wurde nicht geändert</string>
+    <string name="hub_failed_controller_style">Der Controllerstil wurde nicht geändert</string>
+    <string name="hub_failed_trigger_mode">Der Triggermodus wurde nicht geändert</string>
+    <string name="hub_failed_screen_brightness">Die Displayhelligkeit wurde nicht geändert</string>
+    <string name="hub_failed_cpu_limit">Das CPU-Limit wurde nicht geändert</string>
+    <string name="hub_failed_gpu_limit">Das GPU-Limit wurde nicht geändert</string>
+</resources>

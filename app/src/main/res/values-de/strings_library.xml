@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Bibliothek</string>
+    <string name="library_counts">%1$s, %2$s</string>
+    <plurals name="library_apps">
+        <item quantity="one">%d App</item>
+        <item quantity="other">%d Apps</item>
+    </plurals>
+    <plurals name="library_hidden">
+        <item quantity="one">%d ausgeblendet</item>
+        <item quantity="other">%d ausgeblendet</item>
+    </plurals>
+    <string name="library_empty">Jede App ist auf dem Startbildschirm oder ausgeblendet.</string>
+    <string name="library_not_installed">Diese App ist nicht mehr installiert</string>
+    <string name="library_cannot_open">Kann nicht geöffnet werden</string>
+    <string name="library_open">Öffnen</string>
+    <string name="library_pin">An Home anheften</string>
+    <string name="library_hide">Ausblenden</string>
+    <string name="library_home">Home</string>
+    <string name="library_back">Zurück</string>
+    <string name="library_options">Optionen</string>
+    <string name="library_device">Gerät</string>
+    <string name="library_select">Wählen</string>
+    <string name="library_close">Schließen</string>
+    <string name="library_profile">App-Profil</string>
+    <string name="library_info">App-Info</string>
+</resources>

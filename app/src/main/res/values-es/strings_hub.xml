@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_temperature">%1$d°</string>
+    <string name="hub_battery">%1$d %%</string>
+    <string name="hub_fan_off">Apagado</string>
+    <string name="hub_fan_quiet">Silencioso</string>
+    <string name="hub_fan_smart">Smart</string>
+    <string name="hub_fan_sport">Sport</string>
+    <string name="hub_fan_custom">Manual</string>
+    <string name="hub_performance_standard">Estándar</string>
+    <string name="hub_performance_performance">Rendimiento</string>
+    <string name="hub_performance_high">Máximo</string>
+    <string name="hub_device_title">Dispositivo</string>
+    <string name="hub_command_done">%1$s: listo</string>
+    <string name="hub_command_failed">%1$s: error con código %2$d</string>
+    <string name="hub_command_long">%1$s: tardó demasiado</string>
+    <string name="hub_command_unstarted">%1$s: no se inició</string>
+    <string name="hub_command_other_runs">Hay otro comando en ejecución</string>
+    <string name="hub_failed_performance_mode">No se pudo cambiar el modo de rendimiento</string>
+    <string name="hub_failed_fan_mode">No se pudo cambiar el modo del ventilador</string>
+    <string name="hub_failed_fan_speed">No se pudo cambiar la velocidad del ventilador</string>
+    <string name="hub_failed_fan_source">No se pudo cambiar el sensor de temperatura del ventilador</string>
+    <string name="hub_failed_leds_on">No se pudieron cambiar los LED de los sticks</string>
+    <string name="hub_failed_led_colour">No se pudo cambiar el color de los LED de los sticks</string>
+    <string name="hub_failed_led_brightness">No se pudo cambiar el brillo de los LED de los sticks</string>
+    <string name="hub_failed_charge_limit">No se pudo cambiar el límite de carga</string>
+    <string name="hub_failed_charge_separation">No se pudo cambiar la separación de carga</string>
+    <string name="hub_failed_refresh_rate">No se pudo cambiar la frecuencia de actualización</string>
+    <string name="hub_failed_controller_style">No se pudo cambiar el estilo del mando</string>
+    <string name="hub_failed_trigger_mode">No se pudo cambiar el modo de los gatillos</string>
+    <string name="hub_failed_screen_brightness">No se pudo cambiar el brillo de la pantalla</string>
+    <string name="hub_failed_cpu_limit">No se pudo cambiar el límite de CPU</string>
+    <string name="hub_failed_gpu_limit">No se pudo cambiar el límite de GPU</string>
+</resources>
