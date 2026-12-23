@@ -12,6 +12,11 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 - `README.md` is for a person who finds the repo: what Atrio is, what it does, how to install it. Plain words, short. No glossary terms, specs, decisions, roadmap, phases or agent rules there.
 - `docs/usage.md` explains the features to a user, and `docs/development.md` the build and the tests. Everything for an agent stays in this file, `GLOSSARY.md`, `docs/adr/`, `docs/device/` and `openspec/`.
 
+## Audience
+
+- Atrio is for every owner of a Retroid Pocket 6, not only for the first one. A function must not depend on the apps, the settings or the habits of one console: no fixed list of the apps that one owner has. It reads what is there and has a safe default.
+- The repo is public. No name of an app of the owner, no serial number and no account in a file, an issue or a commit. Such data stays in `.scratch/`.
+
 ## Build
 
 - Run Gradle through `./gw`. It runs one build at a time: a second build waits for the first.
