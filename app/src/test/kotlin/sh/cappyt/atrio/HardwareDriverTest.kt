@@ -203,12 +203,31 @@ class HardwareDriverTest {
 
     @Test
     fun aChargeMakesTheFanSmartAndLeavesTheKey() = runTest {
-        val rig = rig { hardware.power.value = Power(screenOn = true, charging = true, level = 50) }
+        val rig = rig()
+        rig.hardware.power.value = Power(screenOn = true, charging = true, level = 50)
+        runCurrent()
         assertEquals("1" to "16000", rig.fan())
         rig.hardware.power.value = Power(screenOn = true, charging = false, level = 50)
         runCurrent()
         assertEquals("1" to "12000", rig.fan())
         assertFalse(rig.hardware.commands.any { "fan_mode" in it })
+    }
+
+    @Test
+    fun aChargeThatRunsAtTheStartOfTheDriverLeavesTheModeOfTheOwner() = runTest {
+        val rig = rig {
+            keys.set("fan_mode", "0")
+            hardware.power.value = Power(screenOn = true, charging = true, level = 50)
+        }
+        assertEquals("0" to "0", rig.fan())
+        rig.hardware.power.value = Power(screenOn = true, charging = true, level = 51)
+        pass(20_000)
+        assertEquals("0" to "0", rig.fan())
+        rig.driver.detach()
+        runCurrent()
+        rig.driver.attach()
+        runCurrent()
+        assertEquals("0" to "0", rig.fan())
     }
 
     @Test

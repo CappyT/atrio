@@ -174,18 +174,21 @@ class HardwareDriver(
     }
 
     private suspend fun fan() {
-        var machine = FanMachine()
+        var machine: FanMachine? = null
         val stored = observe(VendorKeys.FanMode, VendorKeys.FanSpeed, VendorKeys.FanSource)
         val power = hardware.power.map { it.copy(level = 0) }.distinctUntilChanged()
         combine(stored, power, ::Pair).collectLatest { (values, now) ->
-            val wakes = !machine.screenOn && now.screenOn
-            machine = machine
+            // A charge that runs when the driver starts is not a new one: the mode of the owner stays.
+            val before = machine ?: FanMachine(charging = now.charging)
+            val wakes = !before.screenOn && now.screenOn
+            val next = before
                 .withKeys(values.int(VendorKeys.FanMode), values.int(VendorKeys.FanSpeed), values[VendorKeys.FanSource])
                 .withCharging(now.charging && !now.shutdown)
                 .copy(screenOn = now.screenOn && !now.shutdown)
+            machine = next
             if (wakes) delay(AfterScreenOn)
             while (true) {
-                val order = machine.order(hardware::temperature)
+                val order = next.order(hardware::temperature)
                 if (order.nextTick == null) hardware.holdAwake()
                 if (fanTo(order)) hardware.confirmFan() else log("fan write failed: $order")
                 delay(order.nextTick ?: return@collectLatest)

@@ -42,7 +42,7 @@ Phase 6 of `docs/roadmap.md`. The vendor behaviour is in `docs/device/vendor-dri
 - Every mode ticks while the driver holds the fan, also Off: Smart every 4 s, the others every 10 s. A tick repairs a lost write. With 90 C or more the duty is at least 25000.
 - `FanMachine` is pure. Its inputs are the mode, the speed, the screen, the charge state and a tick. Its outputs are the state, the duty and the time of the next tick.
 - The screen off with no charge gives state 0 and no tick. The driver holds a wake lock of 2 s for that write. The screen on applies after 500 ms, and a screen off cancels it.
-- A charge start makes Smart the effective mode. A change of `fan_mode` or `fan_speed` ends that, and so does the charge end. The key stays as it is.
+- A charge start makes Smart the effective mode. A charge that already runs when the driver starts does not count, so a restart of Atrio keeps the mode of the owner. A change of `fan_mode` or `fan_speed` ends that, and so does the charge end. The key stays as it is.
 - `FanBootReceiver` is `directBootAware` and gets `LOCKED_BOOT_COMPLETED`. With the vendor app absent it writes state 1 and the duty of Sport. It uses no store. This covers the time before the service is bound.
 
 ### Watchdog
