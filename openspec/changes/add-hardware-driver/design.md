@@ -79,7 +79,7 @@ The driver opens its own `ControllerClient`. `SchemeConnection` gains one call f
 
 ### Swap
 
-`swap.sh` runs once per start of the console, 10 s after the attach, through the Root Helper with a limit of 120 s. It ends at once when `/proc/swaps` names the file. It needs 6 GB free to create the file.
+`swap.sh` gets the size in bytes as a text, because the shell of the console counts with 32 bits. It runs once per start of the console, 10 s after the attach, through the Root Helper with a limit of 120 s. It ends at once when `/proc/swaps` names the file. It needs 6 GB free to create the file.
 
 ### Tool
 

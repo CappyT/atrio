@@ -5,7 +5,7 @@
 This change is phase 5 of `docs/roadmap.md`. The motivation is in `proposal.md`, the work items are in `tasks.md`, and the terms are in `GLOSSARY.md`. `docs/device/touch-schemes.md` holds the vendor facts that this design uses: the binder call, the parcel layout, the units and the types.
 
 - Phase 4 (`openspec/changes/add-app-profiles/`) is the base. `ProfileDriver.front` gives the app in front, and the editor rows of `profiles/ProfileEditor.kt` are reused.
-- The device is not at hand during the implementation. Each fact that only the device shows is in the section "Device checks", and the change is not archived before they pass.
+- Each fact that only the device shows is in the section "Device checks". `verification.md` has the results.
 
 Terms of this file:
 
@@ -100,7 +100,7 @@ The owner asked for work with no stop. These defaults stand until the owner chan
 - Before each scheme the driver calls code 7 and waits for its return. It lifts every held input. A stick held at the Home press would else keep its touch.
 - A send that fails is tried again 3 times, 500 ms apart, for the newest state only. Then the driver shows the message `scheme_not_applied`. The next change of the state tries again.
 - The work runs on one coroutine of `ProcessWide.scope`. The last state wins over the ones before it.
-- `release()` is one step of that coroutine: it sends the empty scheme on the held binder, waits for the reply, drops the binder and counts nothing as sent. `detach` and the switch to Game Assistant use it.
+- `release()` is one step of that coroutine: it sends the empty scheme on the held binder, waits for the reply, drops the binder and counts nothing as sent. It waits 2 s at most for a binder, and sends nothing while Game Assistant or the mouse mode holds the scheme. `detach` uses it. The switch to Game Assistant calls `handOver()`, which returns after 5 s also when the Controller Driver hangs, and `takeBack()`.
 - After a restart of the process in a game, no window event comes. The service reads the top activity once when a scheme is stored, as it does for an active profile. Until then the empty scheme holds.
 - The Hub calls `releaseAtStart()` at the start of its activity. With the service not connected and Game Assistant off, it binds, sends the empty scheme and unbinds. A dead service so never leaves the Hub with touches in place of buttons.
 
@@ -121,7 +121,7 @@ The Overlay counts as present until its window is gone, not until the close star
 
 - It reads the state at its creation, at the attach of the driver, at the resume of the settings page, after its own command, and at `ACTION_PACKAGE_CHANGED`, `ACTION_PACKAGE_ADDED` and `ACTION_PACKAGE_REMOVED` of the package. So `adb shell pm enable` also ends the sends of Atrio.
 - Off: `pm disable-user --user 0 com.rp.gameassistant`. On: `pm enable com.rp.gameassistant`. Both run through the Root Helper with a limit of 10 s.
-- For On, the driver runs `release()` first and sends nothing until the state is read again. After the command it sends nothing: Game Assistant has the scheme.
+- For On, the driver runs `handOver()` first and sends nothing until the state is read again. After the command it sends nothing: Game Assistant has the scheme.
 - The app is persistent: its process survives the disable and a force stop, and Android starts it again after a kill. So the switch does not end it. It gets no window event while it is disabled, so it sends no scheme. Its floating icon stays until the next restart, and the message `settings_game_assistant_restart` says so.
 - `Hub` gives the pages `gameAssistant`, the state, and `switchGameAssistant(on)`, which returns whether the asked state holds. The settings page shows `settings_game_assistant_failed` when it does not.
 - What the owner loses: the floating icon and its drawer, whose functions phase 3 replaced, and the property `sys.sensor.ver`, which is 1 only for a gyroscope test app. The two writes at the screen off are from Handheld Settings, so they stay.
@@ -151,7 +151,7 @@ The input row:
 The sliders:
 
 - Length goes from 20 to 300 in steps of 10. Size goes from 500 to 4500 in steps of 250: the vendor editor stops at about 4600.
-- The row shows the real value. A press goes to the next step in its direction, so 1879 goes to 2000 or 1750.
+- The length shows its value, and the size a rounded percentage. A press goes to the next step in its direction, so 1879 goes to 2000 or 1750.
 
 | Action | Then the page and the focus | Store |
 |---|---|---|
@@ -185,8 +185,8 @@ The sliders:
 
 | Element | Marker |
 |---|---|
-| Tap and Other | A disc of 36 dp with the name of the input in the style `Small` |
-| Swipe | The same disc, and an arrow of 40 dp from its edge in the direction. The length of the real swipe is not known, so the arrow does not show it |
+| Tap and Other | A disc of 36 dp with the name of the input in the style `Small`. A stick shows L or R |
+| Swipe | The same disc, and an arrow of 40 dp from its edge in the direction. The arrow has one length and does not show the length of the swipe |
 | Stick | A disc with the letter L or R, and a ring of 2 dp at the real radius |
 
 The disc is Ink at 80%, with a Paper line of 2 dp. The element in work has the accent colour in place of Paper. Every marker shows on each page. 

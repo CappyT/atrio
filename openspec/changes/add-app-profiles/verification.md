@@ -92,7 +92,7 @@ Date: 2026-12-21. Commit `d7857e7`. Device: the Retroid Pocket 6 of the owner (s
 ## Notes
 
 - Not a defect, tooling: a UI dump (`uiautomator dump`) suspends the accessibility services while it runs. The editor then shows the service notice for a moment. The screenshots are taken before each dump, so they show the true state.
-- Observation: the speed row of the custom fan mode starts at 0% when the device holds no `fan_mode` speed (the key is absent, so the read gives 0): `s1a-hub-c3-custom-fan.png`. The design says the slider starts at the speed of the device. A profile saved from that state sets the custom fan at 0%.
+- The speed row of the custom fan mode starts at 50% when the device is not in that mode (commit `b61e4f8`, test `theDeviceSpeedCountsOnlyInTheCustomMode`). The screenshot `s1a-hub-c3-custom-fan.png` is older and shows 0%.
 - Observation, accepted in the design risks: a release writes the read value of a key that was absent. After a profile with the trigger mode, `trigger_input_mode` is 2 where it was absent (`s2b-session.log`, `save-then-release`). The trap of the script deletes the key.
 - The sampler gives the exact change times. In row 18 and in `s2a-overlay.log` (`save-applies`), A on Save gave performance 2 at +0.17 s and fan 5 at +0.48 s. The 1.28 s in the log includes the polling delay of the script.
 - Deviation from "stand-in game only": the second app of rows 21, 22 and 19 is Impostazioni (`com.android.settings`), a system app. It is not an app of the owner, no key goes to it, and `am start` brings it in front. Its profile was made in the Library editor and removed at the end. Dolphin and RetroArch were never used.
@@ -103,3 +103,9 @@ Date: 2026-12-21. Commit `d7857e7`. Device: the Retroid Pocket 6 of the owner (s
 ## End state
 
 The last script (`s2c-style.log`, section "restore") read: the build of the owner installed (sha256 `1ec71f5ee18d...`), Atrio the holder of the home role, the service bound, the list of `enabled_accessibility_services` and `accessibility_enabled` as at the start, the vendor key 0, no profile key in the store (empty diff to `ground-truth-hub.xml`), every Check key at its start value (`performance_mode` 1, `fan_mode` 4, `fan_speed` and `trigger_input_mode` absent, refresh rates 120.00001, style 1, flip 0, brightness 103, `persist.vendor.debug.mode` 1), no diff in permissions and app ops, the stand-in game uninstalled, no crash, the screen off.
+
+## Owner session
+
+On 2026-12-23 the owner tested this phase on the console and accepted it. The owner gave no result for each step, so it is not recorded whether an emulator keeps the controller after a change of the style.
+
+Task 3.2 has no screenshot of its gallery. The screenshots of the real editor in the Overlay replace it (`.scratch/checks/p4-4.2/check-b-editor.png`): a panel of about 803 px and rows of about 120 px, as in the design. They do not show the service notice.

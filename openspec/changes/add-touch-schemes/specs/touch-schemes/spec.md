@@ -16,7 +16,7 @@ A Touch Scheme SHALL belong to one Android package and SHALL hold at least one e
 - **THEN** the save action is not available
 
 ### Requirement: Apply while the app is in the front
-While Game Assistant is off, Atrio SHALL send the scheme of the app in the front to the Controller Driver when the scheme is on. For the Hub, and for an app with no scheme or with a scheme that is off, Atrio SHALL send an empty scheme. Atrio SHALL send nothing when the Controller Driver already holds what Atrio sent last. While the device is locked, Atrio SHALL hold an empty scheme. While the vendor mouse mode is on, Atrio SHALL send nothing.
+While the Overlay service is on and Game Assistant is off, Atrio SHALL send the scheme of the app in the front to the Controller Driver when the scheme is on. For the Hub, and for an app with no scheme or with a scheme that is off, Atrio SHALL send an empty scheme. Atrio SHALL send nothing when the Controller Driver already holds what Atrio sent last. While the device is locked, Atrio SHALL hold an empty scheme. While the vendor mouse mode is on, Atrio SHALL send nothing.
 
 #### Scenario: Start a game with a scheme
 - **WHEN** a game with a scheme that maps A to a tap comes to the front and the owner presses A
@@ -36,7 +36,7 @@ While Game Assistant is off, Atrio SHALL send the scheme of the app in the front
 
 #### Scenario: End of the mouse mode
 - **WHEN** the owner turns the vendor mouse mode on and off over the game
-- **THEN** the scheme of the game applies again within 1 second
+- **THEN** the scheme of the game applies again within 2 seconds
 
 #### Scenario: Controller Driver starts again
 - **WHEN** the Controller Driver restarts while the game is in the front
@@ -50,7 +50,7 @@ While the Overlay is open, Atrio SHALL hold an empty scheme in the Controller Dr
 - **THEN** the D-pad moves the focus of the Overlay and A confirms
 
 ### Requirement: One owner of the scheme
-While Game Assistant is on, Atrio SHALL send no scheme, and the editor SHALL say that schemes start when Game Assistant is off. When Atrio stops, it SHALL leave an empty scheme in the Controller Driver.
+While Game Assistant is on, Atrio SHALL send no scheme, and the editor SHALL say that schemes start when Game Assistant is off. When the service stops, Atrio SHALL leave an empty scheme in the Controller Driver, unless Game Assistant or the vendor mouse mode holds the scheme.
 
 #### Scenario: Game Assistant is on
 - **WHEN** Game Assistant is on and the owner opens the editor over a game

@@ -183,7 +183,7 @@ class ProfileDriver(
 - `text` turns the string resource of `failedWriteText` into its text: the driver holds no Context.
 - The service sends its `Front` events to the driver through an unlimited channel, so no event between the connect and the attach is lost.
 - `edited` does nothing while the driver has no front yet.
-- A service that comes on while an app is already in front sends no `Front` event: the profile of that app applies at its next window change.
+- A service that comes on while an app is already in front reads the top activity once when a profile state or a Touch Scheme is stored. Otherwise it sends no `Front` event, and the profile of that app applies at its next window change.
 - `ProcessWide.profileDriver(context)` builds it once, with `ProcessWide.store`, a `DeviceFunctions` on the client `root` with the highest refresh rate of the display, and `ProcessWide.scope`. A JVM test builds it with fakes.
 
 - It owns one `DeviceFunctions` on the client `root`. It writes each value with the `FunctionControl.write` of phase 2, which checks the exit code, the output and a read-back. The refresh rate function comes from that instance, with the highest rate of the display.
@@ -192,8 +192,8 @@ class ProfileDriver(
   - A change of the package of `FrontApp` gives `Front(front, live)`, with `distinctUntilChanged` on the package. A second activity of the same app is no event. `Front.Nothing` is no event.
   - For an App front, the service emits the event first, then clears the live flag.
   - A change of the live flag to false while the last front is the Hub gives `Front(Hub, false)`.
-- While no service is attached, the driver sends no event: `edited` only stores the profile.
-- At each event, it reads the six values, snaps them, runs `ProfileRules.step`, saves the next state with `updateNow`, then applies the target. `edited` builds the event from `front` and the last live flag.
+- While no service is attached, the driver sends no event, and `edited` does nothing. The hosts of the editor store the profile.
+- At each event, it reads the six values, snaps them, runs `ProfileRules.step`, saves the next state with `updateNow`, then applies the target.
 - Apply: for each value of the target, in `ProfileValue.writeOrder`, it reads the device again and writes the value when it differs. After a write of the performance mode, it waits 300 ms before the fan mode, because System UI writes the fan mode up to 99 ms after it.
 - Events run one after the other on one queue in `ProcessWide.scope`, which outlives the service.
 - `edited` puts a request on the queue. The queue builds the `Edited` event with its own last front and live flag when it takes the request, so a save never races a change of the front.

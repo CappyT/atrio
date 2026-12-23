@@ -70,7 +70,7 @@ Commands:
   - Render each to `docs/design/screens/7-profile-<n>.png` with `google-chrome --headless`. The owner picks the variant in the main session.
   - Then write the sizes of the picked variant and the glyph `Sliders` in `docs/design/README.md`.
   - Check: each render fits 1920 x 1080 with the performance bar, and the README holds the sizes of the picked variant.
-- [ ] 3.2 `UI` Needs: 2.3, 3.1. Writes: `M/profiles/ProfileEditor.kt`, `M/design/Glyphs.kt`, `D/profiles/**`, `app/src/debug/AndroidManifest.xml`.
+- [x] 3.2 `UI` Needs: 2.3, 3.1. Writes: `M/profiles/ProfileEditor.kt`, `M/design/Glyphs.kt`, `D/profiles/**`, `app/src/debug/AndroidManifest.xml`.
   - Build the editor composable of variant A, the glyph `Sliders`, and a debug gallery activity that shows the editor with a profile, with no profile, with the custom fan mode, and with the service off.
   - Check:
     - `./gw :app:testDebugUnitTest :app:assembleDebug` passes, and the import test passes.
@@ -114,7 +114,7 @@ Commands:
 - [x] 5.4 `logic` Needs: 5.1, 5.3. Writes: `openspec/changes/add-app-profiles/verification.md`.
   - Run each scenario of the specs of this change on the device with the release build.
   - Check: `verification.md` lists each scenario with its result and its evidence, or "owner session" for a scenario that needs a real game.
-- [ ] 5.5 `logic` Needs: 5.4. Writes: `openspec/changes/add-app-profiles/verification.md`.
+- [x] 5.5 `logic` Needs: 5.4. Writes: `openspec/changes/add-app-profiles/verification.md`.
   - Owner session: the owner makes a profile for a real emulator from the Overlay, with a controller style, plays, goes home, edits the profile from the Library, and looks at the section of the Device Page.
   - Check: `verification.md` holds what the owner saw for each step, and whether the emulator kept the controller after the style change.
 

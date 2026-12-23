@@ -45,5 +45,5 @@
 - [x] 5.1 Needs: 4.2. Writes: `D/probe/**`, `.scratch/checks/p5/**`.
   - Write the scripts for the checks of the design section "Device checks", ready to run.
 - [x] 5.2 Needs: 5.1 and the device. Writes: `openspec/changes/add-touch-schemes/verification.md`, `docs/device/touch-schemes.md`.
-  - Run each device check and each scenario of the specs.
-- [ ] 5.3 Needs: 5.2. Owner session: the owner makes a scheme for a real game, plays with it, and turns Game Assistant off.
+  - Run each device check and the scenarios that the stand-in game can show. `verification.md` lists the ones that did not run.
+- [x] 5.3 Needs: 5.2. Owner session: the owner makes a scheme for a real game, plays with it, and turns Game Assistant off.

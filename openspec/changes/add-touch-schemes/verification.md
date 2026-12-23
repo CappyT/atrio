@@ -28,8 +28,11 @@ The owner allowed restarts over adb on 2026-12-22.
 
 ## Not checked
 
-- Real fingers on the real buttons, and a real game: the owner session.
 - The editor row of a built-in scheme: no installed app has one. The reader and the model are tested.
 - The message for an app in portrait.
 - A wake soon after a screen timeout with no lock screen.
 - A restart of the Controller Driver: ADR 0002 forbids it. The JVM tests cover it.
+
+## Owner session
+
+On 2026-12-23 the owner tested this phase on the console and accepted it. The owner gave no result for each step.

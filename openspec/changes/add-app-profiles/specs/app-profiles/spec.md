@@ -9,7 +9,7 @@ An App Profile SHALL belong to one Android package. It SHALL hold a value or "do
 
 #### Scenario: Profile with two values
 - **WHEN** the owner saves a profile for Dolphin with the High Performance mode, the Sport fan mode, and "do not change" for the other values
-- **THEN** the profile of Dolphin holds those two values, and the editor shows "do not change" for the other four
+- **THEN** the profile of Dolphin holds those two values, and the editor shows "do not change" for each other row that shows
 
 #### Scenario: No value
 - **WHEN** each value in the editor is "do not change"
@@ -57,14 +57,18 @@ A change of a value that a profile can hold, made while a profile is active, SHA
 - **THEN** the brightness stays at 80%
 
 ### Requirement: The profile stays through a visit to the Device Page
-When the owner opens the Device Page from the Overlay, the profile SHALL stay active until the app comes back to the front or the owner goes home.
+When the owner opens the Device Page from the Overlay, the profile SHALL stay active until the app comes back to the front or the owner goes home. The profile SHALL end before that when the owner opens a vendor screen from the Device Page, when the page closes with no return to the app, and when the app does not come back within 3 seconds after Back. It SHALL then apply again when the app is in the front.
 
 #### Scenario: Device Page from the Overlay
 - **WHEN** Dolphin with its profile is in the front, and the owner opens the Device Page from the Overlay and goes back to Dolphin
 - **THEN** the device holds the values of the profile the whole time
 
+#### Scenario: Vendor screen from the Device Page
+- **WHEN** the owner opens the controller test from that Device Page
+- **THEN** the device holds the values of before Dolphin, and the values of the profile again when Dolphin is in the front
+
 ### Requirement: The values of before survive a restart
-Atrio SHALL keep the values of before on the device. When the process of Atrio starts again while no app with a profile is in the front, Atrio SHALL give them back.
+Atrio SHALL keep the values of before on the device. When the Overlay service starts again while no app with a profile is in the front, Atrio SHALL give them back.
 
 #### Scenario: Atrio restarts after a game
 - **WHEN** the process of Atrio ends while Dolphin with its profile is in the front, and the owner goes home after it starts again
@@ -89,7 +93,7 @@ The editor SHALL show the name of the app and one row for each value of the prof
 - **THEN** the profile is gone, and the device holds the values of before Dolphin
 
 ### Requirement: Speed of the custom fan mode in the editor
-The row of the speed of the custom fan mode SHALL show only while the fan mode row is the custom mode, and SHALL then hold a speed.
+The row of the speed of the custom fan mode SHALL show only while the fan mode row is the custom mode, and SHALL then hold a speed. With no speed in the profile, it SHALL start at the speed of the device in the custom mode, and at 50% in another mode.
 
 #### Scenario: Custom fan mode
 - **WHEN** the owner sets the fan mode row of the editor to the custom mode

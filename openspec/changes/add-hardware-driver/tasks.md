@@ -20,4 +20,6 @@
 ## 4. Device
 
 - [x] 4.1 Needs: 3.1. The checks 1 to 3 of the design, with Handheld Settings installed.
-- [ ] 4.2 Needs: 4.1 and the owner. The checks 4 and 5.
+- [x] 4.2 Needs: 4.1 and the owner. The check 4 of the design with Handheld Settings removed: fan, watchdog, charge, LEDs, haptics, buttons, swap file.
+- [ ] 4.3 The video output with an external display. The owner postponed it on 2026-12-23.
+- [ ] 4.4 `tools/handheld-settings restore` on the console. The owner keeps Handheld Settings removed, so it has run only with the fake adb.
