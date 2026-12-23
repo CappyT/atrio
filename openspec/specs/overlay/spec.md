@@ -22,7 +22,7 @@ When an app other than the Hub is in front and the screen is unlocked, a long pr
 - **THEN** the Overlay does not open
 
 ### Requirement: Layout
-The Overlay SHALL draw a veil over the app, the performance bar at the top left, the session panel at the bottom left and the Device Panel at the right. The Device Panel SHALL have the content and the behaviour of the Device Panel of the home screen.
+The Overlay SHALL draw a veil over the app, the performance bar at the top left, the session panel at the bottom left and the Device Panel at the right. While the owner edits a Touch Scheme, the scheme editor and the markers SHALL show in place of the two panels. While the owner places an element, only the markers and the legend SHALL show. The Device Panel SHALL have the content and the behaviour of the Device Panel of the home screen.
 
 #### Scenario: Overlay opens
 - **WHEN** the Overlay opens over an app
@@ -36,7 +36,7 @@ While the Overlay is open, no button press and no touch SHALL reach the app belo
 - **THEN** the Overlay runs the action in focus, and the game gets no key event
 
 ### Requirement: Close
-Back, the Device button, the resume row and a tap outside the two panels SHALL close the Overlay and give the focus back to the app. The Home button SHALL close the Overlay and show the home screen. The Overlay SHALL close when the screen turns off.
+Back, the Device button, the resume row and a tap outside the two panels SHALL close the Overlay and give the focus back to the app. While the profile editor shows in place of the session panel, Back SHALL return from the editor to the session panel. In the scheme editor, Back SHALL go back one page, and from the first page to the two panels. The Home button SHALL close the Overlay and show the home screen. The Overlay SHALL close when the screen turns off.
 
 #### Scenario: Back
 - **WHEN** the Overlay is open and the owner presses B
@@ -50,8 +50,12 @@ Back, the Device button, the resume row and a tap outside the two panels SHALL c
 - **WHEN** the Overlay is open and the screen turns off
 - **THEN** the Overlay is closed when the screen turns on again
 
+#### Scenario: Back in the profile editor
+- **WHEN** the profile editor shows in the Overlay and the owner presses B
+- **THEN** the session panel shows again, and the Overlay stays open
+
 ### Requirement: Focus between the panels
-In the Overlay, L1 SHALL move the focus to the session panel and R1 SHALL move it to the Device Panel. Only the panel with the focus SHALL show it. Up, down, left, right and confirm SHALL act in the panel with the focus.
+In the Overlay, L1 SHALL move the focus to the session panel and R1 SHALL move it to the Device Panel. While the profile editor shows in place of the session panel, L1 SHALL move the focus to the editor. While the scheme editor shows, L1 and R1 SHALL do nothing. Only the panel with the focus SHALL show it. Up, down, left, right and confirm SHALL act in the panel with the focus.
 
 #### Scenario: To the Device Panel
 - **WHEN** the session panel has the focus and the owner presses R1
@@ -66,7 +70,7 @@ In the Overlay, L1 SHALL move the focus to the session panel and R1 SHALL move i
 - **THEN** the device holds the Sport fan mode, and the game stays below the Overlay
 
 ### Requirement: Way to the Device Page
-In the Overlay, the options button SHALL close the Overlay and open the Device Page of the Hub, with either panel in focus. Back from that Device Page SHALL bring the app back to the front, in the state it had.
+In the Overlay, the options button SHALL close the Overlay and open the Device Page of the Hub, with either panel in focus. In the scheme editor the options button SHALL do nothing. Back from that Device Page SHALL bring the app back to the front, in the state it had.
 
 #### Scenario: All settings from the Overlay
 - **WHEN** the Device Panel of the Overlay has the focus and the owner presses X
@@ -92,7 +96,7 @@ The Device Panel of the Overlay SHALL show its legend of the home screen. The se
 - **THEN** its legend shows the buttons for the Device Panel and close
 
 ### Requirement: Touch in the Overlay
-Each action of the Overlay SHALL be possible with a touch: a tap on a row of the session panel, the touch actions of the Device Panel, and a tap outside the two panels to close the Overlay.
+Each action of the Overlay SHALL be possible with a touch: a tap on a row of the session panel, the touch actions of the Device Panel, and a tap outside the two panels to close the Overlay. While the owner places an element of a Touch Scheme, a touch SHALL place that element and SHALL NOT close the Overlay.
 
 #### Scenario: Tap the resume row
 - **WHEN** the Overlay is open and the owner taps the resume row

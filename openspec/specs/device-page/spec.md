@@ -7,7 +7,7 @@ The Device Page holds every Device Function of this phase, by section, with more
 ## Requirements
 
 ### Requirement: Page with sections
-The Device Page SHALL be a page with a side menu and these sections: performance, fan, lights, battery, controller, screen, commands. It SHALL work with the gamepad and with touch, as the settings page of Atrio does.
+The Device Page SHALL be a page with a side menu and these sections: performance, fan, lights, battery, controller, screen, commands, app profiles. It SHALL work with the gamepad and with touch, as the settings page of Atrio does.
 
 #### Scenario: Open the page
 - **WHEN** the owner opens the Device Page from the Device Panel
@@ -81,3 +81,14 @@ The commands section SHALL list the Command Tiles of the owner, and SHALL let th
 #### Scenario: No Command Tile
 - **WHEN** the owner has no Command Tile
 - **THEN** the section says how to add one
+
+### Requirement: App profiles section
+The app profiles section SHALL list each App Profile with the name of its app and its values, in the order of the names. Confirm on a profile SHALL open its editor. A profile of an app that is not installed SHALL stay in the list with its package name.
+
+#### Scenario: List
+- **WHEN** Dolphin and RetroArch have a profile and the owner opens the app profiles section
+- **THEN** the section shows Dolphin and RetroArch with their values
+
+#### Scenario: No profile
+- **WHEN** no app has a profile
+- **THEN** the section says how to make one: from the options of an app, or from the Overlay

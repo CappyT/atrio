@@ -115,11 +115,15 @@ The home screen SHALL show the temperature of the processor, the fan mode, the p
 - **THEN** that reading is hidden and the other readings stay
 
 ### Requirement: Options for the app in focus
-The home screen SHALL offer a menu for the app in focus with these actions: move it in the row, remove it from the Pinned Apps, hide it, open its system info page, and open the settings of Atrio.
+The home screen SHALL offer a menu for the app in focus with these actions: move it in the row, remove it from the Pinned Apps, hide it, edit its App Profile, open its system info page, and open the settings of Atrio.
 
 #### Scenario: Move a Pinned App
 - **WHEN** the owner chooses to move a Pinned App and presses right once, then confirms
 - **THEN** the app is one place to the right, and the order is the same after a restart of the Hub
+
+#### Scenario: App profile
+- **WHEN** the owner opens the options of a Pinned App and selects the app profile row
+- **THEN** the profile editor of that app opens
 
 ### Requirement: Home protection
 Atrio SHALL take over the vendor setting that asks for a second press of Home while the Overlay service is on. When the service comes on, and each time the vendor setting turns 1 while the service is on, Atrio SHALL copy the value 1 into the Home protection and SHALL set the vendor setting to 0. When the service goes off, Atrio SHALL write the Home protection back to the vendor setting.
