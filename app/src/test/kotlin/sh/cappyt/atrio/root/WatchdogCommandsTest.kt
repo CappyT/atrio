@@ -5,15 +5,20 @@ import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import sh.cappyt.atrio.driver.WatchdogCommands
 
-/** Runs the two commands in the wrapper of [RootShell] with a real shell. The loop here is a short stand-in. */
+/**
+ * Runs the two commands in the wrapper of [RootShell] with a real shell. The wrapper needs a substitution that mksh of the
+ * console and bash have, and dash, the `sh` of Ubuntu, does not. The loop here is a short stand-in.
+ */
 class WatchdogCommandsTest {
-    private fun exitCode(command: String): Int? {
-        val process = ProcessBuilder("sh", "-c", wrap(command)).start()
+    private fun exitCode(command: String): Int {
+        val process = ProcessBuilder("bash", "-c", wrap(command)).start()
         assertTrue(process.waitFor(3, TimeUnit.SECONDS), "the call waits for the loop")
-        return parseReply(process.inputStream.readBytes())?.exitCode
+        // With no reply each check for "not 0" would pass with nothing checked.
+        return assertNotNull(parseReply(process.inputStream.readBytes()), "the shell gave no reply").exitCode
     }
 
     @Test
