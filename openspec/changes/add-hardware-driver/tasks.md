@@ -1,6 +1,6 @@
 # Tasks
 
-`design.md` holds every decision. The prefixes and the rules for a device script are in `openspec/changes/add-app-profiles/tasks.md` and `CLAUDE.md`. Groups 1 to 3 need no device.
+`design.md` holds every decision. The prefixes and the rules for a device script are in `openspec/changes/archive/2026-12-23-add-app-profiles/tasks.md` and `CLAUDE.md`. Groups 1 to 3 need no device.
 
 ## 1. Rules
 

@@ -4,7 +4,7 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 
 ## Spec
 
-- Phases 1, 2 and 3 are archived: `openspec/changes/archive/2026-12-18-add-home-hub/`, `openspec/changes/archive/2026-12-18-add-device-panel/` and `openspec/changes/archive/2026-12-21-add-overlay/`. `openspec/specs/` holds the current requirements. A new phase starts with `openspec new change <name>`, and each brief names its change. `tasks.md` gives each task its Writes list and its Check. `design.md` holds every decision.
+- Phases 1 to 5 are archived in `openspec/changes/archive/`. Phase 6 (`add-hardware-driver`) and phase 7 (`add-tuning`) are open: only checks of the owner are left. `openspec/specs/` holds the current requirements. A new phase starts with `openspec new change <name>`, and each brief names its change. `tasks.md` gives each task its Writes list and its Check. `design.md` holds every decision.
 - Write only the paths of your task. An undecided point, or a needed change in another path, is a question for the orchestrator: stop and report it.
 
 ## Build
@@ -29,14 +29,16 @@ Atrio is the home app (the Hub) of one Retroid Pocket 6. Terms are in `GLOSSARY.
 - Save a screenshot with `adb exec-out screencap -p > .scratch/checks/<task>-<name>.png`, and look at it.
 - Atrio is the home app of the owner: the release build of `main` holds the home role, and its store holds the Pinned Apps of the owner. Read the holder with `adb shell dumpsys role`. The rollback command is in `README.md`.
 - Both build types use one key, so `adb install -r` of the debug or the release APK keeps the store and the home role. Never run `pm clear sh.cappyt.atrio` or `adb uninstall sh.cappyt.atrio`.
-- End each device script with the build of the owner installed, Atrio as the holder of the home role, and each device setting at the value it had before the script. The build of the owner is the release build of phase 5, which waits for the owner session of phases 4 and 5: `adb install -r <main checkout>/.scratch/keep/atrio-phase5-candidate.apk`. With it, the start state of a script has the Overlay service in `enabled_accessibility_services` and the vendor key `prevent_press_home_accidentally` at 0.
-- The last accepted build is the one of phase 3, `.scratch/keep/atrio-phase3-candidate.apk`. It crashes once at a restart of the console and loses the home role. The accepted build of phase 2 is `.scratch/keep/atrio-phase2-candidate.apk`: it is the rollback, with the steps of `README.md` section "Roll back". The accepted build of phase 1 is `.scratch/keep/atrio-release.apk`. Only the orchestrator replaces a file of `.scratch/keep/`. A build of a branch never stays on the device.
+- End each device script with the build of the owner installed, Atrio as the holder of the home role, and each device setting at the value it had before the script. The build of the owner is `.scratch/keep/atrio-phase7-candidate.apk` of the main checkout: `adb install -r <main checkout>/.scratch/keep/atrio-phase7-candidate.apk`. With it, the start state of a script has the Overlay service in `enabled_accessibility_services` and the vendor key `prevent_press_home_accidentally` at 0.
+- Handheld Settings is removed for the user since 2026-12-23, and Atrio drives the fan. Never install a build of phase 5 or lower in this state: nobody would run the fan. Run `tools/with-device tools/handheld-settings restore` first. The older builds are in `.scratch/keep/`. Only the orchestrator replaces a file there. A build of a branch never stays on the device.
 - `connectedDebugAndroidTest` removes the app and its store at its end: only the orchestrator runs it. To run one instrumented test class, install the debug APK and the test APK with `adb install -r` and run `adb shell am instrument -w -e class <class> sh.cappyt.atrio.test/androidx.test.runner.AndroidJUnitRunner`.
 - While the Overlay service of Atrio is on, `am force-stop sh.cappyt.atrio` and `am kill` do not end its process. To restart Atrio, write `enabled_accessibility_services` without `sh.cappyt.atrio/.OverlayService`, run `am force-stop sh.cappyt.atrio`, write the list with the entry again, then start the Hub.
 - `input keyevent 3` skips the accessibility key filter of Atrio. A check of the Home button writes `KEY_HOME` into the controller node: `sendevent /dev/input/event7 1 102 1`, `sendevent /dev/input/event7 0 0 0`, then the same with the value 0.
 - `adb reboot` only for a check that needs a restart, and only by the orchestrator (allowed by the owner on 2026-12-22). Wait 14 s after a `pm` command before it: Android writes the package state late. After the start, check the home role, the crash log and the fan.
-- `com.rp.settings` drives the fan. Remove it only with `tools/handheld-settings`, only with the owner present, and run its `restore` before you install a build of phase 5 or lower.
-- The cable makes Handheld Settings show the dialog "Use USB for" over the app in front. `usb_dialog` in `.scratch/checks/p5/lib.sh` closes it.
+- Remove `com.rp.settings` only with `tools/handheld-settings`, and only with the owner present.
+- The library `.scratch/checks/p5/lib.sh` installs the build of phase 5 at its end: do not use it while Handheld Settings is removed. `.scratch/checks/p6/lib6.sh` is for this state.
+- The shell of the console counts with 32 bits: `$((4096 * 1048576))` is 0.
+- With Handheld Settings installed, the cable makes it show the dialog "Use USB for" over the app in front. `usb_dialog` in `.scratch/checks/p5/lib.sh` closes it.
 - A press that must go through the Controller Driver comes from a virtual pad: `.scratch/checks/p5/pad.sh`.
 
 ## Sandbox
