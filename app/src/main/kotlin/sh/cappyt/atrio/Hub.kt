@@ -150,7 +150,7 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     val gyro: GyroAccess = ProcessWide.hardwareDriver(appContext).let { driver ->
         GyroControl(driver::gyro, driver::setGyro, CoroutineScope(scope.coroutineContext + Dispatchers.IO)) {
             say(appContext.getString(R.string.parity_not_changed))
-        }
+        }.also { gyro -> scope.launch { driver.controller.collect { gyro.refresh() } } }
     }
 
     /** Returns whether the system reports the asked state. It runs to its end also when the page is gone. */

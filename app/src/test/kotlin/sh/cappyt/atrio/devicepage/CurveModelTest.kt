@@ -31,9 +31,19 @@ class CurveModelTest {
 
     @Test
     fun aTouchPutsTheColumnAtTheFinger() {
-        assertEquals(listOf(20, 20, 60, 70, 100), fan.touched(2, 0.61f).values)
-        assertEquals(20, fan.touched(2, -1f).values[2])
-        assertEquals(listOf(-10, 10, 0), listOf(0f, 1f, 0.5f).map { sound.touched(3, it).values[3] })
+        assertEquals(listOf(20, 20, 60, 70, 100), fan.touched(2, 0.61f, true).values)
+        assertEquals(20, fan.touched(2, -1f, true).values[2])
+        assertEquals(listOf(-10, 10, 0), listOf(0f, 1f, 0.5f).map { sound.touched(3, it, true).values[3] })
+    }
+
+    @Test
+    fun aFingerThatPassesALowPlaceLeavesTheOtherPoints() {
+        val low = fan.touched(3, 0f, true)
+        assertEquals(listOf(20, 20, 20, 20, 100), low.values)
+        assertEquals(listOf(20, 20, 45, 80, 100), low.touched(3, 0.8f, false).values)
+        // The next gesture starts from the new curve.
+        val next = low.touched(3, 0.8f, false).touched(2, 1f, true).touched(2, 0.5f, false)
+        assertEquals(listOf(20, 20, 50, 80, 100), next.values)
     }
 
     @Test

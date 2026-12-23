@@ -28,18 +28,18 @@ private const val TRACK_ALPHA = 0.14f
 class CurveColumn(val value: String, val label: String, val share: Float, val zero: Float = 0f)
 
 /**
- * A curve as columns with a value over each one and a label under it. A touch or a drag gives [onTouch] the column and
- * the share of its height.
+ * A curve as columns with a value over each one and a label under it. A touch or a drag gives [onTouch] the column, the
+ * share of its height, and whether it is the first place of the gesture.
  */
 @Composable
-fun CurveEditor(columns: List<CurveColumn>, selected: Int, onTouch: (column: Int, share: Float) -> Unit, modifier: Modifier = Modifier) {
+fun CurveEditor(columns: List<CurveColumn>, selected: Int, onTouch: (column: Int, share: Float, first: Boolean) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        columns.forEachIndexed { index, column -> Bar(column, index == selected, { onTouch(index, it) }, Modifier.weight(1f).fillMaxHeight()) }
+        columns.forEachIndexed { index, column -> Bar(column, index == selected, { share, first -> onTouch(index, share, first) }, Modifier.weight(1f).fillMaxHeight()) }
     }
 }
 
 @Composable
-private fun Bar(column: CurveColumn, focused: Boolean, onShare: (Float) -> Unit, modifier: Modifier) {
+private fun Bar(column: CurveColumn, focused: Boolean, onShare: (Float, Boolean) -> Unit, modifier: Modifier) {
     val accent = LocalComponentColors.current.accent
     val focus = progress(focused)
     val share by rememberUpdatedState(onShare)
@@ -52,10 +52,10 @@ private fun Bar(column: CurveColumn, focused: Boolean, onShare: (Float) -> Unit,
                 .background(Palette.Paper.copy(alpha = TRACK_ALPHA), shape)
                 .pointerInput(Unit) {
                     awaitEachGesture {
-                        share(1f - awaitFirstDown().position.y / size.height)
+                        share(1f - awaitFirstDown().position.y / size.height, true)
                         do {
                             val change = awaitPointerEvent().changes.first()
-                            if (change.pressed) share(1f - change.position.y / size.height)
+                            if (change.pressed) share(1f - change.position.y / size.height, false)
                             change.consume()
                         } while (change.pressed)
                     }

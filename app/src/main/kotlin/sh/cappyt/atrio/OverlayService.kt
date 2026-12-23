@@ -33,6 +33,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -239,8 +240,9 @@ class OverlayService : AccessibilityService() {
         /** Whether a key that a restart ends is on. */
         private fun isOn(text: String?): Boolean = ClockLimits.read(text, ClockLimits.bootId()) == 1
 
+        /** Repeats until the Root Helper did it. A newer state cancels it. */
         private suspend fun turnOff(key: String) {
-            ProcessWide.root.run("settings put system $key 0", 5.seconds)
+            while ((ProcessWide.root.run("settings put system $key 0", 5.seconds) as? RootResult.Output)?.exitCode != 0) delay(2.seconds)
         }
 
         /** The mouse mode of Atrio, or null while it is off or Handheld Settings is installed. */
@@ -254,7 +256,7 @@ class OverlayService : AccessibilityService() {
             val assistant = ProcessWide.gameAssistant(this@OverlayService).state
             combine(vendor.observe(VendorKeys.Mouse), assistant, vendorInstalled) { on, game, there ->
                 (game == true || there == true) && isOn(on)
-            }.distinctUntilChanged().collect { if (it) turnOff(VendorKeys.Mouse) }
+            }.distinctUntilChanged().collectLatest { if (it) turnOff(VendorKeys.Mouse) }
         }
 
         // The keeper releases it at a screen off, at the key and at its stop.

@@ -152,6 +152,35 @@ class SchemeDriverTest {
     }
 
     @Test
+    fun aStopSendsTheEmptySchemeAgainWhenACallFails() = runTest {
+        val rig = rig()
+        rig.front.value = ProfileFront.App(game)
+        rig.own.value = MouseSettings()
+        settle()
+        rig.sends()
+        rig.client.current.failing = 2
+        rig.driver.detach()
+        settle()
+        assertEquals(listOf("fail", "fail", "empty", "close"), rig.sends())
+    }
+
+    /** The mouse scheme arrived, then a change of its speed failed: it still is in the Controller Driver. */
+    @Test
+    fun aMouseSchemeAfterAFailedChangeDoesNotStayEither() = runTest {
+        val rig = rig()
+        rig.front.value = ProfileFront.App(game)
+        rig.own.value = MouseSettings()
+        settle()
+        rig.client.current.failing = 4
+        rig.own.value = MouseSettings(pointer = 80)
+        settle()
+        rig.sends()
+        rig.assistant.value = true
+        settle()
+        assertEquals(listOf("empty", "close"), rig.sends())
+    }
+
+    @Test
     fun theMouseSchemeDoesNotStayWhenGameAssistantComesOn() = runTest {
         val rig = rig()
         rig.front.value = ProfileFront.App(game)

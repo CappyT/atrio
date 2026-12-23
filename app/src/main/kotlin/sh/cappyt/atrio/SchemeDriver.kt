@@ -118,6 +118,9 @@ class SchemeDriver(
     private var sent: SchemeTarget? = null
     private var mouseSeen = false
 
+    // True from the send of a mouse scheme until another scheme arrived.
+    private var mouseMayStay = false
+
     init {
         scope.launch {
             for (request in queue) {
@@ -239,7 +242,9 @@ class SchemeDriver(
             val target = input?.let(::schemeFor) ?: return
             if (connection === sentOn && target == sent) return
             sent = null
+            if (target.header != null) mouseMayStay = true
             if (connection.clearInputs() && connection.send(target)) {
+                mouseMayStay = target.header != null
                 sentOn = connection
                 sent = target
                 return
@@ -257,11 +262,14 @@ class SchemeDriver(
      * scheme of Atrio must not stay: Game Assistant replaces it only at the next change of the app in front.
      */
     private suspend fun release() {
-        if ((gameAssistant.value != true || sent?.header != null) && !readMouseMode()) {
-            val connection = withTimeoutOrNull(ConnectLimit) { client.connection.first { it != null } }
-            if (connection != null) {
-                connection.clearInputs()
-                connection.send(SchemeTarget.Empty)
+        if ((gameAssistant.value != true || mouseMayStay) && !readMouseMode()) {
+            for (attempt in 0..RETRIES) {
+                if (attempt > 0) delay(RetryAfter)
+                val connection = withTimeoutOrNull(ConnectLimit) { client.connection.first { it != null } } ?: break
+                if (connection.clearInputs() && connection.send(SchemeTarget.Empty)) {
+                    mouseMayStay = false
+                    break
+                }
             }
         }
         client.close()

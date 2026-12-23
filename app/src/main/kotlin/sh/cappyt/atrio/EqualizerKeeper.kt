@@ -88,7 +88,12 @@ class AndroidEqualizer(onControl: () -> Unit) : SoundEffect {
     override val bands: List<Int> = List(effect.numberOfBands.toInt()) { effect.getCenterFreq(it.toShort()) / 1000 }
     override val range: IntRange = effect.bandLevelRange.let { it[0]..it[1] }
 
-    override fun hasControl(): Boolean = effect.hasControl()
+    // A dead effect answers "no control" too. A read of a level throws on it, and works while another app has the control.
+    override fun hasControl(): Boolean {
+        if (effect.hasControl()) return true
+        effect.getBandLevel(0)
+        return false
+    }
 
     override fun apply(levels: List<Int>) {
         levels.forEachIndexed { band, level -> effect.setBandLevel(band.toShort(), level.toShort()) }

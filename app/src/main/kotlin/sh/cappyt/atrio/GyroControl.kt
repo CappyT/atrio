@@ -28,7 +28,8 @@ class GyroControl(
             for (config in writes) {
                 if (write(config)) continue
                 failed()
-                current.value = read()
+                // A newer value can wait in the queue.
+                current.compareAndSet(config, read())
             }
         }
     }

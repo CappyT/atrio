@@ -107,6 +107,9 @@ class HardwareDriver(
     @Volatile
     private var notice: (DriverNotice) -> Unit = {}
 
+    /** The connection to the Controller Driver, null while the driver does not work. */
+    val controller: StateFlow<InputConnection?> get() = input.connection
+
     /** Null while the driver does not work or the Controller Driver does not answer. */
     fun gyro(): GyroConfig? = input.connection.value?.gyro()
 

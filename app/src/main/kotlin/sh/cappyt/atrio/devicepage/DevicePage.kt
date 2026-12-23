@@ -284,8 +284,6 @@ fun DevicePage(hub: Hub) {
         onPauseOrDispose {}
     }
     val driver by hub.driverWorks.collectAsState()
-    // The Controller Driver answers only while the driver of Atrio works.
-    LaunchedEffect(driver) { hub.gyro.refresh() }
     val preset by functions.equalizerPreset.state.collectAsState()
     val shown = Shown(missing, driver, ownCurve = preset == OWN_PRESET)
     val visible = sections(shown)
@@ -295,6 +293,7 @@ fun DevicePage(hub: Hub) {
     // The answer with the focus, while the page asks about the Back button: 0 keeps it.
     var backQuestion by remember { mutableStateOf<Int?>(null) }
     val gyroConfig by hub.gyro.state.collectAsState()
+    val service by hub.overlayConnected.collectAsState()
     val tiles by hub.commandTiles.tiles.collectAsState()
     var editor by rememberSaveable(stateSaver = EditorSaver) { mutableStateOf<Editor?>(null) }
     val inCommands = section == Section.Commands
@@ -365,6 +364,7 @@ fun DevicePage(hub: Hub) {
     val cannotOpen = stringResource(R.string.devicepage_cannot_open)
 
     val mouseNeedsOff = stringResource(R.string.parity_mouse_needs_off)
+    val notChanged = stringResource(R.string.parity_not_changed)
 
     fun write(state: CurveState) {
         when (state.kind) {
@@ -400,7 +400,11 @@ fun DevicePage(hub: Hub) {
 
     fun stepGyro(control: Control, direction: Int) {
         val field = gyroField(control) ?: return
-        val config = hub.gyro.state.value ?: return
+        val config = hub.gyro.state.value
+        if (config == null) {
+            hub.say(notChanged)
+            return
+        }
         hub.gyro.set(field.set(config, (field.place(config) + direction).coerceIn(0, field.last)))
     }
 
@@ -617,11 +621,12 @@ fun DevicePage(hub: Hub) {
                     CurveEditor(
                         columns = curveColumns(state),
                         selected = state.column,
-                        onTouch = { column, share -> curve?.let { change(it.touched(column, share)) } },
+                        onTouch = { column, share, first -> curve?.let { change(it.touched(column, share, first)) } },
                         modifier = Modifier.weight(1f),
                     )
                 }
             } else {
+                if (!service && rows.any { it.driver }) Line(stringResource(R.string.parity_needs_service))
                 key(section) {
                     RowList(rows.size, current.row.takeIf { current.inContent }, key = { rows[it].name }) { index, focused ->
                         val control = rows[index]
@@ -838,7 +843,8 @@ private fun SwitchItem(hub: Hub, functions: DeviceFunctions, control: Control, f
     val service by hub.overlayConnected.collectAsState()
     val usable by hub.mouseUsable.collectAsState()
     val held by hub.equalizerHeld.collectAsState()
-    val needsService = control in setOf(Control.MouseMode, Control.KeepAwake, Control.ForceLandscape, Control.Equalizer)
+    // A row of the driver has one line for its whole section.
+    val needsService = control == Control.KeepAwake || control == Control.Equalizer
     val line = when {
         needsService && !service -> R.string.parity_needs_service
         control == Control.MouseMode -> if (usable) R.string.parity_mouse_line else R.string.parity_mouse_needs_off

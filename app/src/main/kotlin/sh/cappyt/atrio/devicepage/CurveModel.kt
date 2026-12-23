@@ -11,8 +11,11 @@ enum class CurveKind(val control: Control, val default: List<Int>, val lowest: I
     Equalizer(Control.EqualizerCurve, List(EqualizerRules.Frequencies.size) { 0 }, -EqualizerRules.MaxGain, EqualizerRules.MaxGain),
 }
 
-/** An open curve: its [values], one for each column, and the column with the focus. */
-data class CurveState(val kind: CurveKind, val values: List<Int>, val column: Int = 0)
+/**
+ * An open curve: its [values], one for each column, and the column with the focus. [grabbed] holds the values from the
+ * start of a touch.
+ */
+data class CurveState(val kind: CurveKind, val values: List<Int>, val column: Int = 0, val grabbed: List<Int>? = null)
 
 /** [state] is null when the curve closes. */
 data class CurveHandled(val state: CurveState?, val outcome: Outcome)
@@ -26,9 +29,13 @@ fun CurveState.moved(steps: Int): CurveState = copy(
     },
 )
 
-/** A touch in [column] at [share] of its height, 0 at the bottom. */
-fun CurveState.touched(column: Int, share: Float): CurveState {
-    val at = copy(column = column.coerceIn(values.indices))
+/**
+ * A touch in [column] at [share] of its height, 0 at the bottom. Each place of one gesture counts from the curve at its
+ * [first] touch, so a finger that passes a low place does not pull the other points down with it.
+ */
+fun CurveState.touched(column: Int, share: Float, first: Boolean): CurveState {
+    val from = if (first) values else grabbed ?: values
+    val at = copy(values = from, column = column.coerceIn(values.indices), grabbed = from)
     val asked = kind.lowest + (kind.highest - kind.lowest) * share.coerceIn(0f, 1f)
     val step = if (kind == CurveKind.Fan) FanCurve.STEP else 1
     return at.moved(Math.round((asked - at.values[at.column]) / step))
