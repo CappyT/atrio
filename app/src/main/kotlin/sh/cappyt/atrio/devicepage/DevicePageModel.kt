@@ -46,7 +46,9 @@ enum class Control(val section: Section, val kind: Kind) {
     ScreenBrightness(Section.Screen, Kind.Slider),
 }
 
-fun controls(section: Section): List<Control> = Control.entries.filter { it.section == section }
+/** The rows of [section]. A row that opens a screen of an app in [missing] does not show: it would open nothing. */
+fun controls(section: Section, missing: Set<String> = emptySet()): List<Control> =
+    Control.entries.filter { it.section == section && vendorScreen(it)?.packageName !in missing }
 
 const val CUSTOM_FAN_MODE = 6
 
@@ -69,9 +71,9 @@ sealed interface Run {
 /** The answer of the page to an action: the new focus, the outcome, and what to run. */
 data class Handled(val focus: MenuFocus, val outcome: Outcome, val run: Run? = null)
 
-fun handle(action: Action, focus: MenuFocus, state: (Control) -> ControlState): Handled {
+fun handle(action: Action, focus: MenuFocus, state: (Control) -> ControlState, missing: Set<String> = emptySet()): Handled {
     val sections = Section.entries.size
-    val rows = controls(Section.entries[focus.entry.coerceIn(0, sections - 1)])
+    val rows = controls(Section.entries[focus.entry.coerceIn(0, sections - 1)], missing)
     val from = FocusMenu.clamp(focus, sections, rows.size)
     val control = if (from.inContent) rows[from.row] else null
 
@@ -120,9 +122,9 @@ enum class LegendItem(val action: Action, val text: Int) {
 }
 
 /** The actions that work with [focus]. */
-fun legend(focus: MenuFocus): List<LegendItem> {
+fun legend(focus: MenuFocus, missing: Set<String> = emptySet()): List<LegendItem> {
     val sections = Section.entries.size
-    val rows = controls(Section.entries[focus.entry.coerceIn(0, sections - 1)])
+    val rows = controls(Section.entries[focus.entry.coerceIn(0, sections - 1)], missing)
     val at = FocusMenu.clamp(focus, sections, rows.size)
     val first = when {
         !at.inContent -> LegendItem.Select.takeIf { rows.isNotEmpty() }

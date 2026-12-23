@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.combine
@@ -213,7 +214,12 @@ fun DevicePage(hub: Hub) {
         mutableStateOf(start?.let { MenuFocus(it.section.ordinal, inContent = true) } ?: MenuFocus())
     }
     val section = Section.entries[focus.entry.coerceIn(Section.entries.indices)]
-    val rows = controls(section)
+    var missing by remember { mutableStateOf(hub.missingVendorApps()) }
+    LifecycleResumeEffect(hub) {
+        missing = hub.missingVendorApps()
+        onPauseOrDispose {}
+    }
+    val rows = controls(section, missing)
     val tiles by hub.commandTiles.tiles.collectAsState()
     var editor by rememberSaveable(stateSaver = EditorSaver) { mutableStateOf<Editor?>(null) }
     val inCommands = section == Section.Commands
@@ -342,7 +348,7 @@ fun DevicePage(hub: Hub) {
         } else if (inProfiles) {
             profilesApply(handleProfiles(action, ProfilesState(focus, profileSession), profileEntries, openEntry))
         } else {
-            val handled = handle(action, current, ::state)
+            val handled = handle(action, current, ::state, missing)
             focus = handled.focus
             handled.run?.let(::run)
             handled.outcome
@@ -378,7 +384,7 @@ fun DevicePage(hub: Hub) {
     val items = when {
         inCommands -> commandLegend(CommandsState(current, editor), tiles).map { it.action to it.text }
         inProfiles -> profilesLegend(profilesState, profileEntries.size).map { it.action to it.text }
-        else -> legend(current).map { it.action to it.text }
+        else -> legend(current, missing).map { it.action to it.text }
     }
 
     val entries = Section.entries.map { MenuEntry(stringResource(it.title), rememberVectorPainter(it.glyph)) }

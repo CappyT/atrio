@@ -130,6 +130,10 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
 
     fun refreshGameAssistant() = assistant.refresh()
 
+    /** The vendor apps whose screens do not open: not installed for this user, or off. */
+    fun missingVendorApps(): Set<String> = setOf(HardwareDriver.HANDHELD_SETTINGS, GAME_ASSISTANT)
+        .filterTo(mutableSetOf()) { packageInfo(appContext.packageManager, it)?.enabled != true }
+
     /** Returns whether the system reports the asked state. It runs to its end also when the page is gone. */
     suspend fun switchGameAssistant(on: Boolean): Boolean =
         ProcessWide.scope.async { ProcessWide.switchGameAssistant(appContext, on) }.await()

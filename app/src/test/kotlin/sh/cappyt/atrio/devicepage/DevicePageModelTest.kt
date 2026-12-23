@@ -78,15 +78,15 @@ class DevicePageModelTest {
     @Test
     fun leftAtTheFirstValueDoesNothing() {
         val focus = on(Section.Fan, Control.FanMode)
-        assertEquals(Handled(focus, Outcome.Silent), handle(Action.MoveLeft, focus) { ControlState(0, 4) })
+        assertEquals(Handled(focus, Outcome.Silent), handle(Action.MoveLeft, focus, { ControlState(0, 4) }))
         val slider = on(Section.Fan, Control.FanSpeed)
-        assertEquals(Handled(slider, Outcome.Silent), handle(Action.MoveLeft, slider) { ControlState(0, 20) })
+        assertEquals(Handled(slider, Outcome.Silent), handle(Action.MoveLeft, slider, { ControlState(0, 20) }))
     }
 
     @Test
     fun rightAtTheLastValueDoesNothing() {
         val focus = on(Section.Fan, Control.FanMode)
-        assertEquals(Handled(focus, Outcome.Silent), handle(Action.MoveRight, focus) { ControlState(4, 4) })
+        assertEquals(Handled(focus, Outcome.Silent), handle(Action.MoveRight, focus, { ControlState(4, 4) }))
     }
 
     @Test
@@ -124,6 +124,20 @@ class DevicePageModelTest {
         val focus = on(Section.Fan, Control.SmartCurve)
         assertEquals(Handled(MenuFocus(fan, false, 3), Outcome.Moved), handle(Action.MoveLeft, focus, middle))
         assertEquals(Handled(focus, Outcome.Silent), handle(Action.MoveRight, focus, middle))
+    }
+
+    @Test
+    fun aRowOfAMissingVendorAppDoesNotShow() {
+        val gone = setOf("com.rp.settings", "com.rp.gameassistant")
+        assertEquals(listOf(Control.FanMode, Control.FanSpeed, Control.FanSource), controls(Section.Fan, gone))
+        assertEquals(listOf(Control.ControllerStyle, Control.TriggerMode), controls(Section.Controller, gone))
+        assertEquals(
+            listOf(Control.ControllerStyle, Control.TriggerMode, Control.ControllerTest),
+            controls(Section.Controller, setOf("com.rp.settings")),
+        )
+        val last = MenuFocus(Section.Controller.ordinal, true, 1)
+        assertEquals(Handled(last, Outcome.Silent), handle(Action.MoveDown, last, middle, gone))
+        assertEquals(listOf(LegendItem.Back), legend(last, gone))
     }
 
     @Test

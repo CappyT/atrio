@@ -214,14 +214,14 @@ class ScriptsTest {
     @Test
     fun aMissingAWrongAndARefusedFileAreCreated() {
         swapCommands("exit 0")
-        assertEquals(0 to "created", swap())
+        assertEquals(0 to "created, before: size none", swap())
         assertEquals(2L * 1048576, swap.length())
         swap.writeText("short")
-        assertEquals(0 to "created", swap())
+        assertEquals(0 to "created, before: size 5", swap())
         // The first call refuses the old file, and the second one takes the new file.
-        swapCommands("[ \$(grep -c on $root/calls) -gt 1 ]")
+        swapCommands("[ \$(grep -c on $root/calls) -gt 1 ] || { echo busy; exit 1; }")
         File(root, "calls").delete()
-        assertEquals(0 to "created", swap())
+        assertEquals(0 to "created, before: busy", swap())
     }
 
     @Test
