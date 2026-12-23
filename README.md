@@ -40,7 +40,7 @@ Atrio can take over from three of the apps that come with the console:
 
 You decide how far to go. Out of the box Atrio is only the home screen, and the other two apps keep working next to it. You turn off Game Assistant from the settings of Atrio, and you can remove Handheld Settings with one command. Both can come back at any time.
 
-Without Handheld Settings you lose a few things that Atrio doesn't have: the editor for the fan curve, button remapping, stick calibration, the equalizer and the mouse mode. Video output to a TV isn't tested yet.
+Without Handheld Settings you lose a few things that Atrio doesn't have: the editor for the fan curve, button remapping, dead zones, gyro aiming and the mouse mode. Video output to a TV isn't tested yet.
 
 [How to replace them](docs/usage.md#replace-the-stock-apps), step by step.
 
@@ -61,9 +61,15 @@ Atrio has no internet permission: nothing leaves the console.
 adb install atrio-*.apk
 ```
 
-3. Open Atrio from the app list.
+3. Make it your home screen: in the Android settings, open Apps, Default apps, Home app, and choose Atrio. Then press Home. Atrio isn't in the app list, because it is a home screen.
 
-On the first start Atrio becomes the home screen and turns on its accessibility service, which it needs to react to the Home button.
+With a computer you can do step 3 like this:
+
+```sh
+adb shell am start -n sh.cappyt.atrio/.HomeActivity
+```
+
+On the first start Atrio sets itself as the home screen and turns on its accessibility service, which it needs to react to the Home button.
 
 [How to use it](docs/usage.md) explains the buttons and each feature.
 
