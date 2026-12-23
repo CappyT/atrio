@@ -17,7 +17,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import sh.cappyt.atrio.driver.MouseScheme
+import sh.cappyt.atrio.driver.MouseSettings
 import sh.cappyt.atrio.profiles.ProfileFront
+import sh.cappyt.atrio.schemes.SchemeHeader
 import sh.cappyt.atrio.schemes.SchemeJson
 import sh.cappyt.atrio.schemes.TouchScheme
 import sh.cappyt.atrio.store.HubStore
@@ -26,7 +29,7 @@ import sh.cappyt.atrio.store.HubStore
 interface SchemeConnection {
     fun clearInputs(): Boolean
 
-    fun send(scheme: TouchScheme, packageName: String?): Boolean
+    fun send(target: SchemeTarget): Boolean
 }
 
 /** The bind to the Controller Driver. [connection] is null while there is no binder. */
@@ -38,27 +41,36 @@ interface SchemeClient {
     fun close()
 }
 
-/** What decides the scheme. [front] is null before the service knows the app in front. */
+/**
+ * What decides the scheme. [front] is null before the service knows the app in front. [mouseMode] is the mouse mode of the
+ * vendor, and [mouse] the one of Atrio, null while it is off.
+ */
 data class SchemeInput(
     val front: ProfileFront?,
     val overlayPresent: Boolean,
     val unlocked: Boolean,
     val mouseMode: Boolean,
     val schemes: Map<String, String>,
+    val mouse: MouseSettings? = null,
 )
 
-/** A scheme and its app. The empty scheme has no app. */
-data class SchemeTarget(val packageName: String?, val scheme: TouchScheme) {
+/** A scheme and its app. The empty scheme has no app, and the mouse scheme has a [header] of its own. */
+data class SchemeTarget(val packageName: String?, val scheme: TouchScheme, val header: SchemeHeader? = null) {
     companion object {
         val Empty = SchemeTarget(null, TouchScheme.Empty)
     }
 }
+
+internal const val FACTORY_TEST = "com.rp.factorytest"
 
 /** The scheme for [input], or null while the vendor mouse mode owns the Controller Driver. */
 fun schemeFor(input: SchemeInput): SchemeTarget? {
     if (input.mouseMode) return null
     if (input.overlayPresent || !input.unlocked) return SchemeTarget.Empty
     val name = (input.front as? ProfileFront.App)?.packageName ?: return SchemeTarget.Empty
+    // The calibration needs the plain sticks.
+    if (name == FACTORY_TEST) return SchemeTarget.Empty
+    if (input.mouse != null) return SchemeTarget(null, MouseScheme.scheme(input.mouse), MouseScheme.Header)
     val scheme = input.schemes[name]?.let(SchemeJson::scheme)?.takeIf { it.on && it.elements.isNotEmpty() }
     return if (scheme == null) SchemeTarget.Empty else SchemeTarget(name, scheme)
 }
@@ -132,6 +144,7 @@ class SchemeDriver(
         overlayPresent: Flow<Boolean>,
         unlocked: Flow<Boolean>,
         mouseMode: Flow<Boolean>,
+        mouse: Flow<MouseSettings?>,
         say: (String) -> Unit,
     ) {
         collecting?.cancel()
@@ -142,7 +155,10 @@ class SchemeDriver(
         this.say = say
         val schemes = store.state.map { it.schemes }
         collecting = scope.launch {
-            combine(front, overlayPresent, unlocked, mouseMode, schemes, ::SchemeInput).distinctUntilChanged().collect {
+            val state = combine(front, overlayPresent, unlocked, mouseMode, schemes) { app, overlay, open, vendor, stored ->
+                SchemeInput(app, overlay, open, vendor, stored)
+            }
+            combine(state, mouse) { input, settings -> input.copy(mouse = settings) }.distinctUntilChanged().collect {
                 synchronized(this@SchemeDriver) {
                     if (session === mine) {
                         input = it
@@ -223,7 +239,7 @@ class SchemeDriver(
             val target = input?.let(::schemeFor) ?: return
             if (connection === sentOn && target == sent) return
             sent = null
-            if (connection.clearInputs() && connection.send(target.scheme, target.packageName)) {
+            if (connection.clearInputs() && connection.send(target)) {
                 sentOn = connection
                 sent = target
                 return
@@ -236,13 +252,16 @@ class SchemeDriver(
         }
     }
 
-    /** Game Assistant sends its own scheme when it is on, and the mouse mode belongs to Handheld Settings. */
+    /**
+     * Game Assistant sends its own scheme when it is on, and the vendor mouse mode belongs to Handheld Settings. A mouse
+     * scheme of Atrio must not stay: Game Assistant replaces it only at the next change of the app in front.
+     */
     private suspend fun release() {
-        if (gameAssistant.value != true && !readMouseMode()) {
+        if ((gameAssistant.value != true || sent?.header != null) && !readMouseMode()) {
             val connection = withTimeoutOrNull(ConnectLimit) { client.connection.first { it != null } }
             if (connection != null) {
                 connection.clearInputs()
-                connection.send(TouchScheme.Empty, null)
+                connection.send(SchemeTarget.Empty)
             }
         }
         client.close()

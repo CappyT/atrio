@@ -198,49 +198,80 @@ class ScriptsTest {
     }
 
     private val swap = File(root, "data/swap.img").apply { parentFile.mkdirs() }
+    private val swaps = node("swaps", "Filename\tType")
 
-    private fun swap(free: String = "1", listed: Boolean = false): Pair<Int, String> {
-        val swaps = node("swaps", if (listed) "Filename\tType\n${swap.path}\tfile" else "Filename\tType")
-        return run("sh", "src/main/assets/driver/swap.sh", swap.path, "2", free, "2097152", environment = mapOf("SWAPS" to swaps.path))
-    }
+    private fun list() = swaps.writeText("Filename\tType\n${swap.path}\tfile\n")
 
-    private fun swapCommands(swapon: String) {
+    private fun swap(vararg arguments: String): Pair<Int, String> =
+        run("sh", "src/main/assets/driver/swap.sh", *arguments, environment = mapOf("SWAPS" to swaps.path))
+
+    private fun swapOn(free: String = "1") = swap("on", swap.path, "2", free, "2097152")
+
+    private fun swapOff() = swap("off", swap.path)
+
+    private fun swapCommands(swapon: String = "exit 0", swapoff: String = "exit 0") {
         command("mkswap", "echo mk >> $root/calls")
         command("swapon", "echo on >> $root/calls; $swapon")
+        command("swapoff", "echo off >> $root/calls; $swapoff")
     }
+
+    private fun calls() = File(root, "calls").let { if (it.exists()) it.readLines() else emptyList() }
 
     @Test
     fun aSwapFileOfTheRightSizeIsNotWrittenAgain() {
-        swapCommands("exit 0")
+        swapCommands()
         swap.writeBytes(ByteArray(2 * 1048576) { 7 })
-        assertEquals(0 to "used", swap())
+        assertEquals(0 to "done", swapOn())
         assertEquals(7, swap.readBytes()[0])
-        assertEquals(listOf("on"), File(root, "calls").readLines())
-        File(root, "calls").delete()
-        assertEquals(0 to "active", swap(listed = true))
-        assertFalse(File(root, "calls").exists())
+        assertEquals(listOf("on"), calls())
+        list()
+        assertEquals(0 to "done", swapOn())
+        assertEquals(listOf("on"), calls())
     }
 
     @Test
     fun aMissingAWrongAndARefusedFileAreCreated() {
-        swapCommands("exit 0")
-        assertEquals(0 to "created, before: size none", swap())
+        swapCommands()
+        assertEquals(0 to "created, before: size none\ndone", swapOn())
         assertEquals(2L * 1048576, swap.length())
         swap.writeText("short")
-        assertEquals(0 to "created, before: size 5", swap())
+        assertEquals(0 to "created, before: size 5\ndone", swapOn())
         // The first call refuses the old file, and the second one takes the new file.
-        swapCommands("[ \$(grep -c on $root/calls) -gt 1 ] || { echo busy; exit 1; }")
+        swapCommands(swapon = "[ \$(grep -c on $root/calls) -gt 1 ] || { echo busy; exit 1; }")
         File(root, "calls").delete()
-        assertEquals(0 to "created, before: busy", swap())
+        assertEquals(0 to "created, before: busy\ndone", swapOn())
     }
 
     @Test
     fun noSpaceAndAFailureLeaveNoFile() {
-        swapCommands("exit 1")
-        assertEquals(1, swap(free = "999999999").first)
+        swapCommands(swapon = "exit 1")
+        assertEquals(1 to "no space", swapOn(free = "999999999"))
         assertFalse(swap.exists())
-        assertEquals(1 to "failed", swap())
+        assertEquals(1 to "failed", swapOn())
         assertFalse(swap.exists())
+    }
+
+    @Test
+    fun offRemovesTheFileOnlyWhenTheKernelLetsItGo() {
+        swap.writeText("pages")
+        list()
+        swapCommands(swapoff = "exit 1")
+        assertEquals(1 to "failed", swapOff())
+        assertTrue(swap.exists())
+        swapCommands(swapoff = "echo Filename > $swaps")
+        assertEquals(0 to "done", swapOff())
+        assertFalse(swap.exists())
+    }
+
+    /** A removal that stopped after `swapoff` left the file. */
+    @Test
+    fun offEndsARemovalThatStoppedHalfWay() {
+        swap.writeText("pages")
+        swapCommands()
+        assertEquals(0 to "done", swapOff())
+        assertFalse(swap.exists())
+        assertEquals(0 to "done", swapOff())
+        assertEquals(emptyList(), calls())
     }
 
     /** The shell of the console counts with 32 bits: a product over 2 GB is wrong there and right on a workstation. */

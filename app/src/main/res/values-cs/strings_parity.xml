@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="parity_swap_no_space">Málo místa: odkládací soubor potřebuje 6 GB</string>
+    <string name="parity_swap_failed">Odkládací soubor se nespustil</string>
+    <string name="parity_swap_busy">Odkládací soubor se používá a zůstává zapnutý</string>
+</resources>

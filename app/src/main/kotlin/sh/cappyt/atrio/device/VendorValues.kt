@@ -23,9 +23,24 @@ object VendorKeys {
     const val ScreenBrightness = "screen_brightness"
     const val HomeProtection = "prevent_press_home_accidentally"
     const val MouseMode = "global_gamepad_to_mouse_mode"
-    /** Keys of Atrio, not of the vendor: `<value> <boot id>`. */
+
+    /** Keys of Atrio, not of the vendor: `<value> <boot id>`. A restart ends them. */
     const val CpuLimit = "atrio_cpu_limit"
     const val GpuLimit = "atrio_gpu_limit"
+    const val Mouse = "atrio_mouse"
+    const val KeepAwake = "atrio_keep_awake"
+
+    /** Keys of Atrio that survive a restart. */
+    const val MouseSpeed = "atrio_mouse_speed"
+    const val MouseScroll = "atrio_mouse_scroll"
+    const val MouseStick = "atrio_mouse_stick"
+    const val FanCurve = "atrio_fan_curve"
+    const val Equalizer = "atrio_equalizer"
+    const val EqualizerPreset = "atrio_equalizer_preset"
+    const val EqualizerCurve = "atrio_equalizer_curve"
+
+    const val ForceLandscape = "force_landscape"
+    const val NetworkSpeed = "status_bar_network_speed"
     const val ChargePower = "charging_limit_power_limit"
     const val HapticStrength = "vibrate_strength_value"
     const val M1 = "remap_custom_to_m1_value"

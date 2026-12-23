@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="parity_swap_no_space">Zu wenig Speicher: Die Auslagerungsdatei braucht 6 GB</string>
+    <string name="parity_swap_failed">Die Auslagerungsdatei ist nicht gestartet</string>
+    <string name="parity_swap_busy">Die Auslagerungsdatei wird benutzt und bleibt an</string>
+</resources>

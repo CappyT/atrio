@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import sh.cappyt.atrio.device.VendorSource
+import sh.cappyt.atrio.driver.GyroConfig
 import sh.cappyt.atrio.driver.InputKeys
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,10 +66,15 @@ class HardwareDriverTest {
 
         override fun confirmFan() { confirmed++ }
         override suspend fun ensureWatchdog() { watchdogs++ }
-        override suspend fun swapOn() {
+        var swapResult: SwapResult? = SwapResult.Done
+        val swapCalls = mutableListOf<Boolean>()
+
+        override suspend fun swap(on: Boolean): SwapResult? {
             swaps++
+            swapCalls += on
             if (swapFails) throw IOException("no space")
             swapEnds?.await()
+            return swapResult
         }
         override fun holdAwake() = Unit
         override fun keepScreenOn(on: Boolean) { screenHeld = on }
@@ -78,8 +84,11 @@ class HardwareDriverTest {
         val sent = mutableListOf<InputKeys>()
         var refuse = 0
         var opened = false
+        val config = GyroConfig(sensitivity = 70)
         val live = object : InputConnection {
             override fun sendInput(keys: InputKeys): Boolean = if (refuse > 0) { refuse--; false } else { sent += keys; true }
+            override fun gyro(): GyroConfig? = config
+            override fun setGyro(config: GyroConfig): Boolean = true
         }
         override val connection = MutableStateFlow<InputConnection?>(null)
         override fun open() { opened = true; connection.value = live }
@@ -93,6 +102,8 @@ class HardwareDriverTest {
         val installed = MutableStateFlow(installed)
         val driver = HardwareDriver(hardware, keys, this.installed, input, scope.backgroundScope) {}
 
+        val notices = mutableListOf<DriverNotice>()
+
         fun fan() = hardware.nodes[state] to hardware.nodes[duty]
         fun nothing() = hardware.writes.isEmpty() && hardware.commands.isEmpty() && hardware.watchdogs == 0 && !input.opened
     }
@@ -104,7 +115,7 @@ class HardwareDriverTest {
 
     private fun TestScope.rig(installed: Boolean? = false, prepare: Rig.() -> Unit = {}) = Rig(this, installed).also {
         it.prepare()
-        it.driver.attach()
+        it.driver.attach { notice -> it.notices += notice }
         runCurrent()
     }
 
@@ -293,6 +304,62 @@ class HardwareDriverTest {
         val limits = rig.hardware.commands.filter { "limit_capacity_charge" in it }
         assertEquals(1, limits.size)
         assertTrue(limits[0].startsWith("echo 1"))
+    }
+
+    @Test
+    fun theSwapFileFollowsTheKeyAndAnAbsentKeyChangesNothing() = runTest {
+        val rig = rig()
+        pass(20_000)
+        assertEquals(emptyList(), rig.hardware.swapCalls)
+        rig.keys.set("virtual_memory_mode", "1")
+        runCurrent()
+        rig.keys.set("virtual_memory_mode", "0")
+        runCurrent()
+        assertEquals(listOf(true, false), rig.hardware.swapCalls)
+        assertEquals(emptyList(), rig.notices)
+    }
+
+    private fun TestScope.swapThatFails(key: String, result: SwapResult?) = rig {
+        keys.set("virtual_memory_mode", key)
+        hardware.swapResult = result
+    }.also { pass(10_000) }
+
+    @Test
+    fun aSwapFileThatDoesNotChangePutsTheSwitchBackAndSaysSo() = runTest {
+        fun check(key: String, result: SwapResult, notice: DriverNotice, back: String) {
+            val rig = swapThatFails(key, result)
+            assertEquals(listOf(notice), rig.notices)
+            assertTrue("settings put system virtual_memory_mode $back" in rig.hardware.commands)
+        }
+        check("1", SwapResult.NoSpace, DriverNotice.SwapNoSpace, "0")
+        check("1", SwapResult.Failed, DriverNotice.SwapFailed, "0")
+        check("0", SwapResult.Failed, DriverNotice.SwapBusy, "1")
+    }
+
+    @Test
+    fun noAnswerOfTheRootHelperLeavesTheSwapSwitch() = runTest {
+        val rig = swapThatFails("0", null)
+        assertEquals(emptyList(), rig.notices)
+        assertFalse(rig.hardware.commands.any { "virtual_memory_mode" in it })
+    }
+
+    @Test
+    fun theOwnCurveAppliesAtOnce() = runTest {
+        val rig = rig { keys.set("fan_mode", "4") }
+        rig.keys.set("atrio_fan_curve", "20,60,80,100,100")
+        runCurrent()
+        assertEquals("1" to "35000", rig.fan())
+    }
+
+    @Test
+    fun theVendorMouseModeEndsAndTheGyroAnswersOnlyWhileTheDriverWorks() = runTest {
+        val rig = rig { keys.set("global_gamepad_to_mouse_mode", "1") }
+        assertTrue("settings put system global_gamepad_to_mouse_mode 0" in rig.hardware.commands)
+        assertEquals(70, rig.driver.gyro()?.sensitivity)
+        rig.installed.value = true
+        runCurrent()
+        assertEquals(null, rig.driver.gyro())
+        assertFalse(rig.driver.setGyro(GyroConfig()))
     }
 
     @Test

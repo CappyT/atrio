@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="parity_swap_no_space">Espace insuffisant : le fichier d\'échange demande 6 Go libres</string>
+    <string name="parity_swap_failed">Le fichier d\'échange n\'a pas démarré</string>
+    <string name="parity_swap_busy">Le fichier d\'échange est utilisé et reste activé</string>
+</resources>

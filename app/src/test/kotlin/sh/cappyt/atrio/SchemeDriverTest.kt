@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
+import sh.cappyt.atrio.driver.MouseSettings
 import sh.cappyt.atrio.profiles.ProfileFront
 import sh.cappyt.atrio.schemes.SchemeElement
 import sh.cappyt.atrio.schemes.SchemeJson
@@ -43,13 +44,13 @@ class SchemeDriverTest {
             return true
         }
 
-        override fun send(scheme: TouchScheme, packageName: String?): Boolean {
+        override fun send(target: SchemeTarget): Boolean {
             if (failing > 0) {
                 failing--
                 log += "fail"
                 return false
             }
-            log += packageName?.let { "$it:${scheme.elements.size}" } ?: "empty"
+            log += target.header?.id ?: target.packageName?.let { "$it:${target.scheme.elements.size}" } ?: "empty"
             return true
         }
     }
@@ -83,10 +84,11 @@ class SchemeDriverTest {
         val overlay = MutableStateFlow(false)
         val unlocked = MutableStateFlow(true)
         val mouse = MutableStateFlow(false)
+        val own = MutableStateFlow<MouseSettings?>(null)
         val said = mutableListOf<String>()
         val driver = SchemeDriver(store, client, this.assistant, scope, { mouse.value }) { "failed" }
 
-        fun attach() = driver.attach(front, overlay, unlocked, mouse) { said += it }
+        fun attach() = driver.attach(front, overlay, unlocked, mouse, own) { said += it }
 
         fun sends(): List<String> = client.log.filter { it != "clear" }.also { client.log.clear() }
     }
@@ -122,6 +124,43 @@ class SchemeDriverTest {
         assertEquals(SchemeTarget.Empty, schemeFor(input(front = ProfileFront.App(other))))
         assertEquals(SchemeTarget.Empty, schemeFor(input(schemes = mapOf(game to SchemeJson.text(scheme.copy(on = false))))))
         assertEquals(SchemeTarget.Empty, schemeFor(input(schemes = mapOf(game to "{"))))
+    }
+
+    @Test
+    fun theMouseModeComesBeforeTheSchemeOfTheAppAndNotInTheHub() {
+        val on = input().copy(mouse = MouseSettings())
+        assertEquals("atrio:mouse", schemeFor(on)?.header?.id)
+        val empty = listOf(
+            on.copy(overlayPresent = true), on.copy(unlocked = false), on.copy(front = ProfileFront.Hub), on.copy(front = null),
+            on.copy(front = ProfileFront.App("com.rp.factorytest")),
+        )
+        for (state in empty) assertEquals(SchemeTarget.Empty, schemeFor(state))
+        assertNull(schemeFor(on.copy(mouseMode = true)))
+    }
+
+    @Test
+    fun theMouseModeFollowsItsSwitchAndItsSpeed() = runTest {
+        val rig = rig()
+        rig.front.value = ProfileFront.App(game)
+        settle()
+        rig.sends()
+        for (settings in listOf(MouseSettings(), MouseSettings(pointer = 80), null)) {
+            rig.own.value = settings
+            settle()
+        }
+        assertEquals(listOf("atrio:mouse", "atrio:mouse", "$game:1"), rig.sends())
+    }
+
+    @Test
+    fun theMouseSchemeDoesNotStayWhenGameAssistantComesOn() = runTest {
+        val rig = rig()
+        rig.front.value = ProfileFront.App(game)
+        rig.own.value = MouseSettings()
+        settle()
+        rig.sends()
+        rig.assistant.value = true
+        settle()
+        assertEquals(listOf("empty", "close"), rig.sends())
     }
 
     @Test
@@ -313,7 +352,7 @@ class SchemeDriverTest {
                 return true
             }
 
-            override fun send(scheme: TouchScheme, packageName: String?) = true
+            override fun send(target: SchemeTarget) = true
         }
         val client = object : SchemeClient {
             override val connection = MutableStateFlow<SchemeConnection?>(stuck)

@@ -96,9 +96,9 @@ The tile of the mouse mode is always in the Device Panel, so the focus of the pa
 
 ### Swap file
 
-- `HardwareDriver` follows the key. With 1 it runs `swap.sh on`, with 0 and a file it runs `swap.sh off`, at each start and each change. So a removal that stopped half way ends at the next start.
+- `HardwareDriver` follows the key. With 1 it runs `swap.sh on` and with 0 `swap.sh off`, at each start and each change. A key that is absent changes nothing: the owner did not decide. So a removal that stopped half way ends at the next start.
 - `swap.sh` prints `done`, `no space` or `failed`. `off` runs `swapoff` when `/proc/swaps` lists the file, and removes the file only when it is not listed any more.
-- No space writes the key back to 0 with the message `parity_swap_no_space`. A `swapoff` that fails writes it back to 1 with `parity_swap_busy`. No answer changes nothing, and the next start tries again.
+- No space writes the key back to 0 with the message `parity_swap_no_space`, and another failure with `parity_swap_failed`. A `swapoff` that fails writes it back to 1 with `parity_swap_busy`. No answer changes nothing, and the next start tries again.
 
 ### Keep the screen on, landscape, equalizer
 

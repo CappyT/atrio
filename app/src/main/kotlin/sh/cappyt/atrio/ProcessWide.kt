@@ -1,13 +1,14 @@
 package sh.cappyt.atrio
 
 import android.content.Context
-import android.util.Log
 import android.provider.Settings
+import android.util.Log
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import sh.cappyt.atrio.commands.CommandTiles
 import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.HomeHandover
@@ -95,10 +96,33 @@ internal object ProcessWide {
                 client = ControllerClient(app, scope),
                 gameAssistant = gameAssistant(app).state,
                 scope = scope,
-                readMouseMode = { vendor.readInt(VendorKeys.MouseMode) == 1 },
+                readMouseMode = { vendor.readInt(VendorKeys.MouseMode) == 1 && vendorInstalled(app).value != false },
                 failedText = { app.getString(R.string.scheme_not_applied) },
             ).also { schemes = it }
         }
+    }
+
+    @Volatile
+    private var vendorState: StateFlow<Boolean?>? = null
+
+    /** Whether Handheld Settings is installed for the user. A disabled one counts: its process runs. */
+    fun vendorInstalled(context: Context): StateFlow<Boolean?> = vendorState ?: synchronized(this) {
+        vendorState ?: run {
+            val app = context.applicationContext
+            fun installed() = packageInfo(app.packageManager, HardwareDriver.HANDHELD_SETTINGS) != null
+            val state = MutableStateFlow<Boolean?>(null)
+            followPackage(app, HardwareDriver.HANDHELD_SETTINGS) { state.value = installed() }
+            state.value = installed()
+            state.also { vendorState = it }
+        }
+    }
+
+    @Volatile
+    private var equalizer: EqualizerKeeper? = null
+
+    /** The equalizer. The service runs it, and the Device Page reads whether another app holds the sound. */
+    fun equalizer(context: Context): EqualizerKeeper = equalizer ?: synchronized(this) {
+        equalizer ?: EqualizerKeeper(VendorSettings(context.applicationContext.contentResolver), ::AndroidEqualizer).also { equalizer = it }
     }
 
     @Volatile
@@ -108,14 +132,10 @@ internal object ProcessWide {
     fun hardwareDriver(context: Context): HardwareDriver = hardware ?: synchronized(this) {
         hardware ?: run {
             val app = context.applicationContext
-            fun installed() = packageInfo(app.packageManager, HardwareDriver.HANDHELD_SETTINGS) != null
-            val vendor = MutableStateFlow<Boolean?>(null)
-            followPackage(app, HardwareDriver.HANDHELD_SETTINGS) { vendor.value = installed() }
-            vendor.value = installed()
             HardwareDriver(
                 hardware = AndroidHardware(app),
                 keys = VendorSettings(app.contentResolver),
-                vendorInstalled = vendor,
+                vendorInstalled = vendorInstalled(app),
                 input = ControllerClient(app, scope),
                 scope = scope,
                 log = { Log.i(DRIVER_TAG, it) },

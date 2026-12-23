@@ -1,6 +1,7 @@
 package sh.cappyt.atrio
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -18,6 +19,7 @@ import android.view.Display
 import android.view.KeyEvent
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityEvent
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import java.time.LocalDateTime
 import kotlin.coroutines.resume
@@ -31,6 +33,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -45,6 +48,7 @@ import sh.cappyt.atrio.device.ClockLimits
 import sh.cappyt.atrio.device.HomeHandover
 import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSettings
+import sh.cappyt.atrio.driver.MouseSettings
 import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.overlay.ACTION_DEVICE_PAGE
 import sh.cappyt.atrio.overlay.Foreground
@@ -155,6 +159,12 @@ class OverlayService : AccessibilityService() {
         private val profiles = ProcessWide.profileDriver(this@OverlayService)
         private val schemes = ProcessWide.schemeDriver(this@OverlayService)
         private val hardware = ProcessWide.hardwareDriver(this@OverlayService)
+        private val vendorInstalled = ProcessWide.vendorInstalled(this@OverlayService)
+
+        // The game holds the window, so there is no window flag to set.
+        @Suppress("DEPRECATION")
+        private val screenLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "atrio:awake").apply { setReferenceCounted(false) }
         private val unlocked = MutableStateFlow(false)
         private val profileFronts = Channel<ProfileEvent.Front>(Channel.UNLIMITED)
         private val frontEvents = FrontEvents(
@@ -190,18 +200,27 @@ class OverlayService : AccessibilityService() {
             }
             scope.launch { message.text.collect(windows::showMessage) }
             scope.launch { ProcessWide.pendingReturn.live.collect(frontEvents::onLive) }
-            hardware.attach()
+            hardware.attach { notice -> message.say(getString(noticeText(notice))) }
             profiles.attach(profileFronts.receiveAsFlow()) { message.say(it) }
             ProcessWide.gameAssistant(this@OverlayService).refresh()
             schemes.attach(
                 front = profiles.front,
                 overlayPresent = overlayPresent,
                 unlocked = unlocked,
-                mouseMode = vendor.observeInt(VendorKeys.MouseMode).map { it == 1 },
+                mouseMode = combine(vendor.observeInt(VendorKeys.MouseMode), vendorInstalled) { on, there -> on == 1 && there != false },
+                mouse = mouseSettings(),
                 say = { message.say(it) },
             )
             val stored = store.state.value
-            if (stored.profileState != null || stored.schemes.isNotEmpty()) scope.launch { readFirstFront() }
+            val mouseOn = isOn(vendor.read(VendorKeys.Mouse))
+            if (stored.profileState != null || stored.schemes.isNotEmpty() || mouseOn) scope.launch { readFirstFront() }
+            scope.launch {
+                combine(vendor.observeInt(VendorKeys.ForceLandscape), vendorInstalled) { on, there -> on == 1 && there == false }
+                    .distinctUntilChanged().collect(windows::forceLandscape)
+            }
+            work.launch { ProcessWide.equalizer(this@OverlayService).run() }
+            work.launch { ScreenKeeper(vendor, ::holdScreen, { turnOff(VendorKeys.KeepAwake) }, ClockLimits::bootId).run(unlocked) }
+            work.launch { endMouseWithVendor() }
             scope.launch {
                 recorder.events.collect { event ->
                     recordMessage(event)?.let { message.say(getString(it)) }
@@ -216,6 +235,31 @@ class OverlayService : AccessibilityService() {
                 vendor.observeInt(VendorKeys.HomeProtection).collect { if (it == 1) takeProtection() }
             }
         }
+
+        /** Whether a key that a restart ends is on. */
+        private fun isOn(text: String?): Boolean = ClockLimits.read(text, ClockLimits.bootId()) == 1
+
+        private suspend fun turnOff(key: String) {
+            ProcessWide.root.run("settings put system $key 0", 5.seconds)
+        }
+
+        /** The mouse mode of Atrio, or null while it is off or Handheld Settings is installed. */
+        private fun mouseSettings() = combine(
+            vendor.observe(VendorKeys.Mouse), vendor.observe(VendorKeys.MouseSpeed), vendor.observe(VendorKeys.MouseScroll),
+            vendor.observe(VendorKeys.MouseStick), vendorInstalled,
+        ) { on, speed, scroll, stick, there -> MouseSettings.of(speed, scroll, stick).takeIf { there == false && isOn(on) } }
+
+        /** The mouse mode must not wait for the day when Game Assistant or Handheld Settings goes away again. */
+        private suspend fun endMouseWithVendor() {
+            val assistant = ProcessWide.gameAssistant(this@OverlayService).state
+            combine(vendor.observe(VendorKeys.Mouse), assistant, vendorInstalled) { on, game, there ->
+                (game == true || there == true) && isOn(on)
+            }.distinctUntilChanged().collect { if (it) turnOff(VendorKeys.Mouse) }
+        }
+
+        // The keeper releases it at a screen off, at the key and at its stop.
+        @SuppressLint("WakelockTimeout")
+        private fun holdScreen(on: Boolean) = if (on) screenLock.acquire() else screenLock.release()
 
         fun stop() {
             if (stopped) return
@@ -437,4 +481,11 @@ private class ActivityCheck(private val packages: PackageManager) {
             packageName
         }
     }
+}
+
+@StringRes
+private fun noticeText(notice: DriverNotice): Int = when (notice) {
+    DriverNotice.SwapNoSpace -> R.string.parity_swap_no_space
+    DriverNotice.SwapFailed -> R.string.parity_swap_failed
+    DriverNotice.SwapBusy -> R.string.parity_swap_busy
 }

@@ -13,17 +13,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import sh.cappyt.atrio.device.FanCurve
 import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSource
 import sh.cappyt.atrio.driver.ChargeRules
 import sh.cappyt.atrio.driver.FanMachine
 import sh.cappyt.atrio.driver.FanOrder
 import sh.cappyt.atrio.driver.FanRules
+import sh.cappyt.atrio.driver.GyroConfig
 import sh.cappyt.atrio.driver.HapticRules
 import sh.cappyt.atrio.driver.InputKeys
 import sh.cappyt.atrio.driver.LedRules
@@ -31,6 +32,11 @@ import sh.cappyt.atrio.driver.VideoRules
 
 /** The power state. [charging] is the state of the battery, not of the cable. */
 data class Power(val screenOn: Boolean, val charging: Boolean, val level: Int, val shutdown: Boolean = false)
+
+enum class SwapResult { Done, NoSpace, Failed }
+
+/** What the owner must know: the swap file did not change. */
+enum class DriverNotice { SwapNoSpace, SwapFailed, SwapBusy }
 
 /** What the driver does to the console. A JVM test gives a fake. */
 interface Hardware {
@@ -55,7 +61,8 @@ interface Hardware {
     /** Starts the watchdog when it does not run. */
     suspend fun ensureWatchdog()
 
-    suspend fun swapOn()
+    /** Turns the swap file on or off. Null when the Root Helper gave no answer. */
+    suspend fun swap(on: Boolean): SwapResult?
 
     /** Keeps the processor awake for the last write before the console sleeps. */
     fun holdAwake()
@@ -66,6 +73,11 @@ interface Hardware {
 /** Gives the input settings to the Controller Driver. */
 interface InputConnection {
     fun sendInput(keys: InputKeys): Boolean
+
+    /** The sensor config that the Controller Driver stores, or null when it does not answer. */
+    fun gyro(): GyroConfig?
+
+    fun setGyro(config: GyroConfig): Boolean
 }
 
 /** A bind to the Controller Driver for the input settings. */
@@ -92,8 +104,17 @@ class HardwareDriver(
 ) {
     private var job: Job? = null
 
+    @Volatile
+    private var notice: (DriverNotice) -> Unit = {}
+
+    /** Null while the driver does not work or the Controller Driver does not answer. */
+    fun gyro(): GyroConfig? = input.connection.value?.gyro()
+
+    fun setGyro(config: GyroConfig): Boolean = input.connection.value?.setGyro(config) ?: false
+
     @Synchronized
-    fun attach() {
+    fun attach(notice: (DriverNotice) -> Unit = {}) {
+        this.notice = notice
         val old = job
         old?.cancel()
         job = scope.launch {
@@ -104,6 +125,7 @@ class HardwareDriver(
 
     @Synchronized
     fun detach() {
+        notice = {}
         job?.cancel()
     }
 
@@ -124,6 +146,7 @@ class HardwareDriver(
                 part("video") { video() }
                 part("display power") { displayPower() }
                 part("swap") { swap() }
+                part("vendor mouse") { endVendorMouse() }
             }
         } finally {
             // Nobody drives the fan from here until the vendor app or the next attach does.
@@ -175,14 +198,17 @@ class HardwareDriver(
 
     private suspend fun fan() {
         var machine: FanMachine? = null
-        val stored = observe(VendorKeys.FanMode, VendorKeys.FanSpeed, VendorKeys.FanSource)
+        val stored = observe(VendorKeys.FanMode, VendorKeys.FanSpeed, VendorKeys.FanSource, VendorKeys.FanCurve)
         val power = hardware.power.map { it.copy(level = 0) }.distinctUntilChanged()
         combine(stored, power, ::Pair).collectLatest { (values, now) ->
             // A charge that runs when the driver starts is not a new one: the mode of the owner stays.
             val before = machine ?: FanMachine(charging = now.charging)
             val wakes = !before.screenOn && now.screenOn
             val next = before
-                .withKeys(values.int(VendorKeys.FanMode), values.int(VendorKeys.FanSpeed), values[VendorKeys.FanSource])
+                .withKeys(
+                    values.int(VendorKeys.FanMode), values.int(VendorKeys.FanSpeed), values[VendorKeys.FanSource],
+                    FanCurve.of(values[VendorKeys.FanCurve]),
+                )
                 .withCharging(now.charging && !now.shutdown)
                 .copy(screenOn = now.screenOn && !now.shutdown)
             machine = next
@@ -297,8 +323,27 @@ class HardwareDriver(
 
     private suspend fun swap() {
         delay(10.seconds)
-        observe(VendorKeys.SwapMode).filter { it.int(VendorKeys.SwapMode) == 1 }.first()
-        hardware.swapOn()
+        // One after another: a removal must not start while the file is written. A key that is absent changes nothing.
+        observe(VendorKeys.SwapMode).map { it.int(VendorKeys.SwapMode) }.distinctUntilChanged().conflate().collect { mode ->
+            if (mode != 0 && mode != 1) return@collect
+            val on = mode == 1
+            val result = hardware.swap(on)
+            if (result == null || result == SwapResult.Done) return@collect
+            // The switch goes back to what the console does.
+            rootUntilDone("settings put system ${VendorKeys.SwapMode} ${if (on) 0 else 1}")
+            notice(
+                when {
+                    !on -> DriverNotice.SwapBusy
+                    result == SwapResult.NoSpace -> DriverNotice.SwapNoSpace
+                    else -> DriverNotice.SwapFailed
+                },
+            )
+        }
+    }
+
+    /** The removed app can leave its mouse mode on, and then no screen could end it. */
+    private suspend fun endVendorMouse() {
+        if (keys.read(VendorKeys.MouseMode)?.trim() == "1") rootUntilDone("settings put system ${VendorKeys.MouseMode} 0")
     }
 
     private suspend fun rootAll(commands: List<String>) = commands.forEach { rootUntilDone(it) }

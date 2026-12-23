@@ -75,7 +75,8 @@ object ClockLimits {
             "[ \$i -lt 3 ] || { $clears; exit 1; }; sleep 0.3; done; " +
             "settings put system $key \"$value \$(cat $BOOT_ID)\" || { $clears; exit 1; }"
 
-    internal fun read(text: String?, bootId: String?): Int? {
+    /** The value of a key that a restart ends. A key of another start of the console counts as 0. */
+    fun read(text: String?, bootId: String?): Int? {
         val parts = text?.trim()?.split(' ') ?: return None
         if (parts.size != 2 || bootId == null || parts[1] != bootId) return None
         return parts[0].toIntOrNull()

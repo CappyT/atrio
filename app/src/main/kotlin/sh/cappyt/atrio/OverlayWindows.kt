@@ -2,6 +2,7 @@ package sh.cappyt.atrio
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
@@ -15,10 +16,10 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,7 @@ internal class OverlayWindows(
     private val overlaySlot = WindowSlot(manager::addView, ::removeFromManager, onOverlayGone)
     private val barSlot = WindowSlot(manager::addView, ::removeFromManager)
     private val messageSlot = WindowSlot(manager::addView, ::removeFromManager)
+    private val landscapeSlot = WindowSlot(manager::addView, ::removeFromManager)
     private var messageText by mutableStateOf("")
     private val main = Handler(Looper.getMainLooper())
     private val holdEnded: Runnable = Runnable { hold.timerEnded() }
@@ -159,9 +161,18 @@ internal class OverlayWindows(
         messageSlot.replace(view, params)
     }
 
+    /** An empty window with an orientation of its own turns every app under it to landscape. */
+    fun forceLandscape(on: Boolean) {
+        if (!on) return landscapeSlot.clear()
+        if (landscapeSlot.current != null) return
+        val params = passive(0, "AtrioLandscape").apply { screenOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        landscapeSlot.replace(View(service), params)
+    }
+
     fun removeAll() {
         removeOverlay()
         removeBar()
+        forceLandscape(false)
         showMessage(null)
         owner.destroy()
     }

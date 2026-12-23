@@ -138,12 +138,19 @@ class AndroidHardware(context: Context) : Hardware {
         Log.i(DRIVER_TAG, "watchdog start: ${root(commands.start)}")
     }
 
-    override suspend fun swapOn() {
+    override suspend fun swap(on: Boolean): SwapResult? {
         val file = File(folder, "swap.sh")
         folder.mkdirs()
         file.writeText(asset("swap.sh"))
-        val result = swapShell.runScript("sh $file $SWAP_FILE $SWAP_MB $SWAP_FREE_MB ${SWAP_MB * 1048576L}", 2.minutes)
-        Log.i(DRIVER_TAG, "swap: $result")
+        val command = if (on) "on $SWAP_FILE $SWAP_MB $SWAP_FREE_MB ${SWAP_MB * 1048576L}" else "off $SWAP_FILE"
+        val result = swapShell.runScript("sh $file $command", 2.minutes)
+        Log.i(DRIVER_TAG, "swap $on: $result")
+        return when ((result as? RootResult.Output)?.lines?.lastOrNull()?.trim()) {
+            "done" -> SwapResult.Done
+            "no space" -> SwapResult.NoSpace
+            "failed" -> SwapResult.Failed
+            else -> null
+        }
     }
 
     override fun holdAwake() = sleepLock.acquire(2_000)

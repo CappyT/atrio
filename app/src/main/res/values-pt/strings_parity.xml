@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="parity_swap_no_space">Espaço insuficiente: o arquivo de swap precisa de 6 GB livres</string>
+    <string name="parity_swap_failed">O arquivo de swap não iniciou</string>
+    <string name="parity_swap_busy">O arquivo de swap está em uso e continua ativo</string>
+</resources>

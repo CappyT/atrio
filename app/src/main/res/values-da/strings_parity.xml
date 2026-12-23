@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="parity_swap_no_space">Ikke nok plads: swapfilen kræver 6 GB</string>
+    <string name="parity_swap_failed">Swapfilen startede ikke</string>
+    <string name="parity_swap_busy">Swapfilen er i brug og forbliver slået til</string>
+</resources>

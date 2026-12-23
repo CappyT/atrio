@@ -13,11 +13,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import sh.cappyt.atrio.driver.GyroConfig
 import sh.cappyt.atrio.driver.InputKeys
 import sh.cappyt.atrio.driver.InputRules
+import sh.cappyt.atrio.driver.ParcelSource
 import sh.cappyt.atrio.schemes.ParcelSink
 import sh.cappyt.atrio.schemes.SchemeParcel
-import sh.cappyt.atrio.schemes.TouchScheme
 
 private const val TAG = "AtrioSchemes"
 private const val DESCRIPTOR = "com.ro.mapping.sdk.IServerApi"
@@ -30,6 +31,8 @@ private const val CLEAR_INPUTS = 7
 private const val STICK_DEAD_ZONE = 12
 private const val TRIGGER_DEAD_ZONE = 14
 private const val GAMEPAD_NAME = 27
+private const val GET_GYRO = 28
+private const val SET_GYRO = 29
 private const val ANALOG_TRIGGERS = 32
 private const val DIGITAL_TRIGGERS = 33
 private const val VERSION = 10
@@ -126,9 +129,14 @@ class ControllerClient(context: Context, private val scope: CoroutineScope) : Sc
             binder.transact(CLEAR_INPUTS, data, null, 0)
         } ?: false
 
-        override fun send(scheme: TouchScheme, packageName: String?): Boolean = call("set scheme") { data ->
+        override fun send(target: SchemeTarget): Boolean = call("set scheme") { data ->
             data.writeInt(1)
-            SchemeParcel.write(scheme, packageName, Sink(data))
+            val header = target.header
+            if (header == null) {
+                SchemeParcel.write(target.scheme, target.packageName, Sink(data))
+            } else {
+                SchemeParcel.write(target.scheme, header, target.packageName, Sink(data))
+            }
             withReply { reply -> binder.transact(SET_SCHEME, data, reply, 0).also { reply.readException() } }
         } ?: false
 
@@ -144,6 +152,19 @@ class ControllerClient(context: Context, private val scope: CoroutineScope) : Sc
                 set(GAMEPAD_NAME) { it.writeString(InputRules.gamepadName(keys)) }
         }
 
+        override fun gyro(): GyroConfig? = call("get gyro") { data ->
+            withReply { reply ->
+                binder.transact(GET_GYRO, data, reply, 0)
+                reply.readException()
+                if (reply.readInt() == 0) null else GyroConfig.read(Source(reply))
+            }
+        }
+
+        override fun setGyro(config: GyroConfig): Boolean = set(SET_GYRO) {
+            it.writeInt(1)
+            config.write(Sink(it))
+        }
+
         private fun sendFallback(keys: InputKeys): Boolean = call("set fallback") { data ->
             data.writeInt(1)
             SchemeParcel.write(InputRules.fallback(keys), InputRules.header(keys), null, Sink(data))
@@ -154,6 +175,14 @@ class ControllerClient(context: Context, private val scope: CoroutineScope) : Sc
             write(data)
             withReply { reply -> binder.transact(code, data, reply, 0).also { reply.readException() } }
         } ?: false
+    }
+
+    private class Source(private val parcel: Parcel) : ParcelSource {
+        override fun string(): String? = parcel.readString()
+
+        override fun int(): Int = parcel.readInt()
+
+        override fun flag(): Boolean = parcel.readByte() != 0.toByte()
     }
 
     private class Sink(private val parcel: Parcel) : ParcelSink {
