@@ -1,4 +1,5 @@
 import com.android.build.api.artifact.SingleArtifact
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -20,24 +21,33 @@ android {
     }
 
     signingConfigs {
-        create("workstation") {
-            storeFile = File(System.getProperty("user.home"), ".android/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        // The release key signs both build types, so a debug build installs over a release and keeps its data. It comes from
+        // the environment on GitHub Actions and from ~/.android on the workstation. Without it, the debug key of Android.
+        val folder = File(System.getProperty("user.home"), ".android")
+        val local = File(folder, "atrio-release.properties")
+        val keystore = System.getenv("ATRIO_KEYSTORE")?.let(::File) ?: File(folder, "atrio-release.jks")
+        val password = System.getenv("ATRIO_KEYSTORE_PASSWORD")
+            ?: local.takeIf { it.exists() }?.let { file -> Properties().apply { file.inputStream().use(::load) }.getProperty("storePassword") }
+        if (keystore.exists() && password != null) {
+            create("atrio") {
+                storeFile = keystore
+                storePassword = password
+                keyAlias = "atrio"
+                keyPassword = password
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("workstation")
+            signingConfig = signingConfigs.findByName("atrio") ?: signingConfigs.getByName("debug")
         }
         release {
             isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("workstation")
+            signingConfig = signingConfigs.findByName("atrio") ?: signingConfigs.getByName("debug")
         }
     }
 

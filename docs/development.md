@@ -13,7 +13,7 @@ Workstation:
 - JDK 21 at `/usr/lib/jvm/java-21-temurin-jdk`. `./gw` sets `JAVA_HOME` to this path when it is not set. The `java` on the path is not used.
 - Android SDK at `~/Android/Sdk` (`ANDROID_HOME`) with platform 36 and build tools 36.0.0.
 - `adb` from the platform tools.
-- The debug key `~/.android/debug.keystore`. Both build types use it.
+- To update an Atrio from the releases: the release key, see "Signing and releases".
 
 ## Build
 
@@ -31,6 +31,23 @@ The APK files:
 
 - `app/build/outputs/apk/release/app-release.apk`
 - `app/build/outputs/apk/debug/app-debug.apk`
+
+## Signing and releases
+
+Both build types use one key, so a debug build installs over a release and keeps its data. Gradle looks for the release key in this order:
+
+1. `ATRIO_KEYSTORE` and `ATRIO_KEYSTORE_PASSWORD`, as on GitHub Actions.
+2. `~/.android/atrio-release.jks`, with the password in `~/.android/atrio-release.properties`.
+3. The debug key of Android. Such a build does not install over a release.
+
+GitHub holds the key in the secrets `ATRIO_KEYSTORE_BASE64` and `ATRIO_KEYSTORE_PASSWORD`. A secret cannot be read back, so the two files need a backup of their own. Without the key, no update installs over Atrio.
+
+To publish a release:
+
+1. Raise `versionName` and `versionCode` in `app/build.gradle.kts`, and commit.
+2. Push a tag with the same version: `git tag v0.2.0 && git push origin v0.2.0`.
+
+The workflow `release.yml` runs the tests, builds, checks the fingerprint of the key and publishes the APK with its checksum. `ci.yml` runs the tests at each push to `main` and at each pull request, with no secret.
 
 ## Install and start
 

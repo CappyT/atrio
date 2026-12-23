@@ -1,6 +1,6 @@
 # Verification of App Profiles (task 5.4)
 
-Date: 2026-12-21. Commit `d7857e7`. Device: the Retroid Pocket 6 of the owner (serial).
+Date: 2026-12-21. Commit `d7857e7`. Device: the Retroid Pocket 6 of the owner.
 
 - Build under test: the release build `app/build/outputs/apk/release/app-release.apk` (sha256 `907c846598c6...`). Each script starts with the build of the owner, installs the release build, and ends with the build of the owner (`.scratch/keep/atrio-phase3-candidate.apk`, sha256 `1ec71f5ee18d...`).
 - The debug build runs only in these places, and each use is marked "debug build" below: the read and the clean-up of the store at the start and at the end of every script (`run-as`, `atrio.set`), and the kill of the process in `s4-kill.sh`.

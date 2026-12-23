@@ -38,15 +38,14 @@ Atrio has no internet permission: nothing leaves the console.
 
 ## Install
 
-There is no ready-made APK yet, so you have to build it. You need JDK 21, the Android SDK (platform 36) and `adb`, with USB debugging turned on.
+1. Download the APK from the [latest release](https://github.com/CappyT/atrio/releases/latest).
+2. Open it on the console and allow the install, or use a computer:
 
 ```sh
-git clone https://github.com/CappyT/atrio.git
-cd atrio
-./gw :app:assembleRelease
-adb install -r app/build/outputs/apk/release/app-release.apk
-adb shell am start -n sh.cappyt.atrio/.HomeActivity
+adb install atrio-*.apk
 ```
+
+3. Open Atrio from the app list.
 
 On the first start Atrio becomes the home screen and turns on its accessibility service, which it needs to react to the Home button.
 
@@ -71,4 +70,4 @@ adb shell cmd package install-existing --user 0 com.rp.settings
 
 Atrio is free software under the [GPL-3.0](LICENSE). The font, Bricolage Grotesque, has the [SIL Open Font License](docs/design/fonts/OFL.txt).
 
-Want to work on the code? Start from the [development notes](docs/development.md).
+Want to build it yourself or work on the code? Start from the [development notes](docs/development.md).

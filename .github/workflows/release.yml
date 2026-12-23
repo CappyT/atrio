@@ -1,0 +1,53 @@
+name: Release
+
+# A tag such as v0.1.0 builds the signed APK and publishes it. The tag must match versionName in app/build.gradle.kts.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # The public fingerprint of the release key. An APK with another key does not install over Atrio.
+      CERTIFICATE_SHA256: f73aa5690e12ab8f62889f25f5ddbc19d926a17e1dd1a8559b4e9a58a89465f0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the tag
+        run: |
+          version=$(sed -nE 's/^ *versionName = "(.*)"/\1/p' app/build.gradle.kts)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME, but versionName is $version"; exit 1; }
+          echo "APK=atrio-$version.apk" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      # No cache: another workflow must not be able to put a file in a signed build.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+      - name: Tests
+        run: ./gradlew :app:testDebugUnitTest
+      - name: Signed build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ATRIO_KEYSTORE_BASE64 }}
+          ATRIO_KEYSTORE_PASSWORD: ${{ secrets.ATRIO_KEYSTORE_PASSWORD }}
+          ATRIO_KEYSTORE: ${{ runner.temp }}/atrio-release.jks
+        run: |
+          trap 'rm -f "$ATRIO_KEYSTORE"' EXIT
+          printf %s "$KEYSTORE_BASE64" | base64 -d > "$ATRIO_KEYSTORE"
+          ./gradlew --no-configuration-cache :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+      - name: Check the signature
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | tee certs.txt
+          grep -q "SHA-256 digest: $CERTIFICATE_SHA256" certs.txt
+          sha256sum "$APK" > "$APK.sha256"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$APK" "$APK.sha256" --verify-tag --title "Atrio ${GITHUB_REF_NAME#v}" --generate-notes
