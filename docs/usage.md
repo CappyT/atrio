@@ -1,0 +1,56 @@
+# How to use Atrio
+
+## Home screen
+
+Your pinned apps are in a row. Pick one with the D-pad or the left stick and press A.
+
+| Button | What it does |
+|---|---|
+| A | Start the app |
+| X | Options of the app: move it, unpin it, give it its own settings |
+| Y | Quick settings: performance, fan, brightness, volume, lights |
+| R1 | Library, with all the other apps |
+| L1 | Back to the first app |
+| Start | Settings of Atrio |
+
+In the library, X on an app lets you pin it to the home screen or hide it. The touch screen works everywhere too.
+
+The letters are the ones printed on the console. If you switch the controller to the Xbox layout, they follow the position of an Xbox pad.
+
+## During a game
+
+**Hold Home** to open the settings over the game. B closes them.
+
+On the left you find screenshot, recording, the settings of this game, the touch controls and a button to close the game. On the right are the console settings: R1 and L1 move between the two sides, and X opens the page with everything.
+
+- Screenshots go to `Pictures/Screenshots`, recordings to `Movies/Atrio`. Recordings have the game's sound and never use the microphone.
+- Some games pause while the settings are open.
+- **A short press of Home** goes to the home screen. If you press it by mistake too often, turn on "Home protection" in the settings of Atrio: you then have to press it twice.
+- To keep FPS, temperature and power always visible, turn on "Performance bar" in the same place.
+
+## Settings for one game
+
+Open the game, hold Home and choose "Edit profile". Set what you want for that game: performance, CPU and GPU limits, fan, refresh rate, controller layout, triggers. Leave the rest on "Do not change".
+
+They apply every time you open the game, and your normal settings come back when you leave. If you change something by hand while you play, it lasts until you leave the game.
+
+In RetroArch the settings are the same for every system, because Android sees it as one app.
+
+## Buttons for touch-only games
+
+1. In the settings of Atrio, under Overlay, turn off "Game Assistant". It is the stock app that does the same job, and the two can't work together. Its floating icon goes away at the next restart.
+2. Open the game, hold Home and choose "Touch scheme".
+3. Add a tap, a swipe or a virtual stick, choose its button, then "Place on screen" and move it with the D-pad, the stick or a finger.
+4. Save. The buttons work as touches as soon as you are back in the game.
+
+If the stock app already has a layout for that game, you find it in the list. The game has to be in landscape.
+
+## CPU and GPU limits
+
+On the settings page, under Performance, you can lower the maximum speed of the CPU and the GPU. The console gets cooler and quieter, and the battery lasts longer. If a game slows down, raise the limit again.
+
+A limit never goes above the factory speed, and it goes away when you restart the console.
+
+## Your own commands
+
+On the settings page, under Commands, you can write a shell command and get a button for it in the quick settings. It runs as root and Atrio doesn't check it, so only use commands you understand. It is stopped after 30 seconds.
