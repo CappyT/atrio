@@ -27,3 +27,4 @@ Each phase is one OpenSpec change and one GitHub milestone. The terms are in the
 - A rewrite of the Controller Driver.
 - More built-in Backdrops, including pixel-art scenes.
 - Support for other devices.
+- A memory cleaner. Closing the cached apps before a game shows no gain: `docs/device/memory.md`.
