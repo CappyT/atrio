@@ -168,6 +168,16 @@ class ScriptsTest {
     }
 
     @Test
+    fun aHotGpuRunsTheFanWithACoolCpu() {
+        beat("990 boot-a")
+        power("Asleep")
+        node("sys/class/thermal/thermal_zone2/type", "gpuss-0")
+        node("sys/class/thermal/thermal_zone2/temp", "91000")
+        watch()
+        assertEquals("1" to "25000", fan())
+    }
+
+    @Test
     fun theLoopHoldsTheLockAndLeavesWhenANewerOneTakesIt() {
         File(dir, "lock").writeText("1 boot-old 0\n")
         checks(50)
@@ -175,7 +185,7 @@ class ScriptsTest {
             writeText("cp $dir/lock $root/seen 2>/dev/null; echo '99999 boot-a 2' > $dir/lock\n"); setExecutable(true)
         }
         watch()
-        assertTrue(File(root, "seen").readText().trim().endsWith(" boot-a 1"))
+        assertTrue(File(root, "seen").readText().trim().endsWith(" boot-a 2"))
         assertEquals(1, File(root, "sleeps").readLines().size)
         assertEquals("99999 boot-a 2", File(dir, "lock").readText().trim())
     }

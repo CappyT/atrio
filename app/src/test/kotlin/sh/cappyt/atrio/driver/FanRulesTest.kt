@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import sh.cappyt.atrio.device.FanCurve
 
 class FanRulesTest {
     private fun at(degrees: Double?): (String) -> Double? = { degrees }
@@ -73,5 +74,20 @@ class FanRulesTest {
         assertEquals(12_000, charging.withKeys(1, null, null).order(at(55.0)).duty)
         assertFalse(charging.withKeys(0, 40, null).smartForCharge)
         assertFalse(charging.withKeys(1, null, null).withCharging(true).smartForCharge)
+    }
+
+    @Test
+    fun anOwnCurveChangesSmartAndNothingElse() {
+        val curve = FanCurve(listOf(20, 20, 20, 20, 70))
+        assertEquals(listOf(0, 10_000, 10_000, 22_500, 35_000, 50_000), listOf(20.0, 45.0, 85.0, 95.0, 105.0, 106.0).map { FanRules.smart(it, curve) })
+        assertEquals(12_000, FanMachine(1, curve = curve).order(at(60.0)).duty)
+    }
+
+    @Test
+    fun aHotGpuRunsTheFanTooWithACurveThatDoesNot() {
+        val curve = FanCurve(listOf(20, 20, 20, 20, 70))
+        val gpuIsHot = { zones: String -> if (zones == "gpu") 90.0 else 50.0 }
+        for (source in listOf("CPU", "GPU")) assertEquals(25_000, FanMachine(4, source = source, curve = curve).order(gpuIsHot).duty)
+        assertEquals(FanOrder(1, 25_000, 10_000), FanMachine(0).order(gpuIsHot))
     }
 }

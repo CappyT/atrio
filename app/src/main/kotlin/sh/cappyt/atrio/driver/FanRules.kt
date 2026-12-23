@@ -1,5 +1,7 @@
 package sh.cappyt.atrio.driver
 
+import sh.cappyt.atrio.device.FanCurve
+
 /** What the fan nodes get. [nextTick] is the time to the next order in ms, or null while the fan rests. */
 data class FanOrder(val state: Int, val duty: Int, val nextTick: Long?)
 
@@ -16,13 +18,12 @@ object FanRules {
     private const val QUIET_DUTY = 12_000
     private const val DEFAULT_SPEED = 25_000
 
-    /** From this mean CPU temperature on, the fan runs with [SportDuty] at least, in every mode. */
+    /** From this mean temperature of the CPU or of the GPU on, the fan runs with [SportDuty] at least, in every mode. */
     const val HotDegrees = 90.0
 
-    private val curve = listOf(25 to 20, 45 to 20, 65 to 45, 85 to 70, 105 to 100)
-
     /** The duty of Smart. The formula in Float and the percent with no fraction are those of the vendor driver. */
-    fun smart(degrees: Double?): Int {
+    fun smart(degrees: Double?, shares: FanCurve = FanCurve.Default): Int {
+        val curve = FanCurve.Degrees.zip(shares.shares)
         if (degrees == null || degrees.isNaN()) return SportDuty
         if (degrees < curve.first().first) return 0
         val above = curve.firstOrNull { degrees <= it.first } ?: return MaxDuty
@@ -38,12 +39,12 @@ object FanRules {
         return if (value in 0..100) SportDuty + SportDuty * value / 100 else value.coerceIn(0, MaxDuty)
     }
 
-    fun duty(mode: Int, speed: Int?, degrees: () -> Double?): Int = when (mode) {
+    fun duty(mode: Int, speed: Int?, curve: FanCurve, degrees: () -> Double?): Int = when (mode) {
         Off -> 0
         Quiet -> QUIET_DUTY
         Sport -> SportDuty
         Custom -> custom(speed)
-        else -> smart(degrees())
+        else -> smart(degrees(), curve)
     }
 }
 
@@ -55,14 +56,16 @@ data class FanMachine(
     val mode: Int? = null,
     val speed: Int? = null,
     val source: String? = null,
+    val curve: FanCurve = FanCurve.Default,
     val screenOn: Boolean = true,
     val charging: Boolean = false,
     val smartForCharge: Boolean = false,
 ) {
-    fun withKeys(mode: Int?, speed: Int?, source: String?): FanMachine = copy(
+    fun withKeys(mode: Int?, speed: Int?, source: String?, curve: FanCurve = FanCurve.Default): FanMachine = copy(
         mode = mode,
         speed = speed,
         source = source,
+        curve = curve,
         smartForCharge = smartForCharge && mode == this.mode && speed == this.speed,
     )
 
@@ -74,9 +77,9 @@ data class FanMachine(
         if (!screenOn && !charging) return FanOrder(0, 0, null)
         val active = if (smartForCharge) FanRules.Smart else mode ?: FanRules.Quiet
         val zones = if (source == null || source == "CPU") CPU else GPU
-        val cpu = temperature(CPU)
-        val asked = FanRules.duty(active, speed) { if (zones == CPU) cpu else temperature(GPU) }
-        val hot = cpu != null && cpu >= FanRules.HotDegrees
+        val degrees = mapOf(CPU to temperature(CPU), GPU to temperature(GPU))
+        val asked = FanRules.duty(active, speed, curve) { degrees[zones] }
+        val hot = degrees.values.any { it != null && it >= FanRules.HotDegrees }
         val duty = if (hot) maxOf(asked, FanRules.SportDuty) else asked
         val fixed = active == FanRules.Off || active == FanRules.Quiet || active == FanRules.Sport || active == FanRules.Custom
         return FanOrder(

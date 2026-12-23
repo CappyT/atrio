@@ -4,15 +4,22 @@ Atrio offers what Handheld Settings offers on a Retroid Pocket 6, so its removal
 
 ## ADDED Requirements
 
+### Requirement: App Profiles
+An App Profile SHALL hold none of these values and SHALL NOT change them.
+
+#### Scenario: Leave a game
+- **WHEN** the owner changes the dead zone in a game with a profile and goes home
+- **THEN** the dead zone keeps the new value
+
 ### Requirement: Rows of the driver
-A row that only the driver of Atrio can apply SHALL show only while Handheld Settings is not installed for the user.
+A row that only the driver of Atrio can apply SHALL show only while Handheld Settings is not installed for the user. A disabled Handheld Settings SHALL count as installed.
 
 #### Scenario: Handheld Settings is installed
 - **WHEN** Handheld Settings is installed and the owner opens the Device Page
-- **THEN** the rows for the fan curve, the buttons, the dead zones, the gyroscope and the mouse mode of Atrio do not show
+- **THEN** the rows for the fan curve, the buttons, the dead zones, the gyroscope, the mouse mode, the vibration strength, the charge power, the forced landscape and the swap file do not show
 
 ### Requirement: Fan curve
-The owner SHALL be able to set the fan share at 25, 45, 65, 85 and 105 C, from 20 to 100% in steps of 5. A point SHALL NOT be lower than the point before it. The owner SHALL be able to restore the default curve. The curve SHALL apply to the Smart mode at once, and SHALL NOT weaken the guard at 90 C.
+The owner SHALL be able to set the fan share at 25, 45, 65, 85 and 105 C, from 20 to 100% in steps of 5, and at least 70% at 105 C. A point SHALL NOT be lower than the point before it. The owner SHALL be able to restore the default curve. The curve SHALL apply to the Smart mode at once, and SHALL NOT weaken the guard at 90 C, which SHALL follow the hotter of the CPU and the GPU.
 
 #### Scenario: Raise a point
 - **WHEN** the owner raises the point at 65 C from 45 to 75%
@@ -44,7 +51,7 @@ While the factory test of the console offers its calibration screen, the Device 
 - **THEN** the calibration screen opens, and Back returns to Atrio
 
 ### Requirement: Mouse mode
-While the mouse mode is on, a stick SHALL move a pointer, the other stick SHALL scroll, and buttons SHALL click, go back and open the recent apps. The mode SHALL apply in apps, and not in the Hub, in the Overlay or on the lock screen. The owner SHALL be able to turn it on and off from the Overlay.
+While the mouse mode is on, a stick SHALL move a pointer, the other stick SHALL scroll, and buttons SHALL click, go back and open the recent apps. The mode SHALL apply in apps, and not in the Hub, in the Overlay or on the lock screen. The owner SHALL be able to turn it on and off from the Overlay. It SHALL end at a restart of the console, when Game Assistant goes on and when Handheld Settings comes back.
 
 #### Scenario: Leave the mouse mode
 - **WHEN** the mouse mode is on in an app and the owner holds Home
@@ -52,14 +59,14 @@ While the mouse mode is on, a stick SHALL move a pointer, the other stick SHALL 
 
 #### Scenario: Game Assistant is on
 - **WHEN** Game Assistant is on
-- **THEN** the tile of the mouse mode is dimmed
+- **THEN** the tile of the mouse mode is dimmed, and the mode is off
 
 #### Scenario: Atrio stops
 - **WHEN** the mouse mode is on and the Overlay service stops
 - **THEN** the buttons work as a gamepad again
 
 ### Requirement: Gyroscope
-The owner SHALL be able to use the motion of the console as the left or the right stick, while a chosen button is down, with a sensitivity and a dead zone. It SHALL be off by default.
+The owner SHALL be able to use the motion of the console as the left or the right stick, while a chosen button is down, with a sensitivity and a dead zone. A turn SHALL always move the stick in the direction of the turn. It SHALL be off by default.
 
 #### Scenario: Aim with the motion
 - **WHEN** the gyroscope is on for the right stick with L2, and the owner holds L2 and turns the console
@@ -72,12 +79,16 @@ The Device Page SHALL offer the vibration strength in four steps, the swap file,
 - **WHEN** the owner turns the swap file off
 - **THEN** the swap file is not active and its 4 GB are free again
 
+#### Scenario: Removal that stops half way
+- **WHEN** the console stops during the removal
+- **THEN** the removal ends after the next start
+
 #### Scenario: Not enough space
 - **WHEN** the owner turns the swap file on with less than 6 GB free
 - **THEN** a message says so, and the switch goes back to off
 
 ### Requirement: Equalizer
-The owner SHALL be able to turn an equalizer on, with six presets and one curve of their own, from -10 to 10 for each band that the console reports. It SHALL be off by default, and while it is off Atrio SHALL hold no audio effect.
+The owner SHALL be able to turn an equalizer on, with six presets and one curve of their own, from -10 to 10 for each band that the console reports. It SHALL be off by default, and while it is off or the Overlay service is off, Atrio SHALL hold no audio effect. It SHALL NOT take the sound from the equalizer app of the owner.
 
 #### Scenario: Game with the equalizer
 - **WHEN** the equalizer is on and a game plays sound

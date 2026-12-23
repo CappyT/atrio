@@ -26,10 +26,11 @@ Out of scope, because they are not for the owner of a console: the factory tests
 
 ### Modified Capabilities
 
-- None. The rows are new, and the rows that open a vendor screen keep their rule.
+- `touch-schemes`: the mouse mode goes before the scheme of the app.
 
 ## Impact
 
 - New permission `MODIFY_AUDIO_SETTINGS`, for the equalizer.
-- New keys of Atrio in `Settings.System`: `atrio_fan_curve`, `atrio_mouse`, `atrio_gyro`, `atrio_equalizer`, `atrio_keep_awake`.
+- New keys of Atrio in `Settings.System`, listed in `design.md`.
+- The guard at 90 C and the watchdog also read the GPU.
 - With Handheld Settings installed, the rows that need the driver of Atrio do not show.

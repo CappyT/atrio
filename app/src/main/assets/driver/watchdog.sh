@@ -1,6 +1,6 @@
 # Runs the fan when Atrio does not confirm it. Root starts it: sh watchdog.sh <folder of the heartbeat and the lock>.
 # The rules and the reasons are in the design of the change add-hardware-driver, section "Watchdog".
-VERSION=1
+VERSION=2
 DIR=$1
 ROOT=$2
 FAN=$ROOT/sys/class/gpio5_pwm2
@@ -30,16 +30,23 @@ is_charging() {
 }
 
 find_zones() {
-  zones=
+  zones=; gpu=
   for zone in "$ROOT"/sys/class/thermal/thermal_zone*; do
-    case $(cat "$zone/type" 2>/dev/null) in *cpu*) zones="$zones $zone/temp" ;; esac
+    case $(cat "$zone/type" 2>/dev/null) in
+      *cpu*) zones="$zones $zone/temp" ;;
+      *gpu*) gpu="$gpu $zone/temp" ;;
+    esac
   done
 }
 
 is_hot() {
   [ -n "$zones" ] || find_zones
+  mean_is_hot $zones || mean_is_hot $gpu
+}
+
+mean_is_hot() {
   sum=0; count=0
-  for zone in $zones; do
+  for zone in "$@"; do
     degrees=
     read -r degrees < "$zone"
     case $degrees in ''|*[!0-9]*) continue ;; esac
@@ -72,7 +79,7 @@ watch() {
   echo "$$ $BOOT $VERSION" > "$DIR/lock"
   old=0    # old heartbeats in a row while the console is in use
   mine=0   # 1 while the fan runs because of this loop
-  zones=
+  zones=; gpu=
   while :; do
     sleep $STEP
     if pidof com.rp.settings > /dev/null 2>&1; then rm -f "$DIR/lock"; exit 0; fi
