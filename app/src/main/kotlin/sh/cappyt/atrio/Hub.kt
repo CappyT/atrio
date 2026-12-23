@@ -306,6 +306,8 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
             ProfileValue.RefreshRate to functions.refreshRate,
             ProfileValue.ControllerStyle to functions.controllerStyle,
             ProfileValue.TriggerMode to functions.triggerMode,
+            ProfileValue.CpuLimit to functions.cpuLimit,
+            ProfileValue.GpuLimit to functions.gpuLimit,
         )
         for ((value, control) in controls) {
             control.refresh()

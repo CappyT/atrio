@@ -198,6 +198,23 @@ object DeviceFunctionTable {
         },
     )
 
+    /** [bootId] names this start of the console: a limit of an earlier start is gone. */
+    fun cpuLimit(bootId: () -> String?) = DeviceFunction(
+        name = "cpu_limit",
+        readKey = VendorKeys.CpuLimit,
+        valuesOf = { ClockLimits.CpuValues },
+        commandOf = ClockLimits::cpuCommand,
+        readWith = { ClockLimits.read(it(VendorKeys.CpuLimit), bootId()) },
+    )
+
+    fun gpuLimit(bootId: () -> String?) = DeviceFunction(
+        name = "gpu_limit",
+        readKey = VendorKeys.GpuLimit,
+        valuesOf = { ClockLimits.GpuValues },
+        commandOf = ClockLimits::gpuCommand,
+        readWith = { ClockLimits.read(it(VendorKeys.GpuLimit), bootId()) },
+    )
+
     /** Place n writes 1 + 254 x n / 20, rounded. The display ignores a write of 0, so the Hub never writes it. */
     fun brightnessValue(place: Int): Int = 1 + (254 * place + 10) / 20
 

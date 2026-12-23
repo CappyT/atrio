@@ -24,6 +24,8 @@ enum class Kind { Segment, Slider, Colors, Switch, Row }
 /** The controls of the page, in the order of their sections. */
 enum class Control(val section: Section, val kind: Kind) {
     PerformanceMode(Section.Performance, Kind.Segment),
+    CpuLimit(Section.Performance, Kind.Segment),
+    GpuLimit(Section.Performance, Kind.Segment),
     FanMode(Section.Fan, Kind.Segment),
     FanSpeed(Section.Fan, Kind.Slider),
     FanSource(Section.Fan, Kind.Segment),

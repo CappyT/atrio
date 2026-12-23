@@ -20,7 +20,7 @@ class DevicePageModelTest {
 
     @Test
     fun eachSectionHasItsControlsInTheOrderOfTheTable() {
-        assertEquals(listOf(Control.PerformanceMode), controls(Section.Performance))
+        assertEquals(listOf(Control.PerformanceMode, Control.CpuLimit, Control.GpuLimit), controls(Section.Performance))
         assertEquals(listOf(Control.FanMode, Control.FanSpeed, Control.FanSource, Control.SmartCurve), controls(Section.Fan))
         assertEquals(listOf(Control.LedsOn, Control.LedColour, Control.LedHue, Control.LedSaturation, Control.LedBrightness), controls(Section.Lights))
         assertEquals(listOf(Control.ChargeLimit, Control.ChargeSeparation), controls(Section.Battery))

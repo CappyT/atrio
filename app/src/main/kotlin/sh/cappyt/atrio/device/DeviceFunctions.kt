@@ -131,6 +131,7 @@ class DeviceFunctions(
     private val vendor: VendorSource,
     highestRate: () -> Float,
     private val scope: CoroutineScope,
+    bootId: () -> String? = ClockLimits::bootId,
 ) {
     private val failures = MutableSharedFlow<String>(extraBufferCapacity = 16)
     private var following: Job? = null
@@ -141,6 +142,8 @@ class DeviceFunctions(
     private fun <T : Any> control(function: DeviceFunction<T>) = FunctionControl(function, root, vendor, scope, failures)
 
     val performanceMode = control(DeviceFunctionTable.PerformanceMode)
+    val cpuLimit = control(DeviceFunctionTable.cpuLimit(bootId))
+    val gpuLimit = control(DeviceFunctionTable.gpuLimit(bootId))
     val fanMode = control(DeviceFunctionTable.FanMode)
     val fanSpeed = control(DeviceFunctionTable.FanSpeed)
     val fanSource = control(DeviceFunctionTable.FanSource)
@@ -155,7 +158,7 @@ class DeviceFunctions(
     val screenBrightness = control(DeviceFunctionTable.ScreenBrightness)
 
     private val controls: List<FunctionControl<*>> = listOf(
-        performanceMode, fanMode, fanSpeed, fanSource, ledsOn, ledColour, ledBrightness, chargeLimit,
+        performanceMode, cpuLimit, gpuLimit, fanMode, fanSpeed, fanSource, ledsOn, ledColour, ledBrightness, chargeLimit,
         chargeSeparation, refreshRate, controllerStyle, triggerMode, screenBrightness,
     )
 

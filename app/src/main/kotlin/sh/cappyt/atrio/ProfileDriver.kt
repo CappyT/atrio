@@ -174,6 +174,8 @@ class ProfileDriver(
         ProfileValue.RefreshRate -> functions.refreshRate
         ProfileValue.ControllerStyle -> functions.controllerStyle
         ProfileValue.TriggerMode -> functions.triggerMode
+        ProfileValue.CpuLimit -> functions.cpuLimit
+        ProfileValue.GpuLimit -> functions.gpuLimit
     }
 }
 

@@ -23,6 +23,9 @@ object VendorKeys {
     const val ScreenBrightness = "screen_brightness"
     const val HomeProtection = "prevent_press_home_accidentally"
     const val MouseMode = "global_gamepad_to_mouse_mode"
+    /** Keys of Atrio, not of the vendor: `<value> <boot id>`. */
+    const val CpuLimit = "atrio_cpu_limit"
+    const val GpuLimit = "atrio_gpu_limit"
     const val ChargePower = "charging_limit_power_limit"
     const val HapticStrength = "vibrate_strength_value"
     const val M1 = "remap_custom_to_m1_value"

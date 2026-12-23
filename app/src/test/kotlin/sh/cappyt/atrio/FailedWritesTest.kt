@@ -37,7 +37,7 @@ class FailedWritesTest {
     @Test
     fun eachDeviceFunctionHasAFailedWriteMessage() {
         val names = functionNames()
-        assertTrue(names.size >= 13, "only ${names.size} functions found")
+        assertTrue(names.size >= 15, "only ${names.size} functions found")
         for (name in names) assertNotNull(failedWriteText(name), name)
     }
 

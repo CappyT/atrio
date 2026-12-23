@@ -172,9 +172,9 @@ class ProfilesModelTest {
 
     @Test
     fun saveGivesTheProfileOfTheEditorAndShowsTheList() {
-        // The rows are performance, fan, rate, style, triggers, save: save is the sixth.
+        // The rows are performance, CPU, GPU, fan, rate, style, triggers, save: save is the eighth.
         var state = list(0).act(Action.Confirm).state
-        repeat(5) { state = state.act(Action.MoveDown).state }
+        repeat(7) { state = state.act(Action.MoveDown).state }
         val saved = state.act(Action.Confirm)
         val effect = assertIs<ProfilesEffect.Save>(saved.effect)
         assertEquals("net.azahar", effect.packageName)
@@ -186,7 +186,7 @@ class ProfilesModelTest {
     @Test
     fun removeGivesTheRemoveEffectAndShowsTheList() {
         var state = list(1).act(Action.Confirm).state
-        repeat(6) { state = state.act(Action.MoveDown).state }
+        repeat(8) { state = state.act(Action.MoveDown).state }
         val removed = state.act(Action.Confirm)
         assertEquals(ProfilesEffect.Remove("org.dolphin"), removed.effect)
         assertNull(removed.state.session)

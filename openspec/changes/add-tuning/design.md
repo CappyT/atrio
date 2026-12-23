@@ -21,7 +21,7 @@ Each clock is a step of its policy. The GPU values are the power levels 0 (none)
 
 ### Device Function
 
-- `CpuLimit` and `GpuLimit` are entries of `DeviceFunctionTable`. The command writes the node, then the key as `<value> <boot id>`, and prints the node. `expectedOutput` compares it, so a write that the kernel refuses is a failure.
+- `CpuLimit` and `GpuLimit` are entries of `DeviceFunctionTable`. The command writes the node, reads it back, and writes the key as `<value> <boot id>` only when the node holds the limit. A write that the kernel refuses so fails, and the key keeps its value.
 - The read takes the value only when the boot id of the key is the one of this start. Another boot id, or no key, is 0: the kernel starts with no limit.
 - The key exists because the kernel nodes give no event. The Device Page and the App Profiles follow keys.
 

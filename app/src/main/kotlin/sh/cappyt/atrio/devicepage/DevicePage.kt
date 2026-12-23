@@ -69,6 +69,8 @@ import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.FunctionControl
 import sh.cappyt.atrio.device.StickColour
 import sh.cappyt.atrio.device.VendorModes
+import sh.cappyt.atrio.device.cpuLimitText
+import sh.cappyt.atrio.device.gpuLimitText
 import sh.cappyt.atrio.device.powerText
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.FocusMenu
@@ -159,6 +161,8 @@ private fun rememberColourSlider(
 
 private fun DeviceFunctions.of(control: Control): FunctionControl<*>? = when (control) {
     Control.PerformanceMode -> performanceMode
+    Control.CpuLimit -> cpuLimit
+    Control.GpuLimit -> gpuLimit
     Control.FanMode -> fanMode
     Control.FanSpeed -> fanSpeed
     Control.FanSource -> fanSource
@@ -476,6 +480,8 @@ fun DevicePage(hub: Hub) {
 
 private val Control.label: Int
     get() = when (this) {
+        Control.CpuLimit -> R.string.devicepage_cpu_limit
+        Control.GpuLimit -> R.string.devicepage_gpu_limit
         Control.FanSpeed -> R.string.devicepage_custom_speed
         Control.FanSource -> R.string.devicepage_fan_source
         Control.SmartCurve -> R.string.devicepage_smart_curve
@@ -544,6 +550,12 @@ private fun FunctionItem(functions: DeviceFunctions, control: Control, focused: 
         switch != null -> SwitchRow(control, switch, focused) { touch(control) { toggle(switch) } }
         control == Control.PerformanceMode -> Segment(control, functions.performanceMode, focused, touch) { mode ->
             VendorModes.Performance.text(mode)?.let { stringResource(it) } ?: mode.toString()
+        }
+        control == Control.CpuLimit -> Segment(control, functions.cpuLimit, focused, touch, inCard = true) { limit ->
+            cpuLimitText(LocalContext.current, limit)
+        }
+        control == Control.GpuLimit -> Segment(control, functions.gpuLimit, focused, touch, inCard = true) { limit ->
+            gpuLimitText(LocalContext.current, limit)
         }
         control == Control.FanMode -> Segment(control, functions.fanMode, focused, touch) { mode ->
             VendorModes.Fan.text(mode)?.let { stringResource(it) } ?: mode.toString()

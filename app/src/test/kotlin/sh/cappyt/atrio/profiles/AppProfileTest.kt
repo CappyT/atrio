@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import sh.cappyt.atrio.device.ClockLimits
 
 class AppProfileTest {
     private fun profile(vararg values: Pair<ProfileValue, Int>) = AppProfile(mapOf(*values))
@@ -15,6 +16,8 @@ class AppProfileTest {
                 ProfileValue.ControllerStyle,
                 ProfileValue.TriggerMode,
                 ProfileValue.Performance,
+                ProfileValue.CpuLimit,
+                ProfileValue.GpuLimit,
                 ProfileValue.FanMode,
                 ProfileValue.FanSpeed,
                 ProfileValue.RefreshRate,
@@ -27,7 +30,7 @@ class AppProfileTest {
     @Test
     fun theOrderOfTheEnumIsTheOrderOfTheSummary() {
         assertEquals(
-            listOf("performance", "fan_mode", "fan_speed", "refresh_rate", "controller_style", "trigger_mode"),
+            listOf("performance", "fan_mode", "fan_speed", "refresh_rate", "controller_style", "trigger_mode", "cpu_limit", "gpu_limit"),
             ProfileValue.entries.map { it.key },
         )
     }
@@ -67,5 +70,7 @@ class AppProfileTest {
         assertFalse(ProfileValue.RefreshRate.takes(0))
         assertEquals(listOf(0, 1), (-1..2).filter(ProfileValue.ControllerStyle::takes))
         assertEquals(listOf(0, 1, 2), (-1..3).filter(ProfileValue.TriggerMode::takes))
+        assertEquals(ClockLimits.CpuValues, (-1..9).filter(ProfileValue.CpuLimit::takes))
+        assertEquals(ClockLimits.GpuValues, (-1..9).filter(ProfileValue.GpuLimit::takes))
     }
 }

@@ -191,14 +191,14 @@ class ProfileEditorModelTest {
     fun downAndUpMoveThroughTheRowsThatShow() {
         var state = fresh()
         val seen = mutableListOf(state.focus)
-        repeat(6) {
+        repeat(8) {
             val handled = ProfileEditorModel.handle(state, Action.MoveDown)
             state = handled.state
             if (handled.outcome == Outcome.Moved) seen += state.focus
         }
         assertEquals(
             listOf(
-                EditorRowId.Performance, EditorRowId.FanMode, EditorRowId.RefreshRate,
+                EditorRowId.Performance, EditorRowId.CpuLimit, EditorRowId.GpuLimit, EditorRowId.FanMode, EditorRowId.RefreshRate,
                 EditorRowId.ControllerStyle, EditorRowId.TriggerMode, EditorRowId.Save,
             ),
             seen,

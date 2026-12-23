@@ -29,4 +29,6 @@
     <string name="hub_failed_controller_style">The controller style did not change</string>
     <string name="hub_failed_trigger_mode">The trigger mode did not change</string>
     <string name="hub_failed_screen_brightness">The screen brightness did not change</string>
+    <string name="hub_failed_cpu_limit">The CPU limit did not change</string>
+    <string name="hub_failed_gpu_limit">The GPU limit did not change</string>
 </resources>

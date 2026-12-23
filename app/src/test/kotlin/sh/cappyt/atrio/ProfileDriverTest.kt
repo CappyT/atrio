@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import sh.cappyt.atrio.device.ClockLimits
 import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.VendorSource
 import sh.cappyt.atrio.overlay.Front
@@ -46,20 +47,24 @@ private class FakeRoot(private val vendor: FakeVendor, private val now: () -> Lo
 
     suspend fun run(command: String, limit: Duration): RootResult {
         val parts = command.split(" && ")
-        val words = parts.first().split(" ")
-        val write = words[3] + "=" + words[4]
-        writes += write to now()
-        before(words[3])
-        gate[words[3]]?.await()
-        if (words[3] in throwing) error("root is gone")
-        if (words[3] in failing) return RootResult.Output(emptyList(), 1)
+        val settings = parts.filter { it.startsWith("settings put system ") }.map { it.split(" ", limit = 5) }
+        val key = settings.first()[3]
+        // A clock limit has the value `"<limit> $(cat <boot id>)"`.
+        val shown = settings.first()[4].trim('"').substringBefore(" $(")
+        writes += "$key=$shown" to now()
+        before(key)
+        gate[key]?.await()
+        if (key in throwing) error("root is gone")
+        if (key in failing) return RootResult.Output(emptyList(), 1)
         var output = emptyList<String>()
         for (part in parts) {
-            val each = part.split(" ")
-            if (part.startsWith("settings put system ")) vendor.values[each[3]] = each[4].trim('\'')
-            if (part.startsWith("setprop ")) output = listOf(each[2])
+            if (part.startsWith("setprop ")) output = listOf(part.split(" ")[2])
         }
-        after(words[3])
+        for (words in settings) {
+            val value = words[4].trim('\'', '"')
+            vendor.values[words[3]] = if (" $(" in value) value.substringBefore(" $(") + " " + ClockLimits.bootId() else value
+        }
+        after(key)
         return RootResult.Output(output, 0)
     }
 }
@@ -114,6 +119,8 @@ class ProfileDriverTest {
         ProfileValue.RefreshRate to 120,
         ProfileValue.ControllerStyle to 0,
         ProfileValue.TriggerMode to 2,
+        ProfileValue.CpuLimit to 0,
+        ProfileValue.GpuLimit to 0,
     )
 
     @Test
@@ -149,11 +156,23 @@ class ProfileDriverTest {
     }
 
     @Test
+    fun theClockLimitsApplyInTheGameAndLeaveWithIt() = runTest {
+        val rig = rig()
+        rig.profile(dolphin, "cpu_limit=3;gpu_limit=4")
+        rig.app(dolphin)
+        settle()
+        rig.hub()
+        settle()
+        assertEquals(listOf("atrio_cpu_limit=3", "atrio_gpu_limit=4", "atrio_cpu_limit=0", "atrio_gpu_limit=0"), rig.writes)
+        assertNull(rig.state)
+    }
+
+    @Test
     fun theWritesFollowTheWriteOrder() = runTest {
         val rig = rig()
         rig.profile(
             dolphin,
-            "performance=2;fan_mode=6;fan_speed=50;refresh_rate=60;controller_style=1;trigger_mode=0",
+            "performance=2;fan_mode=6;fan_speed=50;refresh_rate=60;controller_style=1;trigger_mode=0;cpu_limit=3;gpu_limit=4",
         )
         rig.app(dolphin)
         settle()
@@ -162,6 +181,8 @@ class ProfileDriverTest {
                 "temp_abxy_layout_mode=1",
                 "trigger_input_mode=0",
                 "performance_mode=2",
+                "atrio_cpu_limit=3",
+                "atrio_gpu_limit=4",
                 "fan_mode=6",
                 "fan_speed=50",
                 "min_refresh_rate=60.0",

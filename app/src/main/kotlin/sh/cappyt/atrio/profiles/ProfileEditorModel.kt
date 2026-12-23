@@ -3,7 +3,7 @@ package sh.cappyt.atrio.profiles
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.Outcome
 
-enum class EditorRowId { Performance, FanMode, FanSpeed, RefreshRate, ControllerStyle, TriggerMode, Save, Remove }
+enum class EditorRowId { Performance, CpuLimit, GpuLimit, FanMode, FanSpeed, RefreshRate, ControllerStyle, TriggerMode, Save, Remove }
 
 sealed interface EditorBody {
     /** [index] is the place in [choices], and `choices.size` is "Do not change". */
@@ -55,6 +55,8 @@ object ProfileEditorModel {
 
     private val valueRows = mapOf(
         EditorRowId.Performance to ProfileValue.Performance,
+        EditorRowId.CpuLimit to ProfileValue.CpuLimit,
+        EditorRowId.GpuLimit to ProfileValue.GpuLimit,
         EditorRowId.FanMode to ProfileValue.FanMode,
         EditorRowId.RefreshRate to ProfileValue.RefreshRate,
         EditorRowId.ControllerStyle to ProfileValue.ControllerStyle,

@@ -38,7 +38,10 @@ class ProfileEditorBindingTest {
     @Test
     fun theViewShowsTheVisibleRowsWithKeepLastAndTheFocus() {
         val view = ProfileEditorModel.start(choices, device, null).view(texts, serviceOn = true)
-        assertEquals(listOf("Performance", "FanMode", "RefreshRate", "ControllerStyle", "TriggerMode", "Salva profilo"), view.rows.map { it.label })
+        assertEquals(
+            listOf("Performance", "CpuLimit", "GpuLimit", "FanMode", "RefreshRate", "ControllerStyle", "TriggerMode", "Salva profilo"),
+            view.rows.map { it.label },
+        )
         val performance = assertIs<EditorRowKind.Segment>(view.rows[0].kind)
         assertEquals(listOf("Performance:0", "Performance:1", "Performance:2", "Non cambiare"), performance.choices)
         assertEquals(1, performance.index)
@@ -51,7 +54,7 @@ class ProfileEditorBindingTest {
         val profile = AppProfile(mapOf(ProfileValue.FanMode to 6, ProfileValue.FanSpeed to 40))
         val view = ProfileEditorModel.start(choices, device, profile).view(texts, serviceOn = false)
         assertEquals("Rimuovi profilo", view.rows.last().label)
-        val slider = assertIs<EditorRowKind.Slider>(view.rows[2].kind)
+        val slider = assertIs<EditorRowKind.Slider>(view.rows[4].kind)
         assertEquals(8, slider.place)
         assertEquals(20, slider.last)
         assertEquals("FanSpeed:40", slider.text)
@@ -61,7 +64,7 @@ class ProfileEditorBindingTest {
     @Test
     fun aTapChangeMovesTheFocusToTheRowAndStepsIt() {
         val state = ProfileEditorModel.start(choices, device, null)
-        val results = state.tapChange(index = 2, step = -1)
+        val results = state.tapChange(index = 4, step = -1)
         val last = results.last().state
         assertEquals(EditorRowId.RefreshRate, last.focus)
         val rate = last.rows.first { it.id == EditorRowId.RefreshRate }.body as EditorBody.Segment

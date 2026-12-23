@@ -15,6 +15,8 @@ private val failedWriteTexts: Map<String, Int> = mapOf(
     "refresh_rate" to R.string.hub_failed_refresh_rate,
     "controller_style" to R.string.hub_failed_controller_style,
     "trigger_mode" to R.string.hub_failed_trigger_mode,
+    "cpu_limit" to R.string.hub_failed_cpu_limit,
+    "gpu_limit" to R.string.hub_failed_gpu_limit,
     "screen_brightness" to R.string.hub_failed_screen_brightness,
 )
 
