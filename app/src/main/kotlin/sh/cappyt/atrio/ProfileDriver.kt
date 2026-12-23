@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import sh.cappyt.atrio.device.ClockLimits
 import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.FunctionControl
 import sh.cappyt.atrio.device.WriteResult
@@ -27,7 +28,8 @@ private const val SPEED_MAX = 100
 
 /**
  * Applies the profile of the app in front and gives the values of before back. Each event runs on one queue in
- * [scope], so two applies never overlap. [text] gives the text of a string resource for a failed write.
+ * [scope], so two applies never overlap. [text] gives the text of a string resource for a failed write. [bootId] names this
+ * start of the console: the clock limits of before end with it.
  */
 class ProfileDriver(
     private val store: HubStore,
@@ -35,6 +37,7 @@ class ProfileDriver(
     private val scope: CoroutineScope,
     private val text: (Int) -> String,
     private val afterPerformance: Duration = 300.milliseconds,
+    private val bootId: () -> String? = ClockLimits::bootId,
 ) {
     private val queue = Channel<Request>(Channel.UNLIMITED)
     private val frontState = MutableStateFlow<ProfileFront?>(null)
@@ -129,9 +132,9 @@ class ProfileDriver(
     private suspend fun run(event: ProfileEvent) {
         val current = store.state.value
         val profiles = current.profiles.mapNotNull { (name, text) -> ProfileCodec.profile(text)?.let { name to it } }.toMap()
-        val state = current.profileState?.let { ProfileCodec.state(it, profiles) }
+        val state = current.profileState?.let { ProfileCodec.state(it, profiles, bootId()) }
         val step = step(state, event, profiles, readDevice())
-        store.updateNow { it.copy(profileState = step.next?.let(ProfileCodec::text)) }
+        store.updateNow { it.copy(profileState = step.next?.let { next -> ProfileCodec.text(next, bootId()) }) }
         val target = step.target.filter { (value, number) -> number in control(value).function.values }
         for (value in ProfileValue.writeOrder) {
             val wanted = target[value] ?: continue

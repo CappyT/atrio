@@ -172,4 +172,14 @@ class ProfileCodecTest {
         val profiles = mapOf("a.b" to AppProfile(mapOf(ProfileValue.Performance to 2)))
         assertEquals(state, ProfileCodec.state(ProfileCodec.text(state), profiles))
     }
+
+    @Test
+    fun theLimitsOfBeforeCountOnlyInTheirStartOfTheConsole() {
+        val state = ProfileState("a.b", mapOf(ProfileValue.CpuLimit to 3, ProfileValue.GpuLimit to 0, ProfileValue.Performance to 1), emptySet())
+        val text = ProfileCodec.text(state, "boot-a")
+        assertEquals(state, ProfileCodec.state(text, boot = "boot-a"))
+        assertEquals(state.copy(before = state.before + (ProfileValue.CpuLimit to 0)), ProfileCodec.state(text, boot = "boot-b"))
+        val older = ProfileCodec.state("active=a.b;before.performance=1;applied=", boot = "boot-a")
+        assertEquals(mapOf(ProfileValue.Performance to 1, ProfileValue.CpuLimit to 0, ProfileValue.GpuLimit to 0), older?.before)
+    }
 }

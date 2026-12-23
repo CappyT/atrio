@@ -209,7 +209,7 @@ class OverlayService : AccessibilityService() {
             }
             work.launch { recorder.deletePending() }
             work.launch {
-                ClockKeeper(vendor, ::readNode, { ProcessWide.clockRoot.run(it, 5.seconds) }, ClockLimits::bootId).run(unlocked)
+                ClockKeeper(vendor, ::readNode, { ProcessWide.root.run(it, 5.seconds) }, ClockLimits::bootId).run(unlocked)
             }
             work.launch {
                 takeProtection()

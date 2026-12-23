@@ -40,9 +40,7 @@ object ClockLimits {
 
     fun gpuMegahertz(value: Int): Int? = gpu[value]?.takeIf { value != None }
 
-    internal fun cpuCommand(value: Int): String {
-        return "n=$CPU_NODE; ${cpuWrites(value)}; ${store(VendorKeys.CpuLimit, value, cpuText(value))}"
-    }
+    internal fun cpuCommand(value: Int): String = apply(CPU_NODE, VendorKeys.CpuLimit, value, cpuWrites(value), cpuText(value), cpuWrites(None))
 
     private fun cpuWrites(value: Int) = (0..7).joinToString("; ") { "echo $it:${cpu.getValue(value).of(it)} > \$n" }
 
@@ -56,20 +54,26 @@ object ClockLimits {
     fun gpuHolds(value: Int, node: String?): Boolean = (node?.trim()?.toIntOrNull() ?: 0) >= value
 
     /** Writes the limit again, only while the key still asks for it. */
-    fun cpuRepair(value: Int, bootId: String): String = repair(VendorKeys.CpuLimit, "$value $bootId", CPU_NODE, cpuWrites(value), cpuWrites(None))
+    fun cpuRepair(value: Int, bootId: String): String = repair(VendorKeys.CpuLimit, "$value $bootId", CPU_NODE, cpuWrites(value))
 
-    fun gpuRepair(value: Int, bootId: String): String =
-        repair(VendorKeys.GpuLimit, "$value $bootId", GPU_NODE, "echo $value > \$n", "echo $None > \$n")
+    fun gpuRepair(value: Int, bootId: String): String = repair(VendorKeys.GpuLimit, "$value $bootId", GPU_NODE, gpuWrite(value))
 
-    /** The owner can remove the limit at the same moment: that command writes the node first and the key some ms later. */
-    private fun repair(key: String, text: String, node: String, writes: String, clears: String) =
-        "k() { [ \"\$(settings get system $key)\" = \"$text\" ]; }; n=$node; if k; then $writes; sleep 0.5; k || { $clears; }; fi"
+    private fun repair(key: String, text: String, node: String, writes: String) =
+        "[ \"\$(settings get system $key)\" = \"$text\" ] || exit 0; n=$node; $writes"
 
-    internal fun gpuCommand(value: Int): String = "n=$GPU_NODE; echo $value > \$n; ${store(VendorKeys.GpuLimit, value, "$value")}"
+    private fun gpuWrite(value: Int) = "echo $value > \$n"
 
-    /** The key changes only when the kernel holds the limit. It names the start of the console, because a restart ends the limit. */
-    private fun store(key: String, value: Int, expected: String) =
-        "[ \"\$(echo \$(cat \$n))\" = \"$expected\" ] && settings put system $key \"$value \$(cat $BOOT_ID)\""
+    internal fun gpuCommand(value: Int): String =
+        apply(GPU_NODE, VendorKeys.GpuLimit, value, gpuWrite(value), "$value", gpuWrite(None))
+
+    /**
+     * The vendor writes the CPU node when an app starts, so the write and its check run up to 3 times. The key names the
+     * start of the console, because a restart ends the limit. A failure leaves no limit: no surface would show it.
+     */
+    private fun apply(node: String, key: String, value: Int, writes: String, expected: String, clears: String) =
+        "n=$node; i=0; until { $writes; [ \"\$(echo \$(cat \$n))\" = \"$expected\" ]; }; do i=\$((i + 1)); " +
+            "[ \$i -lt 3 ] || { $clears; exit 1; }; sleep 0.3; done; " +
+            "settings put system $key \"$value \$(cat $BOOT_ID)\" || { $clears; exit 1; }"
 
     internal fun read(text: String?, bootId: String?): Int? {
         val parts = text?.trim()?.split(' ') ?: return None

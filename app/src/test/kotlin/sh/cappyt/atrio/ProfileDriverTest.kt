@@ -46,23 +46,23 @@ private class FakeRoot(private val vendor: FakeVendor, private val now: () -> Lo
     var throwing = emptySet<String>()
 
     suspend fun run(command: String, limit: Duration): RootResult {
-        val parts = command.split(" && ")
-        val settings = parts.filter { it.startsWith("settings put system ") }.map { it.split(" ", limit = 5) }
-        val key = settings.first()[3]
+        // Each `settings put system <key> <value>`, with the value as the shell reads it.
+        val settings = Regex("settings put system (\\S+) (\"[^\"]*\"|'[^']*'|\\S+)").findAll(command)
+            .map { it.groupValues[1] to it.groupValues[2].trim('\'', '"') }.toList()
+        val key = settings.first().first
         // A clock limit has the value `"<limit> $(cat <boot id>)"`.
-        val shown = settings.first()[4].trim('"').substringBefore(" $(")
+        val shown = settings.first().second.substringBefore(" $(")
         writes += "$key=$shown" to now()
         before(key)
         gate[key]?.await()
         if (key in throwing) error("root is gone")
         if (key in failing) return RootResult.Output(emptyList(), 1)
         var output = emptyList<String>()
-        for (part in parts) {
+        for (part in command.split(" && ")) {
             if (part.startsWith("setprop ")) output = listOf(part.split(" ")[2])
         }
-        for (words in settings) {
-            val value = words[4].trim('\'', '"')
-            vendor.values[words[3]] = if (" $(" in value) value.substringBefore(" $(") + " " + ClockLimits.bootId() else value
+        for ((name, value) in settings) {
+            vendor.values[name] = if (" $(" in value) value.substringBefore(" $(") + " " + ClockLimits.bootId() else value
         }
         after(key)
         return RootResult.Output(output, 0)
@@ -153,6 +153,18 @@ class ProfileDriverTest {
         settle()
         assertEquals(emptyList(), rig.writes)
         assertEquals(dolphin, rig.state?.active)
+    }
+
+    @Test
+    fun aLimitOfBeforeEndsWithARestartOfTheConsole() = runTest {
+        for ((boot, expected) in listOf("other-start" to emptyList(), ClockLimits.bootId() to listOf("atrio_cpu_limit=3"))) {
+            val rig = Rig(backgroundScope) { testScheduler.currentTime }
+            rig.store.updateNow { it.copy(profileState = "active=$dolphin;before.cpu_limit=3;applied=performance;boot=$boot") }
+            rig.attach()
+            rig.hub()
+            settle()
+            assertEquals(expected, rig.writes, "for $boot")
+        }
     }
 
     @Test

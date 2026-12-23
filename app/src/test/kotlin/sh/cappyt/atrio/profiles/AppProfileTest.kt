@@ -30,7 +30,7 @@ class AppProfileTest {
     @Test
     fun theOrderOfTheEnumIsTheOrderOfTheSummary() {
         assertEquals(
-            listOf("performance", "fan_mode", "fan_speed", "refresh_rate", "controller_style", "trigger_mode", "cpu_limit", "gpu_limit"),
+            listOf("performance", "cpu_limit", "gpu_limit", "fan_mode", "fan_speed", "refresh_rate", "controller_style", "trigger_mode"),
             ProfileValue.entries.map { it.key },
         )
     }

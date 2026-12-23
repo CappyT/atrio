@@ -6,13 +6,13 @@ package sh.cappyt.atrio.profiles
  */
 enum class ProfileValue(val key: String, private val accepts: (Int) -> Boolean) {
     Performance("performance", { it in 0..2 }),
+    CpuLimit("cpu_limit", { it in 0..3 }),
+    GpuLimit("gpu_limit", { it in GpuLevels }),
     FanMode("fan_mode", { it in FanModes }),
     FanSpeed("fan_speed", { it in 0..100 && it % 5 == 0 }),
     RefreshRate("refresh_rate", { it in 1..1000 }),
     ControllerStyle("controller_style", { it in 0..1 }),
-    TriggerMode("trigger_mode", { it in 0..2 }),
-    CpuLimit("cpu_limit", { it in 0..3 }),
-    GpuLimit("gpu_limit", { it in GpuLevels });
+    TriggerMode("trigger_mode", { it in 0..2 });
 
     fun takes(value: Int): Boolean = accepts(value)
 

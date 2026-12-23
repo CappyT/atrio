@@ -87,6 +87,8 @@ adb shell settings put system prevent_press_home_accidentally 1
 
 Before you install a build of phase 3 over a build with App Profiles, go home, so no profile is active and the device holds the values of before. The build of phase 3 removes every store key that it does not know at its first write, so the profiles are lost.
 
+Before you install a build of phase 6 or lower over a build with clock limits, set both limits to "Nessuno" on the Device Page, or restart the console after the install. An older build does not know the limits, and the GPU limit stays until a restart.
+
 Before you install a build of phase 4 or lower over a build with Touch Schemes, turn Game Assistant on in the Overlay section of the settings, or run the command below. The build of phase 4 removes the schemes at its first write.
 
 ```sh
@@ -205,6 +207,12 @@ tools/with-device tools/handheld-settings restore   # brings the app back, then 
 - `pm uninstall -k` deletes the data of this app. Always run `backup` first.
 - Run `restore` before you install a build of phase 5 or lower: it has no driver, and nobody would run the fan.
 - By hand, with no build of Atrio: `adb shell cmd package install-existing --user 0 com.rp.settings`, then a restart after 14 s.
+
+## Clock limits
+
+The Device Page, section "Prestazioni", and each App Profile can lower the highest CPU and GPU clocks. The CPU limits are 2.5, 2.1 and 1.6 GHz, named after the fastest core. The GPU limits are 550, 475, 401 and 295 MHz. No limit goes above the factory clocks, and a restart ends it.
+
+The vendor clears the CPU limit when an app starts. The Overlay service writes it again within some seconds, so with the service off a CPU limit does not last.
 
 ## Touch Schemes
 

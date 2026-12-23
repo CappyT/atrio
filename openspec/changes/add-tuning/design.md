@@ -10,7 +10,7 @@ The vendor writes `scaling_max_freq` and `max_pwrlevel` again every 10 s. Atrio 
 
 ### Keeper
 
-`ClockKeeper` runs in the Overlay service. With a limit set and the console unlocked, it reads both nodes every 2 s, with no root. When a node lost its limit, it writes it again through a `RootShell` of its own. The command reads the key before and 0.5 s after the write, so it never brings back a limit that the owner removed at the same moment. A GPU level above the limit stays: that is the heat protection.
+`ClockKeeper` runs in the Overlay service. With a limit set and the console unlocked, it reads both nodes every 2 s, with no root. When a node lost its limit, it writes it again. It uses the same `RootShell` as the Device Functions, which runs one call at a time, and its command reads the key first. So it never brings back a limit that the owner removed at the same moment. With the service off, a CPU limit ends at the next app start, and the page still shows it.
 
 ### Values
 
@@ -25,7 +25,7 @@ Each clock is a step of its policy. The GPU values are the power levels 0 (none)
 
 ### Device Function
 
-- `CpuLimit` and `GpuLimit` are entries of `DeviceFunctionTable`. The command writes the node, reads it back, and writes the key as `<value> <boot id>` only when the node holds the limit. A write that the kernel refuses so fails, and the key keeps its value.
+- `CpuLimit` and `GpuLimit` are entries of `DeviceFunctionTable`. The command writes the node and reads it back, up to 3 times, because the vendor writes the same node at an app start. Then it writes the key as `<value> <boot id>`. A failure clears the node, so no limit stays that no surface shows.
 - The read takes the value only when the boot id of the key is the one of this start. Another boot id, or no key, is 0: the kernel starts with no limit.
 - The key exists because the kernel nodes give no event. The Device Page and the App Profiles follow keys.
 
@@ -33,9 +33,11 @@ Each clock is a step of its policy. The GPU values are the power levels 0 (none)
 
 `ProfileValue` gains `CpuLimit` and `GpuLimit`. In the write order they come after `Performance` and before the fan. The rows of the editor come after `Performance`.
 
-### Not covered
+The stored profile state holds the boot id. In another start of the console, the limits of `before` are none.
 
-`thermal-hal` can write `thermal_pwrlevel` on a hot console. A stricter value stays. When the heat protection ends, the keeper writes the limit of the owner again.
+### Heat protection
+
+The kernel keeps its own heat limit apart from `thermal_pwrlevel` and takes the stricter one (`_adjust_pwrlevel` in `kgsl_pwrctrl.c` of LineageOS/android_kernel_qcom_sm8550-modules). So a removed limit of Atrio does not lift it. A stricter value that another process writes to the node stays until that process lifts it.
 
 ## Device checks
 

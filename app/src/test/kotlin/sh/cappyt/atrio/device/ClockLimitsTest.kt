@@ -21,7 +21,7 @@ class ClockLimitsTest {
     )
 
     private fun clocks(value: Int): Map<Int, Long> =
-        Regex("echo (\\d):(\\d+) >").findAll(cpu.command(value)).associate { it.groupValues[1].toInt() to it.groupValues[2].toLong() }
+        Regex("echo (\\d):(\\d+) >").findAll(cpu.command(value)).take(8).associate { it.groupValues[1].toInt() to it.groupValues[2].toLong() }
 
     @Test
     fun eachCpuLimitIsAStepOfItsPolicyForEachCore() {
@@ -79,19 +79,16 @@ class ClockLimitsTest {
         }
     }
 
-    /** Runs a repair with a real shell. The fake `settings` gives the text of the key, and after `sleep` the text [later]. */
-    private fun repair(command: String, node: String, key: String, later: String = key): String {
-        val root = Files.createTempDirectory("atrio-repair").toFile()
+    /** Runs [command] with a real shell, a file as the node and a fake `settings`. It gives the exit code and the node. */
+    private fun shell(command: String, node: String, settings: String, prepare: (File) -> Unit = {}): Pair<Int, String> {
+        val root = Files.createTempDirectory("atrio-shell").toFile()
         try {
             val file = File(root, "node").apply { writeText("untouched\n") }
-            val stored = File(root, "key").apply { writeText(key + "\n") }
-            fun fake(name: String, body: String) = File(root, name).apply { writeText("#!/bin/sh\n$body\n"); setExecutable(true) }
-            fake("settings", "cat $stored")
-            fake("sleep", "echo '$later' > $stored")
+            File(root, "settings").apply { writeText("#!/bin/sh\n$settings\n"); setExecutable(true) }
+            prepare(root)
             val process = ProcessBuilder("sh", "-c", command.replace(node, file.path))
                 .apply { environment()["PATH"] = "$root:${System.getenv("PATH")}" }.start()
-            process.waitFor()
-            return file.readText().trim()
+            return process.waitFor() to file.readText().trim()
         } finally {
             root.deleteRecursively()
         }
@@ -100,12 +97,27 @@ class ClockLimitsTest {
     @Test
     fun aRepairWritesOnlyWhatTheKeyStillAsksFor() {
         val gpuRepair = ClockLimits.gpuRepair(4, "boot-a")
-        assertEquals("4", repair(gpuRepair, ClockLimits.GPU_NODE, "4 boot-a"))
-        assertEquals("untouched", repair(gpuRepair, ClockLimits.GPU_NODE, "0 boot-a"))
-        assertEquals("0", repair(gpuRepair, ClockLimits.GPU_NODE, "4 boot-a", later = "0 boot-a"))
-        val cpuRepair = ClockLimits.cpuRepair(3, "boot-a")
-        assertEquals("7:1593600", repair(cpuRepair, ClockLimits.CPU_NODE, "3 boot-a"))
-        assertEquals("7:4294967295", repair(cpuRepair, ClockLimits.CPU_NODE, "3 boot-a", later = "null"))
+        assertEquals(0 to "4", shell(gpuRepair, ClockLimits.GPU_NODE, "echo '4 boot-a'"))
+        assertEquals(0 to "untouched", shell(gpuRepair, ClockLimits.GPU_NODE, "echo '0 boot-a'"))
+        assertEquals(0 to "7:1593600", shell(ClockLimits.cpuRepair(3, "boot-a"), ClockLimits.CPU_NODE, "echo '3 boot-a'"))
+    }
+
+    @Test
+    fun aKeyThatIsNotStoredLeavesNoLimit() = assertEquals(1 to "0", shell(gpu.command(4), ClockLimits.GPU_NODE, "exit 1"))
+
+    @Test
+    fun aWriteOfTheVendorInBetweenIsTriedAgain() {
+        // The first two reads of the node give the value of the vendor.
+        val lost: (Int) -> (File) -> Unit = { times ->
+            { root ->
+                File(root, "cat").apply {
+                    writeText("#!/bin/sh\necho x >> $root/reads\n[ \$(wc -l < $root/reads) -le $times ] && { echo 0; exit; }\nexec /bin/cat \"\$@\"\n")
+                    setExecutable(true)
+                }
+            }
+        }
+        assertEquals(0 to "4", shell(gpu.command(4), ClockLimits.GPU_NODE, "exit 0", lost(2)))
+        assertEquals(1 to "0", shell(gpu.command(4), ClockLimits.GPU_NODE, "exit 0", lost(3)))
     }
 
     @Test

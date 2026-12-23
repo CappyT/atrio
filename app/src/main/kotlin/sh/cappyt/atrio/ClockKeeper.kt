@@ -14,7 +14,8 @@ import sh.cappyt.atrio.device.VendorSource
 
 /**
  * Keeps the clock limits of the owner: the vendor clears the CPU limit when an app starts (measured). It reads the nodes
- * every 2 s, only with a limit set and the screen on, and it asks for root only when a node lost its limit.
+ * every 2 s, only with a limit set and the screen on, and it asks for root only when a node lost its limit. [root] must be
+ * the client that writes the limits of the owner: its one slot puts a repair before or after such a write.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ClockKeeper(
