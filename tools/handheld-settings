@@ -102,6 +102,43 @@ EOF
   return 0
 }
 
+# Android deletes each settings key that the app wrote when it removes the app. Atrio reads some of them as the driver.
+# keys <folder>: one file of key=value lines for each table.
+keys() {
+  local table
+  mkdir -p "$1"
+  for table in system secure global; do
+    on_device settings list "$table" | grep -E '^[A-Za-z0-9_.:-]+=' | sort > "$1/$table"
+    [ -s "$1/$table" ] || return 1
+  done
+}
+
+# missing <folder>: the keys of the folder that the console does not hold, as "table key=value".
+missing() {
+  local table now
+  for table in system secure global; do
+    now=$(on_device settings list "$table")
+    [ -n "$now" ] || return 1
+    awk -F= -v table="$table" 'NR == FNR { held[$1]; next } !($1 in held) { print table " " $0 }' <(printf '%s\n' "$now") "$1/$table"
+  done
+}
+
+# put_keys <folder>: writes only the missing keys, so a key that changed in the meantime keeps its value.
+put_keys() {
+  local list table line key value
+  [ -d "$1" ] || { say "WARNING: no settings keys were saved"; return 1; }
+  list=$(missing "$1") || { say "WARNING: the settings keys do not read"; return 1; }
+  while read -r table line; do
+    [ -n "$table" ] || continue
+    key=${line%%=*}
+    value=${line#*=}
+    on_device "settings put $table $key '${value//\'/\'\\\'\'}'" > /dev/null
+    say "put back $table $key=$value"
+  done <<< "$list"
+  list=$(missing "$1") || return 1
+  [ -z "$list" ] || { say "WARNING: these keys did not come back:"; echo "$list"; return 1; }
+}
+
 restart() {
   sleep "$SETTLE"
   adb reboot
@@ -134,10 +171,17 @@ remove() {
   diff <(printf '%s\n' "$list" | sed '/^$/d') "$dir/files.txt" > /dev/null || die "the device changed after the backup $dir. Run: $0 backup"
   on_device dumpsys package "$ATRIO" | grep -q FanBootReceiver || die "the installed Atrio has no hardware driver"
   on_device dumpsys accessibility | grep -A8 'Bound services' | grep -q 'label=Atrio' || die "the Overlay service of Atrio is not on"
+  # A folder for each removal: the keys of now, not the ones of the backup.
+  local held; held="$dir/keys-$(date +%Y%m%d-%H%M%S)"
+  keys "$held" || die "the settings keys do not read"
+  ln -sfn "$(basename "$held")" "$dir/keys"
   on_device pm uninstall -k --user 0 "$APP"
   installed && die "the removal failed. Nothing changed"
   say "removed. The console restarts"
+  sleep "${HS_KEYS:-5}"
+  put_keys "$held"
   restart
+  put_keys "$held"
   if driver_works; then
     say "Atrio drives the hardware"
     return 0
@@ -154,6 +198,8 @@ restore() {
     installed || die "$APP did not come back. Run by hand: adb shell cmd package install-existing --user 0 $APP"
     restart
   fi
+  dir=$(latest)
+  [ -n "$dir" ] && put_keys "$dir/keys"
   [ -n "$(on_device pidof "$APP")" ] || die "$APP is installed, but it does not run"
   say "Handheld Settings runs"
   dir=$(latest)

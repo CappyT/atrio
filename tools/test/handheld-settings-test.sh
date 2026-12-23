@@ -4,7 +4,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 TOOL=$HERE/../handheld-settings
 BASE=$(mktemp -d) || exit 1
 trap 'rm -rf "${BASE:?}"' EXIT
-export HS_SETTLE=0 HS_LIMIT=2 HS_BOOT=0 HS_REPLY_TRIES=4 PATH="$BASE/bin:$PATH"
+export HS_KEYS=0 HS_SETTLE=0 HS_LIMIT=2 HS_BOOT=0 HS_REPLY_TRIES=4 PATH="$BASE/bin:$PATH"
 mkdir -p "$BASE/bin"
 fails=0
 number=0
@@ -27,7 +27,14 @@ fake pm <<'F'
 #!/bin/sh
 case $1 in
   list) [ -e $W/installed ] && echo package:com.rp.settings ;;
-  uninstall) rm -f $W/installed; mv $W/user_de $W/gone-de; mv $W/data $W/gone-ce; echo Success ;;
+  uninstall) grep -v '^vendor_' $W/settings-system > $W/s; cp $W/s $W/settings-system; rm -f $W/installed; mv $W/user_de $W/gone-de; mv $W/data $W/gone-ce; echo Success ;;
+esac
+F
+fake settings <<'F'
+#!/bin/sh
+case $1 in
+  list) cat $W/settings-$2 ;;
+  put) [ -e $W/frozen ] || { grep -v "^$3=" $W/settings-$2 > $W/s; echo "$3=$4" >> $W/s; cp $W/s $W/settings-$2; } ;;
 esac
 F
 fake cmd <<'F'
@@ -64,6 +71,8 @@ console() {
   touch "$W/installed" "$W/driver"
   echo FanBootReceiver > "$W/receiver"
   echo 7 > "$W/pid"
+  printf '%s\n' vendor_swap=1 "vendor_text=it's a=b \$x" fan_mode=4 > "$W/settings-system"
+  echo adb=1 > "$W/settings-secure"; echo boot=2 > "$W/settings-global"
 }
 tool() { "$TOOL" "$1" > "$W/out" 2>&1; rc=$?; }
 ok() {
@@ -103,5 +112,15 @@ console; tool backup; mv "$W/driver" "$W/no-driver"; tool remove
 ok "a removal with no driver restores by itself" '[ $rc != 0 ] && [ -e $W/installed ] && [ "$(curve)" = curve ]'
 console; tool backup; tool remove; touch "$W/no-root"; tool restore
 ok "a restore with no root still brings the app back" '[ $rc != 0 ] && [ -e $W/installed ] && [ -s $W/pid ] && grep -q "not its preferences" $W/out'
+
+console; tool backup; before=$(sort "$W/settings-system"); tool remove
+ok "the settings keys that the removal deletes come back" \
+  '[ $rc = 0 ] && [ "$(sort $W/settings-system)" = "$before" ] && [ "$(grep -c "put back" $W/out)" = 2 ]'
+sed -i 's/fan_mode=4/fan_mode=5/' "$W/settings-system"; tool restore
+ok "a key that changed after the removal keeps its value" '[ $rc = 0 ] && grep -qx fan_mode=5 $W/settings-system'
+console; tool backup; touch "$W/frozen"; tool remove
+ok "keys that do not come back give a warning" 'grep -q "did not come back" $W/out && grep -q "system vendor_swap=1" $W/out'
+console; tool backup; : > "$W/settings-system"; tool remove
+ok "no removal when the settings keys do not read" '[ $rc != 0 ] && [ -e $W/installed ]'
 
 if [ $fails = 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi
