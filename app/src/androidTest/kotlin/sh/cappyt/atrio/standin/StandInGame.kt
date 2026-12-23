@@ -2,18 +2,28 @@ package sh.cappyt.atrio.standin
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Bundle
 import android.os.SystemClock
+import android.text.TextUtils
 import android.util.Log
 import android.view.Choreographer
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.Window
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -26,14 +36,17 @@ import kotlin.math.sin
  * the null checks that the compiler adds. Check with `dexdump` that the classes name no `Lkotlin/` type.
  *
  * A game for device checks, with plain Views. It moves a square each frame and logs each key event, each
- * gamepad motion event, each touch as shares of the window from 0 to 10000, and each focus change with the tag `AtrioStandIn`. While it gets the string extra `tone` with
- * the value `on`, it plays a 1 kHz tone with the usage `USAGE_GAME`.
+ * gamepad motion event, each touch as shares of the window from 0 to 10000, and each focus change with the tag
+ * `AtrioStandIn`. While it gets the string extra `tone` with the value `on`, it plays a 1 kHz tone with the usage `USAGE_GAME`. With the string extra `scene` with the value `on`, it
+ * fills the screen with a drawn landscape, for the screenshots of the documentation.
  */
 class StandInGame : Activity() {
     private var track: AudioTrack? = null
     private var label: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val scene = TextUtils.equals("on", intent?.getStringExtra("scene"))
+        if (scene) requestWindowFeature(Window.FEATURE_NO_TITLE)
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val field = FrameLayout(this)
@@ -47,6 +60,18 @@ class StandInGame : Activity() {
         text.gravity = Gravity.CENTER
         field.addView(text, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP))
         label = text
+        if (scene) {
+            field.removeAllViews()
+            // A game draws each frame. Two dark pixels that move keep the frame rate of the bar real.
+            square.setBackgroundColor(Color.rgb(38, 84, 84))
+            field.addView(square, FrameLayout.LayoutParams(2, 2, Gravity.BOTTOM))
+            val res: Resources? = resources
+            field.background = BitmapDrawable(res, landscape(1920, 1080))
+            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            @Suppress("DEPRECATION")
+            field.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        }
         setContentView(field)
         startFrames(field, square)
         applyTone(intent)
@@ -188,3 +213,50 @@ class StandInGame : Activity() {
 }
 
 private const val TAG = "AtrioStandIn"
+
+/**
+ * A sky, a sun, three rows of hills and some platforms, drawn once in a bitmap: an override of `onDraw` would get a null
+ * check of the Kotlin runtime.
+ */
+private fun landscape(width: Int, height: Int): Bitmap? {
+    val bitmap: Bitmap? = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    if (bitmap == null) return null
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    val w = width.toFloat()
+    val h = height.toFloat()
+    paint.shader = LinearGradient(0f, 0f, 0f, h, Color.rgb(58, 120, 190), Color.rgb(250, 196, 140), Shader.TileMode.CLAMP)
+    canvas.drawRect(0f, 0f, w, h, paint)
+    paint.shader = null
+    paint.color = Color.rgb(255, 236, 190)
+    canvas.drawCircle(w * 0.62f, h * 0.34f, h * 0.09f, paint)
+    hills(canvas, paint, w, h, 0.56f, 0.10f, 2.1f, Color.rgb(112, 128, 176))
+    hills(canvas, paint, w, h, 0.68f, 0.08f, 3.3f, Color.rgb(70, 104, 140))
+    hills(canvas, paint, w, h, 0.82f, 0.05f, 5.2f, Color.rgb(38, 84, 84))
+    platform(canvas, paint, w * 0.40f, h * 0.62f, w * 0.13f, h)
+    platform(canvas, paint, w * 0.58f, h * 0.50f, w * 0.10f, h)
+    paint.color = Color.rgb(230, 92, 74)
+    canvas.drawRoundRect(w * 0.45f, h * 0.53f, w * 0.48f, h * 0.62f, 18f, 18f, paint)
+    return bitmap
+}
+
+private fun hills(canvas: Canvas, paint: Paint, w: Float, h: Float, base: Float, height: Float, waves: Float, colour: Int) {
+    val path = Path()
+    path.moveTo(0f, h)
+    var x = 0f
+    while (x <= w) {
+        path.lineTo(x, h * (base - height * sin(x / w * waves * PI + waves).toFloat()))
+        x += 8f
+    }
+    path.lineTo(w, h)
+    path.close()
+    paint.color = colour
+    canvas.drawPath(path, paint)
+}
+
+private fun platform(canvas: Canvas, paint: Paint, left: Float, top: Float, width: Float, h: Float) {
+    paint.color = Color.rgb(92, 66, 58)
+    canvas.drawRoundRect(left, top, left + width, top + h * 0.06f, 14f, 14f, paint)
+    paint.color = Color.rgb(112, 176, 96)
+    canvas.drawRoundRect(left, top, left + width, top + h * 0.02f, 14f, 14f, paint)
+}
