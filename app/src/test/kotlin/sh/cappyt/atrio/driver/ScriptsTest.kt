@@ -191,7 +191,7 @@ class ScriptsTest {
 
     private fun swap(free: String = "1", listed: Boolean = false): Pair<Int, String> {
         val swaps = node("swaps", if (listed) "Filename\tType\n${swap.path}\tfile" else "Filename\tType")
-        return run("sh", "src/main/assets/driver/swap.sh", swap.path, "2", free, environment = mapOf("SWAPS" to swaps.path))
+        return run("sh", "src/main/assets/driver/swap.sh", swap.path, "2", free, "2097152", environment = mapOf("SWAPS" to swaps.path))
     }
 
     private fun swapCommands(swapon: String) {
@@ -231,5 +231,14 @@ class ScriptsTest {
         assertFalse(swap.exists())
         assertEquals(1 to "failed", swap())
         assertFalse(swap.exists())
+    }
+
+    /** The shell of the console counts with 32 bits: a product over 2 GB is wrong there and right on a workstation. */
+    @Test
+    fun noScriptMultiplies() {
+        for (name in listOf("swap.sh", "watchdog.sh")) {
+            val text = File("src/main/assets/driver/$name").readText()
+            assertEquals(emptyList(), Regex("\\$\\(\\([^)]*\\*[^)]*\\)\\)").findAll(text).map { it.value }.toList(), name)
+        }
     }
 }

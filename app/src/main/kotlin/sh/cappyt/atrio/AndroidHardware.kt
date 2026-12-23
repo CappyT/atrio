@@ -142,7 +142,7 @@ class AndroidHardware(context: Context) : Hardware {
         val file = File(folder, "swap.sh")
         folder.mkdirs()
         file.writeText(asset("swap.sh"))
-        val result = swapShell.runScript("sh $file $SWAP_FILE $SWAP_MB $SWAP_FREE_MB", 2.minutes)
+        val result = swapShell.runScript("sh $file $SWAP_FILE $SWAP_MB $SWAP_FREE_MB ${SWAP_MB * 1048576L}", 2.minutes)
         Log.i(DRIVER_TAG, "swap: $result")
     }
 
