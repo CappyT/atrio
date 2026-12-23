@@ -40,6 +40,9 @@ internal object ProcessWide {
     /** The client of the readings of the bar. A call that hangs holds only its own slot. */
     val readRoot: RootShell by lazy { RootShell(folder = RootFolders.Readings) }
 
+    /** The client of [ClockKeeper]. */
+    val clockRoot: RootShell by lazy { RootShell(folder = RootFolders.Clocks) }
+
     /** True while the Overlay service is connected. The settings show it. */
     val overlayConnected = MutableStateFlow(false)
 

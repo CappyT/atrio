@@ -41,14 +41,15 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import sh.cappyt.atrio.capture.RecordState
 import sh.cappyt.atrio.capture.Recorder
+import sh.cappyt.atrio.device.ClockLimits
 import sh.cappyt.atrio.device.HomeHandover
 import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSettings
+import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.overlay.ACTION_DEVICE_PAGE
 import sh.cappyt.atrio.overlay.Foreground
 import sh.cappyt.atrio.overlay.Front
 import sh.cappyt.atrio.overlay.FrontApp
-import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.overlay.HomePress
 import sh.cappyt.atrio.overlay.TopTaskCommand
 import sh.cappyt.atrio.overlay.TopTaskLimitMillis
@@ -207,6 +208,9 @@ class OverlayService : AccessibilityService() {
                 }
             }
             work.launch { recorder.deletePending() }
+            work.launch {
+                ClockKeeper(vendor, ::readNode, { ProcessWide.clockRoot.run(it, 5.seconds) }, ClockLimits::bootId).run(unlocked)
+            }
             work.launch {
                 takeProtection()
                 vendor.observeInt(VendorKeys.HomeProtection).collect { if (it == 1) takeProtection() }

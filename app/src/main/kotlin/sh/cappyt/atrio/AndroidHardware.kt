@@ -109,11 +109,7 @@ class AndroidHardware(context: Context) : Hardware {
 
     override fun write(path: String, value: String): Boolean = writeNode(path, value)
 
-    override fun read(path: String): String? = try {
-        File(path).readText()
-    } catch (_: IOException) {
-        null
-    }
+    override fun read(path: String): String? = readNode(path)
 
     override fun temperature(source: String): Double? = readCpuTemperature(source = source)
 
@@ -157,6 +153,12 @@ class AndroidHardware(context: Context) : Hardware {
     override fun keepScreenOn(on: Boolean) = if (on) screenLock.acquire() else screenLock.release()
 
     private fun asset(name: String): String = app.assets.open("driver/$name").bufferedReader().use { it.readText() }
+}
+
+internal fun readNode(path: String): String? = try {
+    File(path).readText()
+} catch (_: IOException) {
+    null
 }
 
 internal fun writeNode(path: String, value: String): Boolean = try {

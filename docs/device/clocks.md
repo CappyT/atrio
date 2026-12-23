@@ -34,9 +34,10 @@ The highest clocks are the same in each mode. All 8 cores are online in each mod
 - A vendor process writes `scaling_max_freq`, `scaling_min_freq` and `max_pwrlevel` again every 10 s, and at a change of the mode. So a limit in these nodes lasts 10 s at most (`m2`, `m5`).
 - It is not `vendor.perfservice`: the writes go on with that service stopped (`m5`). Of the binaries in `/system/bin`, `/vendor/bin` and `/vendor/bin/hw`, only `/system/bin/pservice`, the Root Helper, holds the name `persist.vendor.debug.mode`. That it is the writer is a conclusion, not a measure.
 - `max_pwrlevel` does not go below the speed of `min_pwrlevel`: a write of 4 gave 2 in mode 1.
-- Two other channels hold, also under load and for 23 s (`m6`):
+- Two other channels held for 23 s, also under load, with no app start (`m6`):
   - CPU: `/sys/kernel/msm_performance/parameters/cpu_max_freq`, one write of `<core>:<kHz>` for each core. No limit is 2147483647, and a write of 4294967295 gives it.
   - GPU: `/sys/class/kgsl/kgsl-3d0/thermal_pwrlevel`, a power level. No limit is 0. The level 4 gave 401 MHz, below the lowest clock of mode 1.
+- The vendor clears `cpu_max_freq` within some seconds after an app starts. `thermal_pwrlevel` stayed (`s1-limits.log`). The writer is not known.
 - With both set, the clocks under load were 1344000, 1536000 and 1593600, and the GPU ran at 401 MHz.
 - Both nodes belong to root, mode 0644: the app process can read them, and the Root Helper writes them.
 - Not measured: a limit over hours, a restart (the kernel starts with no limit), and whether `thermal-hal` writes `thermal_pwrlevel` on a hot console. Such a write would replace the limit of Atrio.

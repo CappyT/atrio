@@ -16,8 +16,8 @@ Atrio SHALL offer the CPU limits none, 2.5, 2.1 and 1.6 GHz, named after the fas
 - **THEN** the cores reach the factory clocks under load
 
 #### Scenario: The vendor writes its limits again
-- **WHEN** a limit is set and 20 seconds pass, or the performance mode changes
-- **THEN** the limit still applies
+- **WHEN** a limit is set, and an app starts, the performance mode changes, or 20 seconds pass
+- **THEN** the limit applies again within 3 seconds
 
 ### Requirement: End at a restart
 A limit SHALL end at a restart of the console, and Atrio SHALL then show none.

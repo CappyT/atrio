@@ -6,7 +6,11 @@ The measures behind this design are in `docs/device/clocks.md`.
 
 ### Channels
 
-The vendor writes `scaling_max_freq` and `max_pwrlevel` again every 10 s. Atrio so writes `msm_performance/parameters/cpu_max_freq` and `kgsl-3d0/thermal_pwrlevel`, which hold.
+The vendor writes `scaling_max_freq` and `max_pwrlevel` again every 10 s. Atrio so writes `msm_performance/parameters/cpu_max_freq` and `kgsl-3d0/thermal_pwrlevel`. The GPU channel holds. The vendor clears the CPU channel when an app starts (measured 2026-12-23).
+
+### Keeper
+
+`ClockKeeper` runs in the Overlay service. With a limit set and the console unlocked, it reads both nodes every 2 s, with no root. When a node lost its limit, it writes it again through a `RootShell` of its own. The command reads the key before and 0.5 s after the write, so it never brings back a limit that the owner removed at the same moment. A GPU level above the limit stays: that is the heat protection.
 
 ### Values
 
@@ -31,7 +35,7 @@ Each clock is a step of its policy. The GPU values are the power levels 0 (none)
 
 ### Not covered
 
-`thermal-hal` can write `thermal_pwrlevel` on a hot console. Its value then replaces the limit of Atrio until the next write. The heat protection so wins, which is the safe side.
+`thermal-hal` can write `thermal_pwrlevel` on a hot console. A stricter value stays. When the heat protection ends, the keeper writes the limit of the owner again.
 
 ## Device checks
 

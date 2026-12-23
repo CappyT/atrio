@@ -79,6 +79,45 @@ class ClockLimitsTest {
         }
     }
 
+    /** Runs a repair with a real shell. The fake `settings` gives the text of the key, and after `sleep` the text [later]. */
+    private fun repair(command: String, node: String, key: String, later: String = key): String {
+        val root = Files.createTempDirectory("atrio-repair").toFile()
+        try {
+            val file = File(root, "node").apply { writeText("untouched\n") }
+            val stored = File(root, "key").apply { writeText(key + "\n") }
+            fun fake(name: String, body: String) = File(root, name).apply { writeText("#!/bin/sh\n$body\n"); setExecutable(true) }
+            fake("settings", "cat $stored")
+            fake("sleep", "echo '$later' > $stored")
+            val process = ProcessBuilder("sh", "-c", command.replace(node, file.path))
+                .apply { environment()["PATH"] = "$root:${System.getenv("PATH")}" }.start()
+            process.waitFor()
+            return file.readText().trim()
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aRepairWritesOnlyWhatTheKeyStillAsksFor() {
+        val gpuRepair = ClockLimits.gpuRepair(4, "boot-a")
+        assertEquals("4", repair(gpuRepair, ClockLimits.GPU_NODE, "4 boot-a"))
+        assertEquals("untouched", repair(gpuRepair, ClockLimits.GPU_NODE, "0 boot-a"))
+        assertEquals("0", repair(gpuRepair, ClockLimits.GPU_NODE, "4 boot-a", later = "0 boot-a"))
+        val cpuRepair = ClockLimits.cpuRepair(3, "boot-a")
+        assertEquals("7:1593600", repair(cpuRepair, ClockLimits.CPU_NODE, "3 boot-a"))
+        assertEquals("7:4294967295", repair(cpuRepair, ClockLimits.CPU_NODE, "3 boot-a", later = "null"))
+    }
+
+    @Test
+    fun aNodeHoldsItsLimitOrAStricterOneOfTheHeatProtection() {
+        val limited = "0:1344000 1:1344000 2:1344000 3:1536000 4:1536000 5:1536000 6:1536000 7:1593600 \n"
+        assertTrue(ClockLimits.cpuHolds(3, limited))
+        assertFalse(ClockLimits.cpuHolds(2, limited))
+        assertFalse(ClockLimits.cpuHolds(3, (0..7).joinToString(" ") { "$it:2147483647" }))
+        assertFalse(ClockLimits.cpuHolds(3, null))
+        assertEquals(listOf(false, false, true, true), listOf("0\n", "3", "4", "7").map { ClockLimits.gpuHolds(4, it) })
+    }
+
     @Test
     fun theKeyChangesOnlyWhenTheKernelHoldsTheLimit() {
         val boot = File("/proc/sys/kernel/random/boot_id").readText().trim()

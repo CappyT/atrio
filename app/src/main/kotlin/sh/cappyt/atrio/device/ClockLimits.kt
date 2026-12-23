@@ -9,8 +9,8 @@ import java.io.IOException
  */
 object ClockLimits {
     const val None = 0
-    private const val CPU_NODE = "/sys/kernel/msm_performance/parameters/cpu_max_freq"
-    private const val GPU_NODE = "/sys/class/kgsl/kgsl-3d0/thermal_pwrlevel"
+    const val CPU_NODE = "/sys/kernel/msm_performance/parameters/cpu_max_freq"
+    const val GPU_NODE = "/sys/class/kgsl/kgsl-3d0/thermal_pwrlevel"
     private const val BOOT_ID = "/proc/sys/kernel/random/boot_id"
 
     /** A write of [NO_LIMIT] reads back as [NO_LIMIT_READ]. */
@@ -41,11 +41,29 @@ object ClockLimits {
     fun gpuMegahertz(value: Int): Int? = gpu[value]?.takeIf { value != None }
 
     internal fun cpuCommand(value: Int): String {
-        val clocks = cpu.getValue(value)
-        val writes = (0..7).joinToString("; ") { "echo $it:${clocks.of(it)} > \$n" }
-        val expected = (0..7).joinToString(" ") { "$it:${clocks.of(it).let { kHz -> if (kHz == NO_LIMIT) NO_LIMIT_READ else kHz }}" }
-        return "n=$CPU_NODE; $writes; ${store(VendorKeys.CpuLimit, value, expected)}"
+        return "n=$CPU_NODE; ${cpuWrites(value)}; ${store(VendorKeys.CpuLimit, value, cpuText(value))}"
     }
+
+    private fun cpuWrites(value: Int) = (0..7).joinToString("; ") { "echo $it:${cpu.getValue(value).of(it)} > \$n" }
+
+    /** What the node reads with the limit [value]. */
+    private fun cpuText(value: Int) =
+        (0..7).joinToString(" ") { "$it:${cpu.getValue(value).of(it).let { kHz -> if (kHz == NO_LIMIT) NO_LIMIT_READ else kHz }}" }
+
+    fun cpuHolds(value: Int, node: String?): Boolean = node?.trim()?.split(Regex("\\s+"))?.joinToString(" ") == cpuText(value)
+
+    /** A higher power level is a lower clock: the heat protection of the vendor can ask for more, and it wins. */
+    fun gpuHolds(value: Int, node: String?): Boolean = (node?.trim()?.toIntOrNull() ?: 0) >= value
+
+    /** Writes the limit again, only while the key still asks for it. */
+    fun cpuRepair(value: Int, bootId: String): String = repair(VendorKeys.CpuLimit, "$value $bootId", CPU_NODE, cpuWrites(value), cpuWrites(None))
+
+    fun gpuRepair(value: Int, bootId: String): String =
+        repair(VendorKeys.GpuLimit, "$value $bootId", GPU_NODE, "echo $value > \$n", "echo $None > \$n")
+
+    /** The owner can remove the limit at the same moment: that command writes the node first and the key some ms later. */
+    private fun repair(key: String, text: String, node: String, writes: String, clears: String) =
+        "k() { [ \"\$(settings get system $key)\" = \"$text\" ]; }; n=$node; if k; then $writes; sleep 0.5; k || { $clears; }; fi"
 
     internal fun gpuCommand(value: Int): String = "n=$GPU_NODE; echo $value > \$n; ${store(VendorKeys.GpuLimit, value, "$value")}"
 
