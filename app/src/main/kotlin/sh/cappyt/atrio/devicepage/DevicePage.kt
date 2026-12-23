@@ -3,8 +3,10 @@ package sh.cappyt.atrio.devicepage
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,14 +25,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -49,10 +54,14 @@ import sh.cappyt.atrio.Hub
 import sh.cappyt.atrio.R
 import sh.cappyt.atrio.design.Card
 import sh.cappyt.atrio.design.ColorRow
+import sh.cappyt.atrio.design.CurveColumn
+import sh.cappyt.atrio.design.CurveEditor
 import sh.cappyt.atrio.design.Glyphs
 import sh.cappyt.atrio.design.HeldPlace
 import sh.cappyt.atrio.design.KeepInView
 import sh.cappyt.atrio.design.Label
+import sh.cappyt.atrio.design.ListPanel
+import sh.cappyt.atrio.design.ListPanelRow
 import sh.cappyt.atrio.design.MenuEntry
 import sh.cappyt.atrio.design.MenuPage
 import sh.cappyt.atrio.design.OptionRow
@@ -62,17 +71,22 @@ import sh.cappyt.atrio.design.Sizes
 import sh.cappyt.atrio.design.SliderRow
 import sh.cappyt.atrio.design.Switch
 import sh.cappyt.atrio.design.Type
+import sh.cappyt.atrio.design.ValueRow
 import sh.cappyt.atrio.design.listFade
 import sh.cappyt.atrio.design.rememberSliderHold
 import sh.cappyt.atrio.design.scrollThumb
+import sh.cappyt.atrio.device.ButtonFunctions
 import sh.cappyt.atrio.device.DeviceFunctionTable
 import sh.cappyt.atrio.device.DeviceFunctions
+import sh.cappyt.atrio.device.FanCurve
 import sh.cappyt.atrio.device.FunctionControl
 import sh.cappyt.atrio.device.StickColour
 import sh.cappyt.atrio.device.VendorModes
 import sh.cappyt.atrio.device.cpuLimitText
 import sh.cappyt.atrio.device.gpuLimitText
 import sh.cappyt.atrio.device.powerText
+import sh.cappyt.atrio.driver.EqualizerRules
+import sh.cappyt.atrio.driver.GyroConfig
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.FocusMenu
 import sh.cappyt.atrio.input.MenuFocus
@@ -101,7 +115,10 @@ private val Section.glyph: ImageVector
         Section.Lights -> Glyphs.Led
         Section.Battery -> Glyphs.Battery
         Section.Controller -> Glyphs.Pad
+        Section.Sticks -> Glyphs.Ring
+        Section.Mouse -> Glyphs.Pointer
         Section.Screen -> Glyphs.Screen
+        Section.Sound -> Glyphs.Wave
         Section.Commands -> Glyphs.Terminal
         Section.AppProfiles -> Glyphs.Sliders
     }
@@ -116,11 +133,15 @@ private fun toggle(control: FunctionControl<Boolean>) {
     control.set(if (on == null) control.function.values.first() else !on)
 }
 
-/** A slider of the page: its last place, the place that it shows during a move, and the write of a place. */
+/**
+ * A slider of the page: its last place, the place that it shows during a move, and the write of a place. [percents] is the
+ * percent of each place. Without it, a place is a share of the last one.
+ */
 private class PageSlider(
     val last: Int,
     val held: HeldPlace,
     val place: () -> Int?,
+    val percents: List<Int>? = null,
     private val write: (Int) -> Unit,
 ) {
     fun set(place: Int) {
@@ -137,11 +158,24 @@ private class PageSlider(
 }
 
 @Composable
-private fun <T : Any> rememberSlider(control: FunctionControl<T>): PageSlider {
+private fun <T : Any> rememberSlider(control: FunctionControl<T>, percents: List<Int>? = null): PageSlider {
     val value by control.state.collectAsState()
     val values = control.function.values
-    return PageSlider(values.lastIndex, rememberSliderHold(value?.let(control.function::indexOf)), control::place) {
+    return PageSlider(values.lastIndex, rememberSliderHold(value?.let(control.function::indexOf)), control::place, percents) {
         control.set(values[it])
+    }
+}
+
+/** A slider of the dead zones and of the mouse speeds: its values are percents. */
+@Composable
+private fun rememberPercentSlider(control: FunctionControl<Int>) = rememberSlider(control, control.function.values)
+
+@Composable
+private fun rememberGyroSlider(gyro: GyroAccess, control: Control, percents: List<Int>): PageSlider {
+    val config by gyro.state.collectAsState()
+    val field = checkNotNull(gyroField(control))
+    return PageSlider(field.last, rememberSliderHold(config?.let(field.place)), { gyro.state.value?.let(field.place) }, percents) { place ->
+        gyro.state.value?.let { gyro.set(field.set(it, place)) }
     }
 }
 
@@ -176,13 +210,43 @@ private fun DeviceFunctions.of(control: Control): FunctionControl<*>? = when (co
     Control.TriggerMode -> triggerMode
     Control.RefreshRate -> refreshRate
     Control.ScreenBrightness -> screenBrightness
-    Control.SmartCurve, Control.ControllerTest, Control.KeyMapping, Control.ControllerSettings -> null
+    Control.SwapFile -> swapFile
+    Control.FanCurve -> fanCurve
+    Control.SlowCharge -> slowCharge
+    Control.ButtonM1 -> buttonM1
+    Control.ButtonM2 -> buttonM2
+    Control.ButtonBack -> buttonBack
+    Control.LeftStickZone -> leftStickZone
+    Control.RightStickZone -> rightStickZone
+    Control.L2Zone -> l2Zone
+    Control.R2Zone -> r2Zone
+    Control.MouseMode -> mouse
+    Control.MouseSpeed -> mouseSpeed
+    Control.MouseScroll -> mouseScroll
+    Control.MouseStick -> mouseStick
+    Control.KeepAwake -> keepAwake
+    Control.ForceLandscape -> forceLandscape
+    Control.NetworkSpeed -> networkSpeed
+    Control.Vibration -> vibration
+    Control.Equalizer -> equalizer
+    Control.EqualizerPreset -> equalizerPreset
+    Control.EqualizerCurve -> equalizerCurve
+    Control.SmartCurve, Control.ControllerTest, Control.KeyMapping, Control.ControllerSettings, Control.Calibration,
+    Control.GyroOn, Control.GyroButton, Control.GyroStick, Control.GyroSensitivity, Control.GyroDeadZone,
+    -> null
 }
 
 private fun DeviceFunctions.switchOf(control: Control): FunctionControl<Boolean>? = when (control) {
     Control.LedsOn -> ledsOn
     Control.ChargeLimit -> chargeLimit
     Control.ChargeSeparation -> chargeSeparation
+    Control.SwapFile -> swapFile
+    Control.SlowCharge -> slowCharge
+    Control.MouseMode -> mouse
+    Control.KeepAwake -> keepAwake
+    Control.ForceLandscape -> forceLandscape
+    Control.NetworkSpeed -> networkSpeed
+    Control.Equalizer -> equalizer
     else -> null
 }
 
@@ -213,13 +277,24 @@ fun DevicePage(hub: Hub) {
     var focus by rememberSaveable(stateSaver = FocusSaver) {
         mutableStateOf(start?.let { MenuFocus(it.section.ordinal, inContent = true) } ?: MenuFocus())
     }
-    val section = Section.entries[focus.entry.coerceIn(Section.entries.indices)]
     var missing by remember { mutableStateOf(hub.missingVendorApps()) }
     LifecycleResumeEffect(hub) {
         missing = hub.missingVendorApps()
+        hub.gyro.refresh()
         onPauseOrDispose {}
     }
-    val rows = controls(section, missing)
+    val driver by hub.driverWorks.collectAsState()
+    // The Controller Driver answers only while the driver of Atrio works.
+    LaunchedEffect(driver) { hub.gyro.refresh() }
+    val preset by functions.equalizerPreset.state.collectAsState()
+    val shown = Shown(missing, driver, ownCurve = preset == OWN_PRESET)
+    val visible = sections(shown)
+    val section = Section.entries[skipHidden(focus, focus, shown).entry.coerceIn(Section.entries.indices)]
+    val rows = controls(section, shown)
+    var curve by remember { mutableStateOf<CurveState?>(null) }
+    // The answer with the focus, while the page asks about the Back button: 0 keeps it.
+    var backQuestion by remember { mutableStateOf<Int?>(null) }
+    val gyroConfig by hub.gyro.state.collectAsState()
     val tiles by hub.commandTiles.tiles.collectAsState()
     var editor by rememberSaveable(stateSaver = EditorSaver) { mutableStateOf<Editor?>(null) }
     val inCommands = section == Section.Commands
@@ -248,7 +323,7 @@ fun DevicePage(hub: Hub) {
     }
 
     val current = FocusMenu.clamp(
-        focus,
+        skipHidden(focus, focus, shown),
         Section.entries.size,
         when {
             inCommands -> commandRows(tiles)
@@ -277,11 +352,44 @@ fun DevicePage(hub: Hub) {
         ),
         Control.LedBrightness to rememberSlider(functions.ledBrightness),
         Control.ScreenBrightness to rememberSlider(functions.screenBrightness),
+        Control.LeftStickZone to rememberPercentSlider(functions.leftStickZone),
+        Control.RightStickZone to rememberPercentSlider(functions.rightStickZone),
+        Control.L2Zone to rememberPercentSlider(functions.l2Zone),
+        Control.R2Zone to rememberPercentSlider(functions.r2Zone),
+        Control.MouseSpeed to rememberPercentSlider(functions.mouseSpeed),
+        Control.MouseScroll to rememberPercentSlider(functions.mouseScroll),
+        Control.GyroSensitivity to rememberGyroSlider(hub.gyro, Control.GyroSensitivity, GyroConfig.Sensitivities),
+        Control.GyroDeadZone to rememberGyroSlider(hub.gyro, Control.GyroDeadZone, GyroConfig.DeadZones),
     )
 
     val cannotOpen = stringResource(R.string.devicepage_cannot_open)
 
+    val mouseNeedsOff = stringResource(R.string.parity_mouse_needs_off)
+
+    fun write(state: CurveState) {
+        when (state.kind) {
+            CurveKind.Fan -> functions.fanCurve.set(FanCurve(state.values))
+            CurveKind.Equalizer -> functions.equalizerCurve.set(state.values)
+        }
+    }
+
+    fun change(next: CurveState?) {
+        if (next != null && next.values != curve?.values) write(next)
+        curve = next
+    }
+
     fun open(control: Control) {
+        val kind = CurveKind.entries.firstOrNull { it.control == control }
+        if (kind != null) {
+            curve = CurveState(
+                kind,
+                when (kind) {
+                    CurveKind.Fan -> (functions.fanCurve.pending ?: functions.fanCurve.state.value)?.shares
+                    CurveKind.Equalizer -> functions.equalizerCurve.pending ?: functions.equalizerCurve.state.value
+                } ?: kind.default,
+            )
+            return
+        }
         val screen = vendorScreen(control) ?: return
         if (screen.throughRoot) {
             scope.launch { if (!startWorked(hub.root.run(screen.command, StartLimit))) hub.say(cannotOpen) }
@@ -290,10 +398,40 @@ fun DevicePage(hub: Hub) {
         }
     }
 
+    fun stepGyro(control: Control, direction: Int) {
+        val field = gyroField(control) ?: return
+        val config = hub.gyro.state.value ?: return
+        hub.gyro.set(field.set(config, (field.place(config) + direction).coerceIn(0, field.last)))
+    }
+
+    fun step(control: Control, direction: Int) {
+        val slider = sliders[control]
+        when {
+            slider != null -> slider.step(direction)
+            gyroField(control) != null -> stepGyro(control, direction)
+            // Without its function, the button no longer leaves an app: the owner confirms the first step.
+            control == Control.ButtonBack && functions.buttonBack.place() == 0 -> if (direction > 0) backQuestion = 0
+            else -> functions.of(control)?.step(direction)
+        }
+    }
+
+    fun flip(control: Control) {
+        when {
+            control == Control.GyroOn -> stepGyro(control, if (hub.gyro.state.value?.on == true) -1 else 1)
+            control == Control.MouseMode && functions.mouse.place() != 1 && !hub.mouseUsable.value -> hub.say(mouseNeedsOff)
+            else -> functions.switchOf(control)?.let(::toggle)
+        }
+    }
+
+    fun answerBack(change: Boolean) {
+        backQuestion = null
+        if (change) functions.buttonBack.step(1)
+    }
+
     fun run(run: Run) {
         when (run) {
-            is Run.Step -> sliders[run.control]?.step(run.direction) ?: functions.of(run.control)?.step(run.direction)
-            is Run.Toggle -> functions.switchOf(run.control)?.let(::toggle)
+            is Run.Step -> step(run.control, run.direction)
+            is Run.Toggle -> flip(run.control)
             is Run.Open -> open(run.control)
         }
     }
@@ -302,6 +440,10 @@ fun DevicePage(hub: Hub) {
         sliders[control]?.let { slider ->
             val place = slider.place()
             return ControlState(place, slider.last, enabled = control != Control.FanSpeed || fanSpeedEnabled(functions.fanMode.state.value), readable = place != null)
+        }
+        gyroField(control)?.let { field ->
+            val place = hub.gyro.state.value?.let(field.place)
+            return ControlState(place, field.last, readable = place != null)
         }
         val function = functions.of(control) ?: return ControlState(null, -1)
         return ControlState(
@@ -343,12 +485,35 @@ fun DevicePage(hub: Hub) {
     val openEntry: (ProfileEntry) -> ProfileSession = { openSession(it.packageName, it.label) }
 
     hub.ActionHandler { action ->
-        if (inCommands) {
+        val asked = backQuestion
+        val open = curve
+        if (asked != null) {
+            when (action) {
+                Action.MoveUp, Action.MoveDown -> {
+                    val to = if (action == Action.MoveUp) 0 else 1
+                    backQuestion = to
+                    if (to != asked) Outcome.Moved else Outcome.Silent
+                }
+                Action.Confirm -> {
+                    answerBack(asked == 1)
+                    Outcome.Confirmed
+                }
+                Action.Back -> {
+                    answerBack(false)
+                    Outcome.Closed
+                }
+                else -> Outcome.Silent
+            }
+        } else if (open != null) {
+            val handled = handleCurve(action, open)
+            change(handled.state)
+            handled.outcome
+        } else if (inCommands) {
             commandAct(action)
         } else if (inProfiles) {
             profilesApply(handleProfiles(action, ProfilesState(focus, profileSession), profileEntries, openEntry))
         } else {
-            val handled = handle(action, current, ::state, missing)
+            val handled = handle(action, current, ::state, shown)
             focus = handled.focus
             handled.run?.let(::run)
             handled.outcome
@@ -382,28 +547,33 @@ fun DevicePage(hub: Hub) {
     val commandTouch: ((CommandsState) -> CommandsState, Action) -> Unit = { from, action -> hub.report(commandAct(action, from)) }
     val profilesState = ProfilesState(current, profileSession)
     val items = when {
+        curve != null -> listOf(Action.Secondary to R.string.parity_default, Action.Back to R.string.devicepage_legend_back)
         inCommands -> commandLegend(CommandsState(current, editor), tiles).map { it.action to it.text }
         inProfiles -> profilesLegend(profilesState, profileEntries.size).map { it.action to it.text }
-        else -> legend(current, missing).map { it.action to it.text }
+        else -> legend(current, shown).map { it.action to it.text }
     }
 
-    val entries = Section.entries.map { MenuEntry(stringResource(it.title), rememberVectorPainter(it.glyph)) }
+    val entries = visible.map { MenuEntry(stringResource(it.title), rememberVectorPainter(it.glyph)) }
     Box(Modifier.fillMaxSize()) {
         MenuPage(
             title = stringResource(R.string.hub_device_title),
             entries = entries,
-            selected = current.entry,
+            selected = visible.indexOf(section),
             onSelect = {
-                val to = MenuFocus(it)
-                if (to != current || editor != null || profileSession != null) {
+                val to = MenuFocus(visible[it].ordinal)
+                if (to != current || editor != null || profileSession != null || curve != null) {
                     focus = to
                     editor = null
+                    curve = null
                     profileSession = null
                     hub.report(Outcome.Moved)
                 }
             },
             // The editor of a profile has its own header, over the heading row.
-            heading = if (inProfiles && profileSession != null) "" else entries[current.entry].label,
+            heading = when {
+                inProfiles && profileSession != null -> ""
+                else -> curve?.let { stringResource(it.kind.control.label) } ?: stringResource(section.title)
+            },
             legend = items.map { (action, text) -> hub.legendEntry(action, stringResource(text)) },
             info = info,
         ) {
@@ -442,6 +612,15 @@ fun DevicePage(hub: Hub) {
                         )
                     }
                 }
+            } else if (curve != null) {
+                curve?.let { state ->
+                    CurveEditor(
+                        columns = curveColumns(state),
+                        selected = state.column,
+                        onTouch = { column, share -> curve?.let { change(it.touched(column, share)) } },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             } else {
                 key(section) {
                     RowList(rows.size, current.row.takeIf { current.inContent }, key = { rows[it].name }) { index, focused ->
@@ -465,11 +644,27 @@ fun DevicePage(hub: Hub) {
                                 onClick = { touch(control) { open(control) } },
                                 modifier = Modifier.fillMaxWidth(),
                             )
+                            gyroField(control) != null -> GyroItem(control, gyroConfig, focused, ::touch) { direction ->
+                                if (control.kind == Kind.Switch) flip(control) else stepGyro(control, direction)
+                            }
+                            control.kind == Kind.Choice -> ChoiceItem(functions, control, focused) { direction ->
+                                touch(control) { step(control, direction) }
+                            }
+                            control.kind == Kind.Switch -> SwitchItem(hub, functions, control, focused) { touch(control) { flip(control) } }
                             else -> FunctionItem(functions, control, focused, ::touch)
                         }
                     }
                 }
             }
+        }
+        backQuestion?.let { focused ->
+            BackQuestion(focused, onAnswer = {
+                answerBack(it == 1)
+                hub.report(Outcome.Confirmed)
+            }, onOutside = {
+                answerBack(false)
+                hub.report(Outcome.Closed)
+            })
         }
         val asked = editor
         val answer = asked?.question
@@ -507,7 +702,173 @@ private val Control.label: Int
         Control.PerformanceMode -> R.string.devicepage_section_performance
         Control.FanMode -> R.string.devicepage_section_fan
         Control.RefreshRate -> R.string.devicepage_section_screen
+        Control.SwapFile -> R.string.parity_swap_file
+        Control.FanCurve -> R.string.parity_fan_curve
+        Control.SlowCharge -> R.string.parity_slow_charge
+        Control.ButtonM1 -> R.string.parity_button_m1
+        Control.ButtonM2 -> R.string.parity_button_m2
+        Control.ButtonBack -> R.string.parity_button_back
+        Control.LeftStickZone -> R.string.parity_left_stick_zone
+        Control.RightStickZone -> R.string.parity_right_stick_zone
+        Control.L2Zone -> R.string.parity_l2_zone
+        Control.R2Zone -> R.string.parity_r2_zone
+        Control.Calibration -> R.string.parity_calibration
+        Control.GyroOn -> R.string.parity_gyro
+        Control.GyroButton -> R.string.parity_gyro_button
+        Control.GyroStick -> R.string.parity_gyro_stick
+        Control.GyroSensitivity -> R.string.parity_gyro_sensitivity
+        Control.GyroDeadZone -> R.string.parity_gyro_dead_zone
+        Control.MouseMode -> R.string.parity_mouse_mode
+        Control.MouseSpeed -> R.string.parity_mouse_speed
+        Control.MouseScroll -> R.string.parity_mouse_scroll
+        Control.MouseStick -> R.string.parity_mouse_stick
+        Control.KeepAwake -> R.string.parity_keep_awake
+        Control.ForceLandscape -> R.string.parity_force_landscape
+        Control.NetworkSpeed -> R.string.parity_network_speed
+        Control.Vibration -> R.string.parity_vibration
+        Control.Equalizer -> R.string.parity_equalizer
+        Control.EqualizerPreset -> R.string.parity_equalizer_preset
+        Control.EqualizerCurve -> R.string.parity_equalizer_curve
     }
+
+/** The preset of the equalizer that is the curve of the owner. */
+private const val OWN_PRESET = 7
+
+@Composable
+private fun curveColumns(state: CurveState): List<CurveColumn> {
+    val kind = state.kind
+    fun share(value: Int) = (value - kind.lowest).toFloat() / (kind.highest - kind.lowest)
+    return state.values.mapIndexed { index, value ->
+        CurveColumn(
+            value = if (kind == CurveKind.Fan) stringResource(R.string.devicepage_percent, value) else value.toString(),
+            label = when (kind) {
+                CurveKind.Fan -> "${FanCurve.Degrees[index]}°"
+                CurveKind.Equalizer -> EqualizerRules.Frequencies[index].let { if (it < 1000) "$it" else "${it / 1000}k" }
+            },
+            share = share(value),
+            zero = share(0),
+        )
+    }
+}
+
+/** The name of a button of the gamepad, by its name in the Controller Driver. */
+@Composable
+private fun gamepadText(name: String): String = when (name) {
+    "UP" -> stringResource(R.string.scheme_dpad, stringResource(R.string.scheme_up))
+    "DOWN" -> stringResource(R.string.scheme_dpad, stringResource(R.string.scheme_down))
+    "LEFT" -> stringResource(R.string.scheme_dpad, stringResource(R.string.scheme_left))
+    "RIGHT" -> stringResource(R.string.scheme_dpad, stringResource(R.string.scheme_right))
+    else -> name
+}
+
+@Composable
+private fun functionText(code: Int, default: Int): String = when (code) {
+    default -> stringResource(R.string.parity_default)
+    ButtonFunctions.None -> stringResource(R.string.parity_none)
+    ButtonFunctions.Home -> "Home"
+    ButtonFunctions.Back -> stringResource(R.string.parity_function_back)
+    ButtonFunctions.Recents -> stringResource(R.string.parity_recents)
+    ButtonFunctions.Mode -> "Mode"
+    else -> ButtonFunctions.Gamepad[code]?.let { gamepadText(it) } ?: code.toString()
+}
+
+private val PresetNames = listOf(
+    R.string.parity_preset_flat, R.string.parity_preset_bass, R.string.parity_preset_soft, R.string.parity_preset_lively,
+    R.string.parity_preset_clear, R.string.parity_preset_treble, R.string.parity_preset_own,
+)
+
+/** A row with one value of a long list. */
+@Composable
+private fun ChoiceItem(functions: DeviceFunctions, control: Control, focused: Boolean, onStep: (Int) -> Unit) {
+    val text = when (control) {
+        Control.EqualizerPreset -> {
+            val preset by functions.equalizerPreset.state.collectAsState()
+            preset?.let { PresetNames.getOrNull(it - 1) }?.let { stringResource(it) }
+        }
+        else -> {
+            val button = when (control) {
+                Control.ButtonM1 -> functions.buttonM1
+                Control.ButtonM2 -> functions.buttonM2
+                else -> functions.buttonBack
+            }
+            val code by button.state.collectAsState()
+            code?.let { functionText(it, button.function.values.first()) }
+        }
+    }
+    ValueRow(stringResource(control.label), text ?: "-", focused, { onStep(-1) }, { onStep(1) }, Modifier.fillMaxWidth())
+}
+
+/** The rows of the gyroscope that are not sliders. The Controller Driver stores them, and not a settings key. */
+@Composable
+private fun GyroItem(
+    control: Control,
+    config: GyroConfig?,
+    focused: Boolean,
+    touch: (Control, (() -> Unit)?) -> Unit,
+    onStep: (Int) -> Unit,
+) {
+    val label = stringResource(control.label)
+    when (control) {
+        Control.GyroOn -> Column {
+            OptionRow(label, focused, { touch(control) { onStep(1) } }, Modifier.fillMaxWidth()) { Switch(config?.on == true) }
+            Line(stringResource(R.string.parity_gyro_line))
+        }
+        Control.GyroButton -> ValueRow(
+            label, config?.let { gamepadText(it.safe().button) } ?: "-", focused,
+            { touch(control) { onStep(-1) } }, { touch(control) { onStep(1) } }, Modifier.fillMaxWidth(),
+        )
+        else -> {
+            val selected = config?.let { if (it.rightStick) 1 else 0 } ?: -1
+            val options = listOf(stringResource(R.string.scheme_left), stringResource(R.string.scheme_right))
+            Card(Modifier.fillMaxWidth(), label) {
+                SegmentedControl(
+                    options, selected, focused,
+                    { if (it == selected) touch(control, null) else touch(control) { onStep(it - selected) } },
+                    Modifier.padding(top = RingBleed).fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+/** A switch with the line that says when it cannot work. */
+@Composable
+private fun SwitchItem(hub: Hub, functions: DeviceFunctions, control: Control, focused: Boolean, onClick: () -> Unit) {
+    val switch = functions.switchOf(control) ?: return
+    val service by hub.overlayConnected.collectAsState()
+    val usable by hub.mouseUsable.collectAsState()
+    val held by hub.equalizerHeld.collectAsState()
+    val needsService = control in setOf(Control.MouseMode, Control.KeepAwake, Control.ForceLandscape, Control.Equalizer)
+    val line = when {
+        needsService && !service -> R.string.parity_needs_service
+        control == Control.MouseMode -> if (usable) R.string.parity_mouse_line else R.string.parity_mouse_needs_off
+        control == Control.KeepAwake -> R.string.parity_keep_awake_line
+        control == Control.SwapFile -> R.string.parity_swap_line
+        control == Control.Equalizer && held -> R.string.parity_equalizer_held
+        control == Control.ChargeLimit -> R.string.devicepage_charge_limit_line
+        control == Control.ChargeSeparation -> R.string.devicepage_charge_separation_line
+        else -> null
+    }
+    SwitchRow(control, switch, line, focused, onClick)
+}
+
+/** The question before the Back button loses its function. A touch outside the panel keeps it. */
+@Composable
+private fun BoxScope.BackQuestion(focused: Int, onAnswer: (Int) -> Unit, onOutside: () -> Unit) {
+    val outside by rememberUpdatedState(onOutside)
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { outside() } })
+    ListPanel(
+        rows = listOf(
+            ListPanelRow(stringResource(R.string.parity_back_keep), rememberVectorPainter(Glyphs.Left)),
+            ListPanelRow(stringResource(R.string.parity_back_change), rememberVectorPainter(Glyphs.Close)),
+        ),
+        focused = focused,
+        onRowClick = onAnswer,
+        modifier = Modifier.align(Alignment.BottomStart).padding(start = Sizes.ListPanelEdge, bottom = Sizes.ListPanelEdge),
+        title = stringResource(R.string.parity_button_back),
+        subtitle = stringResource(R.string.parity_back_question),
+    )
+}
 
 /** The rows of a section, with the row [focused] in view. */
 @Composable
@@ -537,7 +898,11 @@ private fun Slider(
     SliderRow(
         label = stringResource(control.label),
         value = slider.held.shown?.let {
-            if (control == Control.LedHue) (it * StickColour.HueStep).toString() else stringResource(R.string.devicepage_percent, it * 100 / last)
+            if (control == Control.LedHue) {
+                (it * StickColour.HueStep).toString()
+            } else {
+                stringResource(R.string.devicepage_percent, slider.percents?.getOrNull(it) ?: (it * 100 / last))
+            }
         } ?: "-",
         place = slider.held.shown,
         last = last,
@@ -551,9 +916,7 @@ private fun Slider(
 
 @Composable
 private fun FunctionItem(functions: DeviceFunctions, control: Control, focused: Boolean, touch: (Control, (() -> Unit)?) -> Unit) {
-    val switch = functions.switchOf(control)
     when {
-        switch != null -> SwitchRow(control, switch, focused) { touch(control) { toggle(switch) } }
         control == Control.PerformanceMode -> Segment(control, functions.performanceMode, focused, touch) { mode ->
             VendorModes.Performance.text(mode)?.let { stringResource(it) } ?: mode.toString()
         }
@@ -581,6 +944,19 @@ private fun FunctionItem(functions: DeviceFunctions, control: Control, focused: 
         }
         control == Control.RefreshRate -> Segment(control, functions.refreshRate, focused, touch) { rate ->
             stringResource(R.string.devicepage_refresh_rate, rate)
+        }
+        control == Control.MouseStick -> Segment(control, functions.mouseStick, focused, touch, inCard = true) { stick ->
+            stringResource(if (stick == 1) R.string.scheme_right else R.string.scheme_left)
+        }
+        control == Control.Vibration -> Segment(control, functions.vibration, focused, touch, inCard = true) { strength ->
+            stringResource(
+                when {
+                    strength < 0.4 -> R.string.parity_vibration_light
+                    strength < 0.75 -> R.string.parity_vibration_medium
+                    strength < 0.95 -> R.string.parity_vibration_strong
+                    else -> R.string.parity_vibration_maximum
+                },
+            )
         }
         control == Control.LedColour -> {
             val colour by functions.ledColour.state.collectAsState()
@@ -634,13 +1010,8 @@ private fun <T : Any> Segment(
 }
 
 @Composable
-private fun SwitchRow(control: Control, switch: FunctionControl<Boolean>, focused: Boolean, onClick: () -> Unit) {
+private fun SwitchRow(control: Control, switch: FunctionControl<Boolean>, line: Int?, focused: Boolean, onClick: () -> Unit) {
     val on by switch.state.collectAsState()
-    val line = when (control) {
-        Control.ChargeLimit -> R.string.devicepage_charge_limit_line
-        Control.ChargeSeparation -> R.string.devicepage_charge_separation_line
-        else -> null
-    }
     Column {
         OptionRow(stringResource(control.label), focused, onClick, Modifier.fillMaxWidth()) { Switch(on == true) }
         line?.let { Line(stringResource(it)) }

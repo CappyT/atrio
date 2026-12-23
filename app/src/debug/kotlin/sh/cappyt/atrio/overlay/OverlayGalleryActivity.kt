@@ -127,6 +127,7 @@ private class FakeHost(context: Context, scope: CoroutineScope, private val onAc
         MutableStateFlow(DeviceState(cpuTemperature = 41.0, fanSpeed = 3900, power = -6.2))
 
     override val performanceBar = MutableStateFlow(false)
+    override val mouseUsable = MutableStateFlow(true)
 
     override fun setPerformanceBar(on: Boolean) {
         performanceBar.value = on

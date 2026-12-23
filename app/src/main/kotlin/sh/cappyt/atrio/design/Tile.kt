@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.painter.Painter
 
 /**
  * A tile of the Device Panel: a glyph over a label. An [active] tile is Accent with Ink content.
+ * A tile that is not [enabled] is dimmed.
  * A tile that is [running] shows a ring that turns in place of its glyph. In focus the tile gets the ring of a row.
  */
 @Composable
@@ -37,10 +38,11 @@ fun Tile(
     modifier: Modifier = Modifier,
     active: Boolean = false,
     running: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val accent = LocalComponentColors.current.accent
     val on = progress(active)
-    val color = blend(Palette.Paper, Palette.Ink, on)
+    val color = blend(Palette.Paper, Palette.Ink, on).let { if (enabled) it else it.copy(alpha = Sizes.NoChangeAlpha) }
     Column(
         modifier
             .height(Sizes.TileHeight)

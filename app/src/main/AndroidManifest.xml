@@ -27,6 +27,7 @@
         <package android:name="com.rp.mapping" />
         <package android:name="com.rp.gameassistant" />
         <package android:name="com.rp.settings" />
+        <package android:name="com.rp.factorytest" />
     </queries>
 
     <application

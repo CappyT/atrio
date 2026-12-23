@@ -23,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,9 +34,9 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.cappyt.atrio.apps.Apps
@@ -43,13 +44,13 @@ import sh.cappyt.atrio.backdrop.BackdropState
 import sh.cappyt.atrio.backdrop.landscapeColors
 import sh.cappyt.atrio.backdrop.landscapePalettes
 import sh.cappyt.atrio.backdrop.wallpaperColors
+import sh.cappyt.atrio.commands.CommandTile
+import sh.cappyt.atrio.commands.CommandTiles
+import sh.cappyt.atrio.commands.RunRequest
 import sh.cappyt.atrio.design.Glyphs
 import sh.cappyt.atrio.design.LegendEntry
 import sh.cappyt.atrio.design.Reading
 import sh.cappyt.atrio.design.alphaMaskPainter
-import sh.cappyt.atrio.commands.CommandTile
-import sh.cappyt.atrio.commands.CommandTiles
-import sh.cappyt.atrio.commands.RunRequest
 import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.DeviceReadings
 import sh.cappyt.atrio.device.DeviceState
@@ -58,6 +59,7 @@ import sh.cappyt.atrio.device.VendorSettings
 import sh.cappyt.atrio.device.Volume
 import sh.cappyt.atrio.devicepage.DeviceStart
 import sh.cappyt.atrio.devicepage.DeviceStartRequest
+import sh.cappyt.atrio.devicepage.GyroAccess
 import sh.cappyt.atrio.devicepage.Section
 import sh.cappyt.atrio.feedback.Feedback
 import sh.cappyt.atrio.icons.DeviceIconSources
@@ -66,8 +68,8 @@ import sh.cappyt.atrio.icons.MASK_SIZE
 import sh.cappyt.atrio.icons.OwnerImages
 import sh.cappyt.atrio.input.Action
 import sh.cappyt.atrio.input.Outcome
-import sh.cappyt.atrio.overlay.ReturnStep
 import sh.cappyt.atrio.overlay.LiveReturnGuard
+import sh.cappyt.atrio.overlay.ReturnStep
 import sh.cappyt.atrio.overlay.ReturnTarget
 import sh.cappyt.atrio.panel.PanelHost
 import sh.cappyt.atrio.profiles.AppProfile
@@ -131,8 +133,25 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     fun refreshGameAssistant() = assistant.refresh()
 
     /** The vendor apps whose screens do not open: not installed for this user, or off. */
-    fun missingVendorApps(): Set<String> = setOf(HardwareDriver.HANDHELD_SETTINGS, GAME_ASSISTANT)
+    fun missingVendorApps(): Set<String> = setOf(HardwareDriver.HANDHELD_SETTINGS, GAME_ASSISTANT, FACTORY_TEST)
         .filterTo(mutableSetOf()) { packageInfo(appContext.packageManager, it)?.enabled != true }
+
+    /** Whether the driver of Atrio owns the hardware: Handheld Settings is not installed. */
+    val driverWorks: StateFlow<Boolean> = ProcessWide.vendorInstalled(appContext).let { vendor ->
+        vendor.map { it == false }.stateIn(scope, SharingStarted.Eagerly, vendor.value == false)
+    }
+
+    override val mouseUsable: StateFlow<Boolean> = ProcessWide.mouseUsable(appContext)
+
+    /** True while the equalizer is on and another app holds the sound. */
+    val equalizerHeld: StateFlow<Boolean> = ProcessWide.equalizer(appContext).heldByAnother
+
+    /** The gyroscope of the Controller Driver. Its calls wait for the driver, so they stay off the main thread. */
+    val gyro: GyroAccess = ProcessWide.hardwareDriver(appContext).let { driver ->
+        GyroControl(driver::gyro, driver::setGyro, CoroutineScope(scope.coroutineContext + Dispatchers.IO)) {
+            say(appContext.getString(R.string.parity_not_changed))
+        }
+    }
 
     /** Returns whether the system reports the asked state. It runs to its end also when the page is gone. */
     suspend fun switchGameAssistant(on: Boolean): Boolean =

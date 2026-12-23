@@ -51,7 +51,10 @@ class FailedWritesTest {
         fun names(path: String) = Regex("""<string name="(hub_failed_[a-z_]+)"""")
             .findAll(File(path).readText()).map { it.groupValues[1] }.toSet()
         val english = names("src/main/res/values/strings_hub.xml")
-        assertEquals(functionNames().map { "hub_failed_$it" }.toSet(), english)
+        // The functions of the vendor parity share one message.
+        val own = functionNames().filter { failedWriteText(it) != R.string.parity_not_changed }
+        assertTrue(own.size >= 15, "only ${own.size} functions with a message of their own")
+        assertEquals(own.map { "hub_failed_$it" }.toSet(), english)
         assertEquals(english, names("src/main/res/values-it/strings_hub.xml"))
     }
 }

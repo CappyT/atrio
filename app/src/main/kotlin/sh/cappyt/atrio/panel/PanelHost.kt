@@ -29,6 +29,9 @@ interface PanelHost {
 
     fun setPerformanceBar(on: Boolean)
 
+    /** False while a vendor app owns the buttons: the mouse mode of Atrio then cannot work. */
+    val mouseUsable: StateFlow<Boolean>
+
     /** The Command Tiles in the order of the owner. */
     val tiles: StateFlow<List<CommandTile>>
 

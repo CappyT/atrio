@@ -65,12 +65,12 @@ class PanelModelTest {
     @Test
     fun downFromTheLastRowOfTilesDoesNothing() {
         assertEquals(PanelHandled(tile(1), Outcome.Silent), act(Action.MoveDown, tile(1)))
-        assertEquals(PanelHandled(tile(7), Outcome.Silent), act(Action.MoveDown, tile(7), input(commands = 6)))
+        assertEquals(PanelHandled(tile(7), Outcome.Silent), act(Action.MoveDown, tile(7), input(commands = 5)))
     }
 
     @Test
     fun downIntoAShortRowGoesToTheLastTile() {
-        assertEquals(PanelHandled(tile(6), Outcome.Moved), act(Action.MoveDown, tile(4), input(commands = 3)))
+        assertEquals(PanelHandled(tile(6), Outcome.Moved), act(Action.MoveDown, tile(4), input(commands = 2)))
     }
 
     @Test
@@ -78,7 +78,7 @@ class PanelModelTest {
         assertEquals(PanelHandled(tile(1), Outcome.Moved), act(Action.MoveRight, tile(0)))
         assertEquals(PanelHandled(tile(0), Outcome.Moved), act(Action.MoveLeft, tile(1)))
         assertEquals(PanelHandled(tile(0), Outcome.Silent), act(Action.MoveLeft, tile(0)))
-        assertEquals(PanelHandled(tile(3), Outcome.Silent), act(Action.MoveRight, tile(3)))
+        assertEquals(PanelHandled(tile(4), Outcome.Silent), act(Action.MoveRight, tile(4)))
         val two = input(commands = 7)
         assertEquals(PanelHandled(tile(4), Outcome.Silent), act(Action.MoveRight, tile(4), two))
         assertEquals(PanelHandled(tile(5), Outcome.Silent), act(Action.MoveLeft, tile(5), two))
@@ -86,29 +86,30 @@ class PanelModelTest {
 
     @Test
     fun aTileThatIsGoneGivesTheFocusToTheLastTile() {
-        assertEquals(PanelHandled(tile(2), Outcome.Moved), act(Action.MoveLeft, tile(9)))
+        assertEquals(PanelHandled(tile(3), Outcome.Moved), act(Action.MoveLeft, tile(9)))
     }
 
     // Rows of tiles
 
     @Test
-    fun noCommandTileGivesOneRowOfFourTiles() {
-        assertEquals(listOf(0..3), tileRows(tileCount(0), columns))
+    fun noCommandTileGivesOneFullRow() {
+        assertEquals(listOf(0..4), tileRows(tileCount(0), columns))
     }
 
     @Test
-    fun oneCommandTileFillsOneRow() {
-        assertEquals(listOf(0..4), tileRows(tileCount(1), columns))
+    fun oneCommandTileStartsTheSecondRow() {
+        assertEquals(listOf(0..4, 5..5), tileRows(tileCount(1), columns))
     }
 
     @Test
-    fun sixCommandTilesFillTwoRows() {
-        assertEquals(listOf(0..4, 5..9), tileRows(tileCount(6), columns))
+    fun fiveCommandTilesFillTwoRowsAndTheSixthStartsAThird() {
+        assertEquals(listOf(0..4, 5..9), tileRows(tileCount(5), columns))
+        assertEquals(listOf(0..4, 5..9, 10..10), tileRows(tileCount(6), columns))
     }
 
     @Test
     fun aRowThatIsNotFullHoldsTheTilesThatAreLeft() {
-        assertEquals(listOf(0..4, 5..6), tileRows(tileCount(3), columns))
+        assertEquals(listOf(0..4, 5..6), tileRows(tileCount(2), columns))
     }
 
     @Test
@@ -226,7 +227,17 @@ class PanelModelTest {
 
     @Test
     fun confirmRunsACommandTile() {
-        assertEquals(PanelHandled(tile(5), Outcome.Silent, PanelEffect.Run(11)), act(Action.Confirm, tile(5), input(commands = 2)))
+        assertEquals(PanelHandled(tile(6), Outcome.Silent, PanelEffect.Run(11)), act(Action.Confirm, tile(6), input(commands = 2)))
+    }
+
+    @Test
+    fun theMouseTileAlwaysTurnsTheModeOffAndOnOnlyWhenItCanWork() {
+        val mouse = tile(FunctionTile.Mouse.ordinal)
+        fun press(on: Boolean, usable: Boolean) = act(Action.Confirm, mouse, input(tiles = mapOf(FunctionTile.Mouse to mousePlace(on, usable)))).effect
+        assertEquals(PanelEffect.SetTile(FunctionTile.Mouse, 1), press(on = false, usable = true))
+        assertEquals(PanelEffect.SetTile(FunctionTile.Mouse, 0), press(on = true, usable = true))
+        assertEquals(PanelEffect.SetTile(FunctionTile.Mouse, 0), press(on = true, usable = false))
+        assertNull(press(on = false, usable = false))
     }
 
     @Test

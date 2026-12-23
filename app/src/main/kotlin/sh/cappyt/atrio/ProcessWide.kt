@@ -8,7 +8,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import sh.cappyt.atrio.commands.CommandTiles
 import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.HomeHandover
@@ -114,6 +117,20 @@ internal object ProcessWide {
             followPackage(app, HardwareDriver.HANDHELD_SETTINGS) { state.value = installed() }
             state.value = installed()
             state.also { vendorState = it }
+        }
+    }
+
+    @Volatile
+    private var mouseState: StateFlow<Boolean>? = null
+
+    /** Whether the mouse mode of Atrio can work: no vendor app owns the buttons. */
+    fun mouseUsable(context: Context): StateFlow<Boolean> = mouseState ?: synchronized(this) {
+        mouseState ?: run {
+            val assistant = gameAssistant(context).state
+            val vendor = vendorInstalled(context)
+            combine(assistant, vendor) { game, there -> game != true && there == false }
+                .stateIn(scope, SharingStarted.Eagerly, assistant.value != true && vendor.value == false)
+                .also { mouseState = it }
         }
     }
 

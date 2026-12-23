@@ -57,7 +57,13 @@ private val RingBleed = Sizes.RowRingGap + Sizes.RowRingWidth
 
 private const val NoValue = "-"
 
-private class TileView(val label: String, val icon: ImageVector, val active: Boolean = false, val running: Boolean = false)
+private class TileView(
+    val label: String,
+    val icon: ImageVector,
+    val active: Boolean = false,
+    val running: Boolean = false,
+    val enabled: Boolean = true,
+)
 
 /**
  * The Device Panel. The layer of the host gives it a box that is as high as the screen and as wide as the panel
@@ -85,6 +91,8 @@ fun DevicePanel(
     val running by host.runningTile.collectAsState()
     val readings by host.readings.collectAsState()
     val bar by host.performanceBar.collectAsState()
+    val mouse by functions.mouse.state.collectAsState()
+    val mouseUsable by host.mouseUsable.collectAsState()
 
     val brightnessLast = functions.screenBrightness.function.values.lastIndex
     val brightnessHold = rememberSliderHold(brightness?.let(functions.screenBrightness.function::indexOf))
@@ -109,6 +117,7 @@ fun DevicePanel(
             FunctionTile.RefreshRate to functions.refreshRate.place(),
             FunctionTile.ChargeLimit to functions.chargeLimit.place(),
             FunctionTile.PerformanceBar to barPlace(host.performanceBar.value),
+            FunctionTile.Mouse to mousePlace((functions.mouse.pending ?: functions.mouse.state.value) == true, host.mouseUsable.value),
         ),
         commands = host.tiles.value.map { it.id },
     )
@@ -142,6 +151,7 @@ fun DevicePanel(
                     FunctionTile.RefreshRate -> functions.refreshRate.setPlace(effect.place)
                     FunctionTile.ChargeLimit -> functions.chargeLimit.setPlace(effect.place)
                     FunctionTile.PerformanceBar -> host.setPerformanceBar(effect.place == 1)
+                    FunctionTile.Mouse -> functions.mouse.set(effect.place == 1)
                 }
                 handled.outcome
             }
@@ -168,6 +178,7 @@ fun DevicePanel(
         ),
         TileView(stringResource(R.string.panel_tile_charge), Glyphs.Battery, active = charge == true),
         TileView(stringResource(R.string.panel_tile_bar), Glyphs.Bars, active = bar),
+        TileView(stringResource(R.string.parity_tile_mouse), Glyphs.Pointer, active = mouse == true, enabled = mouseUsable || mouse == true),
     ) + commands.map { TileView(it.name, commandGlyph(it.glyph), running = it.id == running) }
 
     val list = rememberLazyListState()
@@ -261,6 +272,7 @@ fun DevicePanel(
                                 modifier = Modifier.weight(1f),
                                 active = tile.active,
                                 running = tile.running,
+                                enabled = tile.enabled,
                             )
                         }
                     }

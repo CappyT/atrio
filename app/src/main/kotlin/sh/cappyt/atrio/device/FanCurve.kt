@@ -25,7 +25,7 @@ data class FanCurve(val shares: List<Int>) {
     companion object {
         val Degrees = listOf(25, 45, 65, 85, 105)
         val Default = FanCurve(listOf(20, 20, 45, 70, 100))
-        private const val STEP = 5
+        const val STEP = 5
         private const val LOWEST = 20
         private const val HIGHEST = 100
 

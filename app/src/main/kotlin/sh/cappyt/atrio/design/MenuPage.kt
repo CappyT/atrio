@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,11 +40,13 @@ fun MenuPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(modifier.fillMaxSize()) {
-        Column(Modifier.padding(start = Sizes.ScreenSide, top = Sizes.ScreenTop).width(Sizes.MenuWidth)) {
+        Column(Modifier.padding(start = Sizes.ScreenSide, top = Sizes.ScreenTop, bottom = Sizes.ScreenBottom).width(Sizes.MenuWidth)) {
             Label(title, Type.SectionTitle)
             Spacer(Modifier.height(Sizes.MenuTitleGap))
-            entries.forEachIndexed { index, entry ->
-                MenuItem(entry, index == selected, onClick = { onSelect(index) })
+            val list = rememberLazyListState()
+            KeepInView(list, selected, Sizes.MenuItemHeight)
+            LazyColumn(Modifier.weight(1f).listFade(list), state = list) {
+                itemsIndexed(entries) { index, entry -> MenuItem(entry, index == selected, onClick = { onSelect(index) }) }
             }
         }
         Column(

@@ -69,6 +69,9 @@ object Glyphs {
     }
     val Screen by lazy { glyph(rect(3, 5, 18, 12, 2f), "M9 21h6") }
     val Profile by lazy { glyph(rect(4, 4, 16, 16, 3f), "M8 9h8M8 13h8M8 17h4") }
+    val Pointer by lazy { glyph("M6 3l12 9-5.2 1L16 19l-2.6 1.4L10.2 14 6 17.6z") }
+    val Ring by lazy { glyph("M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z") }
+    val Wave by lazy { glyph("M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4") }
     val Play by lazy { glyph("M8 5v14l11-7z") }
     val Touch by lazy {
         glyph("M9 11V5a2 2 0 0 1 4 0v6l4 1a2 2 0 0 1 1.5 2.4L17.5 19a3 3 0 0 1-3 2H11a4 4 0 0 1-3.2-1.6L5 15.5a1.6 1.6 0 0 1 2.4-2z")

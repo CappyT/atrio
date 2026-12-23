@@ -38,7 +38,7 @@ The vendor behaviour is in `docs/device/vendor-parity.md` and `docs/device/vendo
 | Sound | Vibration strength | `vibrate_strength_value`: 0.2, 0.6, 0.9, 1.0 | 0.6 | Driver | `HardwareDriver` |
 | Sound | Equalizer, preset | `atrio_equalizer`: 0 or 1. `atrio_equalizer_preset`: 1 to 7 | 0, 1 | always | the Overlay service |
 | Sound | Own curve, for preset 7 | `atrio_equalizer_curve`: ten gains from -10 to 10 | zeros | always | the Overlay service |
-| Commands | Swap file | `virtual_memory_mode`: 0 or 1 | 0 | Driver | `HardwareDriver` |
+| Performance | Swap file | `virtual_memory_mode`: 0 or 1 | 0 | Driver | `HardwareDriver` |
 
 A switch whose key is absent goes to on at the first press.
 

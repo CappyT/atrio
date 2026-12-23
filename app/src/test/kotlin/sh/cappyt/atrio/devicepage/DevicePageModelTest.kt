@@ -12,24 +12,37 @@ import sh.cappyt.atrio.root.RootFailure
 import sh.cappyt.atrio.root.RootResult
 
 class DevicePageModelTest {
+    private val everything = Shown(driver = true, ownCurve = true)
+
     private val fan = Section.Fan.ordinal
     private val lights = Section.Lights.ordinal
     private val middle: (Control) -> ControlState = { ControlState(index = 1, last = 4) }
 
-    private fun on(section: Section, control: Control) = MenuFocus(section.ordinal, true, controls(section).indexOf(control))
+    private fun on(section: Section, control: Control, shown: Shown = Shown()) =
+        MenuFocus(section.ordinal, true, controls(section, shown).indexOf(control).also { check(it >= 0) { "$control does not show" } })
 
     @Test
     fun eachSectionHasItsControlsInTheOrderOfTheTable() {
-        assertEquals(listOf(Control.PerformanceMode, Control.CpuLimit, Control.GpuLimit), controls(Section.Performance))
-        assertEquals(listOf(Control.FanMode, Control.FanSpeed, Control.FanSource, Control.SmartCurve), controls(Section.Fan))
-        assertEquals(listOf(Control.LedsOn, Control.LedColour, Control.LedHue, Control.LedSaturation, Control.LedBrightness), controls(Section.Lights))
-        assertEquals(listOf(Control.ChargeLimit, Control.ChargeSeparation), controls(Section.Battery))
-        assertEquals(
-            listOf(Control.ControllerStyle, Control.TriggerMode, Control.ControllerTest, Control.KeyMapping, Control.ControllerSettings),
-            controls(Section.Controller),
+        val expected = mapOf(
+            Section.Performance to listOf(Control.PerformanceMode, Control.CpuLimit, Control.GpuLimit, Control.SwapFile),
+            Section.Fan to listOf(Control.FanMode, Control.FanSpeed, Control.FanSource, Control.SmartCurve, Control.FanCurve),
+            Section.Lights to listOf(Control.LedsOn, Control.LedColour, Control.LedHue, Control.LedSaturation, Control.LedBrightness),
+            Section.Battery to listOf(Control.ChargeLimit, Control.ChargeSeparation, Control.SlowCharge),
+            Section.Controller to listOf(
+                Control.ControllerStyle, Control.TriggerMode, Control.ButtonM1, Control.ButtonM2, Control.ButtonBack, Control.ControllerTest,
+                Control.KeyMapping, Control.ControllerSettings,
+            ),
+            Section.Sticks to listOf(
+                Control.LeftStickZone, Control.RightStickZone, Control.L2Zone, Control.R2Zone, Control.Calibration, Control.GyroOn,
+                Control.GyroButton, Control.GyroStick, Control.GyroSensitivity, Control.GyroDeadZone,
+            ),
+            Section.Mouse to listOf(Control.MouseMode, Control.MouseSpeed, Control.MouseScroll, Control.MouseStick),
+            Section.Screen to listOf(Control.RefreshRate, Control.ScreenBrightness, Control.KeepAwake, Control.ForceLandscape, Control.NetworkSpeed),
+            Section.Sound to listOf(Control.Vibration, Control.Equalizer, Control.EqualizerPreset, Control.EqualizerCurve),
+            Section.Commands to emptyList(),
+            Section.AppProfiles to emptyList(),
         )
-        assertEquals(listOf(Control.RefreshRate, Control.ScreenBrightness), controls(Section.Screen))
-        assertEquals(emptyList(), controls(Section.Commands))
+        assertEquals(expected, Section.entries.associateWith { controls(it, everything) })
     }
 
     @Test
@@ -128,16 +141,38 @@ class DevicePageModelTest {
 
     @Test
     fun aRowOfAMissingVendorAppDoesNotShow() {
-        val gone = setOf("com.rp.settings", "com.rp.gameassistant")
+        val gone = Shown(setOf("com.rp.settings", "com.rp.gameassistant"))
         assertEquals(listOf(Control.FanMode, Control.FanSpeed, Control.FanSource), controls(Section.Fan, gone))
         assertEquals(listOf(Control.ControllerStyle, Control.TriggerMode), controls(Section.Controller, gone))
         assertEquals(
             listOf(Control.ControllerStyle, Control.TriggerMode, Control.ControllerTest),
-            controls(Section.Controller, setOf("com.rp.settings")),
+            controls(Section.Controller, Shown(setOf("com.rp.settings"))),
         )
         val last = MenuFocus(Section.Controller.ordinal, true, 1)
         assertEquals(Handled(last, Outcome.Silent), handle(Action.MoveDown, last, middle, gone))
         assertEquals(listOf(LegendItem.Back), legend(last, gone))
+    }
+
+    @Test
+    fun theRowsOfTheDriverShowOnlyWhileAtrioDrivesTheHardware() {
+        val off = Shown()
+        val on = Shown(driver = true)
+        assertFalse(Section.Mouse in sections(off))
+        assertEquals(Section.entries.toList(), sections(on))
+        assertTrue(Section.entries.flatMap { controls(it, off) }.none { it.driver })
+        assertEquals(listOf(Control.Calibration), controls(Section.Sticks, off))
+        assertFalse(Section.Sticks in sections(Shown(setOf("com.rp.factorytest"))))
+        assertFalse(Control.EqualizerCurve in controls(Section.Sound, on))
+        assertTrue(Control.EqualizerCurve in controls(Section.Sound, on.copy(ownCurve = true)))
+    }
+
+    @Test
+    fun aMoveInTheMenuSkipsASectionThatDoesNotShow() {
+        val off = Shown()
+        fun move(action: Action, from: Section) = Section.entries[handle(action, MenuFocus(from.ordinal), middle, off).focus.entry]
+        assertEquals(Section.Screen, move(Action.MoveDown, Section.Sticks))
+        assertEquals(Section.Sticks, move(Action.MoveUp, Section.Screen))
+        assertEquals(MenuFocus(Section.Screen.ordinal), skipHidden(MenuFocus(Section.Mouse.ordinal), MenuFocus(Section.Mouse.ordinal), off))
     }
 
     @Test
@@ -153,8 +188,8 @@ class DevicePageModelTest {
     @Test
     fun backReturnsToTheMenuFromEachControl() {
         for (control in Control.entries) {
-            val focus = on(control.section, control)
-            assertEquals(Handled(focus.copy(inContent = false), Outcome.Closed), handle(Action.Back, focus, middle), control.name)
+            val focus = on(control.section, control, everything)
+            assertEquals(Handled(focus.copy(inContent = false), Outcome.Closed), handle(Action.Back, focus, middle, everything), control.name)
         }
     }
 
@@ -199,7 +234,7 @@ class DevicePageModelTest {
         assertEquals("am start -n com.rp.settings/com.ro.settings.activity.InputControlActivity", other.command)
 
         assertEquals(
-            Control.entries.filter { it.kind == Kind.Row },
+            Control.entries.filter { it.kind == Kind.Row } - CurveKind.entries.map { it.control }.toSet(),
             Control.entries.filter { vendorScreen(it) != null },
         )
     }

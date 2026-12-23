@@ -101,6 +101,8 @@ class OverlayHost(
 
     override fun setPerformanceBar(on: Boolean) = store.setPerformanceBar(on)
 
+    override val mouseUsable: StateFlow<Boolean> = ProcessWide.mouseUsable(appContext)
+
     override val tiles: StateFlow<List<CommandTile>> = commandTiles.tiles
     override val runningTile: StateFlow<Int?> = commandTiles.runningId
 

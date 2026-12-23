@@ -148,7 +148,114 @@ object DeviceFunctionTable {
 
     val ChargeSeparation = onOff("charge_separation", VendorKeys.ChargeSeparation)
 
-    private fun onOff(name: String, key: String) = DeviceFunction(
+    val SlowCharge = onOff("slow_charge", VendorKeys.ChargePower, absent = false)
+    val ForceLandscape = onOff("force_landscape", VendorKeys.ForceLandscape, absent = false)
+    val NetworkSpeed = onOff("network_speed", VendorKeys.NetworkSpeed, absent = false)
+    val SwapFile = onOff("swap_file", VendorKeys.SwapMode, absent = false)
+    val Equalizer = onOff("equalizer", VendorKeys.Equalizer, absent = false)
+
+    /** The Smart curve. The page writes any valid curve, and [FanCurve] is always a valid one. */
+    val FanShares = DeviceFunction(
+        name = "fan_curve",
+        readKey = VendorKeys.FanCurve,
+        valuesOf = { listOf(FanCurve.Default) },
+        commandOf = { "$SET ${VendorKeys.FanCurve} ${it.text}" },
+        readWith = { FanCurve.of(it(VendorKeys.FanCurve)) },
+        accepts = { true },
+    )
+
+    fun button(button: ExtraButton) = DeviceFunction(
+        name = "button_${button.name.lowercase(Locale.ROOT)}",
+        readKey = button.key,
+        valuesOf = { button.codes },
+        commandOf = { "$SET ${button.key} $it" },
+        readWith = { if (text(it, button.key) == null) button.default else number(it, button.key) },
+    )
+
+    /** A dead zone in percent. The vendor stores a share. */
+    private fun deadZone(name: String, key: String, lowest: Int, absent: Int) = DeviceFunction(
+        name = name,
+        readKey = key,
+        valuesOf = { (lowest..50 step 5).toList() },
+        commandOf = { "$SET $key ${String.format(Locale.ROOT, "%.2f", it / 100.0)}" },
+        readWith = { settings ->
+            if (text(settings, key) == null) absent else text(settings, key)?.toDoubleOrNull()?.let { (it * 100).roundToInt() }
+        },
+        distance = ::gap,
+    )
+
+    val LeftStickZone = deadZone("left_stick_zone", VendorKeys.LeftDeadZone, lowest = 0, absent = 5)
+    val RightStickZone = deadZone("right_stick_zone", VendorKeys.RightDeadZone, lowest = 0, absent = 5)
+    val L2Zone = deadZone("l2_zone", VendorKeys.L2DeadZone, lowest = 5, absent = 15)
+    val R2Zone = deadZone("r2_zone", VendorKeys.R2DeadZone, lowest = 5, absent = 15)
+
+    /** A switch that a restart of the console ends. */
+    private fun untilRestart(name: String, key: String, bootId: () -> String?) = DeviceFunction(
+        name = name,
+        readKey = key,
+        valuesOf = { listOf(false, true) },
+        commandOf = { ClockLimits.untilRestart(key, it) },
+        readWith = { ClockLimits.read(it(key), bootId()) == 1 },
+    )
+
+    fun mouse(bootId: () -> String?) = untilRestart("mouse", VendorKeys.Mouse, bootId)
+
+    fun keepAwake(bootId: () -> String?) = untilRestart("keep_awake", VendorKeys.KeepAwake, bootId)
+
+    private fun mouseSpeed(name: String, key: String, absent: Int) = DeviceFunction(
+        name = name,
+        readKey = key,
+        valuesOf = { (20..100 step 10).toList() },
+        commandOf = { "$SET $key $it" },
+        readWith = { if (text(it, key) == null) absent else number(it, key) },
+        distance = ::gap,
+    )
+
+    val MouseSpeed = mouseSpeed("mouse_speed", VendorKeys.MouseSpeed, absent = 50)
+    val MouseScroll = mouseSpeed("mouse_scroll", VendorKeys.MouseScroll, absent = 100)
+
+    /** The stick of the pointer: 0 left, 1 right. */
+    val MouseStick = DeviceFunction(
+        name = "mouse_stick",
+        readKey = VendorKeys.MouseStick,
+        valuesOf = { listOf(0, 1) },
+        commandOf = { "$SET ${VendorKeys.MouseStick} $it" },
+        readWith = { if (text(it, VendorKeys.MouseStick) == null) 0 else number(it, VendorKeys.MouseStick) },
+    )
+
+    val Vibration = DeviceFunction(
+        name = "vibration",
+        readKey = VendorKeys.HapticStrength,
+        valuesOf = { listOf(0.2, 0.6, 0.9, 1.0) },
+        commandOf = { "$SET ${VendorKeys.HapticStrength} $it" },
+        readWith = { if (text(it, VendorKeys.HapticStrength) == null) 0.6 else text(it, VendorKeys.HapticStrength)?.toDoubleOrNull() },
+        equal = { a, b -> abs(a - b) < 0.01 },
+    )
+
+    /** The presets 1 to 6, and 7 for the curve of the owner. */
+    val EqualizerPreset = DeviceFunction(
+        name = "equalizer_preset",
+        readKey = VendorKeys.EqualizerPreset,
+        valuesOf = { (1..7).toList() },
+        commandOf = { "$SET ${VendorKeys.EqualizerPreset} $it" },
+        readWith = { if (text(it, VendorKeys.EqualizerPreset) == null) 1 else number(it, VendorKeys.EqualizerPreset) },
+    )
+
+    private fun gains(value: List<Int>) = value.size == 10 && value.all { it in -10..10 }
+
+    val EqualizerCurve = DeviceFunction(
+        name = "equalizer_curve",
+        readKey = VendorKeys.EqualizerCurve,
+        valuesOf = { listOf(List(10) { 0 }) },
+        commandOf = { "$SET ${VendorKeys.EqualizerCurve} ${it.joinToString(",")}" },
+        readWith = { settings ->
+            text(settings, VendorKeys.EqualizerCurve)?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.takeIf(::gains) ?: List(10) { 0 }
+        },
+        accepts = ::gains,
+    )
+
+    /** With [absent], a key that is not there reads as that value. */
+    private fun onOff(name: String, key: String, absent: Boolean? = null) = DeviceFunction(
         name = name,
         readKey = key,
         valuesOf = { listOf(false, true) },
@@ -157,7 +264,7 @@ object DeviceFunctionTable {
             when (number(settings, key)) {
                 1 -> true
                 0 -> false
-                else -> null
+                else -> if (text(settings, key) == null) absent else null
             }
         },
     )

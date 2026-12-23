@@ -18,7 +18,13 @@ private val failedWriteTexts: Map<String, Int> = mapOf(
     "cpu_limit" to R.string.hub_failed_cpu_limit,
     "gpu_limit" to R.string.hub_failed_gpu_limit,
     "screen_brightness" to R.string.hub_failed_screen_brightness,
-)
+) + listOf(
+    "fan_curve", "button_m1", "button_m2", "button_back", "left_stick_zone",
+    "right_stick_zone", "l2_zone", "r2_zone", "mouse", "mouse_speed",
+    "mouse_scroll", "mouse_stick", "slow_charge", "keep_awake", "force_landscape",
+    "network_speed", "vibration", "equalizer", "equalizer_preset", "equalizer_curve",
+    "swap_file",
+).associateWith { R.string.parity_not_changed }
 
 /** The message of a write that did not reach the device, by the name of its Device Function. Null for an unknown name. */
 @StringRes

@@ -13,23 +13,31 @@ enum class Section(val title: Int) {
     Lights(R.string.devicepage_section_lights),
     Battery(R.string.devicepage_section_battery),
     Controller(R.string.devicepage_section_controller),
+    Sticks(R.string.parity_section_sticks),
+    Mouse(R.string.parity_section_mouse),
     Screen(R.string.devicepage_section_screen),
+    Sound(R.string.parity_section_sound),
     Commands(R.string.devicepage_section_commands),
     AppProfiles(R.string.profiles_section),
 }
 
-/** Left and right change a [Segment], a [Slider] or the [Colors]. Confirm changes a [Switch] and opens a [Row]. */
-enum class Kind { Segment, Slider, Colors, Switch, Row }
+/**
+ * Left and right change a [Segment], a [Slider], the [Colors] or a [Choice], which shows one value of a long list. Confirm
+ * changes a [Switch] and opens a [Row].
+ */
+enum class Kind { Segment, Slider, Colors, Choice, Switch, Row }
 
-/** The controls of the page, in the order of their sections. */
-enum class Control(val section: Section, val kind: Kind) {
+/** The controls of the page, in the order of their sections. Only the driver of Atrio applies a [driver] row. */
+enum class Control(val section: Section, val kind: Kind, val driver: Boolean = false) {
     PerformanceMode(Section.Performance, Kind.Segment),
     CpuLimit(Section.Performance, Kind.Segment),
     GpuLimit(Section.Performance, Kind.Segment),
+    SwapFile(Section.Performance, Kind.Switch, driver = true),
     FanMode(Section.Fan, Kind.Segment),
     FanSpeed(Section.Fan, Kind.Slider),
     FanSource(Section.Fan, Kind.Segment),
     SmartCurve(Section.Fan, Kind.Row),
+    FanCurve(Section.Fan, Kind.Row, driver = true),
     LedsOn(Section.Lights, Kind.Switch),
     LedColour(Section.Lights, Kind.Colors),
     LedHue(Section.Lights, Kind.Slider),
@@ -37,18 +45,62 @@ enum class Control(val section: Section, val kind: Kind) {
     LedBrightness(Section.Lights, Kind.Slider),
     ChargeLimit(Section.Battery, Kind.Switch),
     ChargeSeparation(Section.Battery, Kind.Switch),
+    SlowCharge(Section.Battery, Kind.Switch, driver = true),
     ControllerStyle(Section.Controller, Kind.Segment),
     TriggerMode(Section.Controller, Kind.Segment),
+    ButtonM1(Section.Controller, Kind.Choice, driver = true),
+    ButtonM2(Section.Controller, Kind.Choice, driver = true),
+    ButtonBack(Section.Controller, Kind.Choice, driver = true),
     ControllerTest(Section.Controller, Kind.Row),
     KeyMapping(Section.Controller, Kind.Row),
     ControllerSettings(Section.Controller, Kind.Row),
+    LeftStickZone(Section.Sticks, Kind.Slider, driver = true),
+    RightStickZone(Section.Sticks, Kind.Slider, driver = true),
+    L2Zone(Section.Sticks, Kind.Slider, driver = true),
+    R2Zone(Section.Sticks, Kind.Slider, driver = true),
+    Calibration(Section.Sticks, Kind.Row),
+    GyroOn(Section.Sticks, Kind.Switch, driver = true),
+    GyroButton(Section.Sticks, Kind.Choice, driver = true),
+    GyroStick(Section.Sticks, Kind.Segment, driver = true),
+    GyroSensitivity(Section.Sticks, Kind.Slider, driver = true),
+    GyroDeadZone(Section.Sticks, Kind.Slider, driver = true),
+    MouseMode(Section.Mouse, Kind.Switch, driver = true),
+    MouseSpeed(Section.Mouse, Kind.Slider, driver = true),
+    MouseScroll(Section.Mouse, Kind.Slider, driver = true),
+    MouseStick(Section.Mouse, Kind.Segment, driver = true),
     RefreshRate(Section.Screen, Kind.Segment),
     ScreenBrightness(Section.Screen, Kind.Slider),
+    KeepAwake(Section.Screen, Kind.Switch),
+    ForceLandscape(Section.Screen, Kind.Switch, driver = true),
+    NetworkSpeed(Section.Screen, Kind.Switch),
+    Vibration(Section.Sound, Kind.Segment, driver = true),
+    Equalizer(Section.Sound, Kind.Switch),
+    EqualizerPreset(Section.Sound, Kind.Choice),
+    EqualizerCurve(Section.Sound, Kind.Row),
 }
 
-/** The rows of [section]. A row that opens a screen of an app in [missing] does not show: it would open nothing. */
-fun controls(section: Section, missing: Set<String> = emptySet()): List<Control> =
-    Control.entries.filter { it.section == section && vendorScreen(it)?.packageName !in missing }
+/**
+ * What decides which rows show. A row that opens a screen of an app in [missing] would open nothing. [driver] is true
+ * while Atrio drives the hardware, and [ownCurve] while the preset of the equalizer is the curve of the owner.
+ */
+data class Shown(val missing: Set<String> = emptySet(), val driver: Boolean = false, val ownCurve: Boolean = false)
+
+fun controls(section: Section, shown: Shown = Shown()): List<Control> = Control.entries.filter {
+    it.section == section && vendorScreen(it)?.packageName !in shown.missing && (shown.driver || !it.driver) &&
+        (shown.ownCurve || it != Control.EqualizerCurve)
+}
+
+/** A section with no row does not show. The rows of the commands and of the profiles are not controls. */
+fun sections(shown: Shown = Shown()): List<Section> =
+    Section.entries.filter { it == Section.Commands || it == Section.AppProfiles || controls(it, shown).isNotEmpty() }
+
+/** [to], or the next section that shows in the direction of the move when the section of [to] does not show. */
+fun skipHidden(from: MenuFocus, to: MenuFocus, shown: Shown): MenuFocus {
+    val visible = sections(shown).map { it.ordinal }
+    if (to.entry in visible) return to
+    val entry = if (to.entry >= from.entry) visible.firstOrNull { it > to.entry } else visible.lastOrNull { it < to.entry }
+    return MenuFocus(entry ?: visible.first())
+}
 
 const val CUSTOM_FAN_MODE = 6
 
@@ -71,14 +123,14 @@ sealed interface Run {
 /** The answer of the page to an action: the new focus, the outcome, and what to run. */
 data class Handled(val focus: MenuFocus, val outcome: Outcome, val run: Run? = null)
 
-fun handle(action: Action, focus: MenuFocus, state: (Control) -> ControlState, missing: Set<String> = emptySet()): Handled {
+fun handle(action: Action, focus: MenuFocus, state: (Control) -> ControlState, shown: Shown = Shown()): Handled {
     val sections = Section.entries.size
-    val rows = controls(Section.entries[focus.entry.coerceIn(0, sections - 1)], missing)
+    val rows = controls(Section.entries[focus.entry.coerceIn(0, sections - 1)], shown)
     val from = FocusMenu.clamp(focus, sections, rows.size)
     val control = if (from.inContent) rows[from.row] else null
 
     fun moved(): Handled {
-        val to = FocusMenu.move(from, sections, rows.size, action).focus
+        val to = skipHidden(from, FocusMenu.move(from, sections, rows.size, action).focus, shown)
         return Handled(to, if (to != from) Outcome.Moved else Outcome.Silent)
     }
 
@@ -87,7 +139,7 @@ fun handle(action: Action, focus: MenuFocus, state: (Control) -> ControlState, m
         Action.MoveLeft, Action.MoveRight -> when (control?.kind) {
             // On a switch or a row, left returns to the menu and right has no use.
             null, Kind.Switch, Kind.Row -> moved()
-            Kind.Segment, Kind.Slider, Kind.Colors -> step(from, control, if (action == Action.MoveLeft) -1 else 1, state(control))
+            Kind.Segment, Kind.Slider, Kind.Colors, Kind.Choice -> step(from, control, if (action == Action.MoveLeft) -1 else 1, state(control))
         }
         Action.Confirm -> when (control?.kind) {
             null -> {
@@ -96,7 +148,7 @@ fun handle(action: Action, focus: MenuFocus, state: (Control) -> ControlState, m
             }
             Kind.Switch -> Handled(from, Outcome.Confirmed, Run.Toggle(control))
             Kind.Row -> Handled(from, Outcome.Confirmed, Run.Open(control))
-            Kind.Segment, Kind.Slider, Kind.Colors -> Handled(from, Outcome.NotHandled)
+            Kind.Segment, Kind.Slider, Kind.Colors, Kind.Choice -> Handled(from, Outcome.NotHandled)
         }
         // In the menu, back keeps the default of the Hub: it closes the page.
         Action.Back -> if (from.inContent) Handled(from.copy(inContent = false), Outcome.Closed) else Handled(from, Outcome.NotHandled)
@@ -122,9 +174,9 @@ enum class LegendItem(val action: Action, val text: Int) {
 }
 
 /** The actions that work with [focus]. */
-fun legend(focus: MenuFocus, missing: Set<String> = emptySet()): List<LegendItem> {
+fun legend(focus: MenuFocus, shown: Shown = Shown()): List<LegendItem> {
     val sections = Section.entries.size
-    val rows = controls(Section.entries[focus.entry.coerceIn(0, sections - 1)], missing)
+    val rows = controls(Section.entries[focus.entry.coerceIn(0, sections - 1)], shown)
     val at = FocusMenu.clamp(focus, sections, rows.size)
     val first = when {
         !at.inContent -> LegendItem.Select.takeIf { rows.isNotEmpty() }
@@ -153,6 +205,7 @@ fun vendorScreen(control: Control): VendorScreen? = when (control) {
         "settings.atcion.start.gamepad.test",
     )
     Control.KeyMapping -> VendorScreen("com.rp.settings", "com.ro.settings.activity.MainSettingsActivity")
+    Control.Calibration -> VendorScreen("com.rp.factorytest", "com.ro.factorytest.itemstest.GamepadCalibrationActivity")
     Control.ControllerSettings -> VendorScreen("com.rp.settings", "com.ro.settings.activity.InputControlActivity", throughRoot = true)
     else -> null
 }

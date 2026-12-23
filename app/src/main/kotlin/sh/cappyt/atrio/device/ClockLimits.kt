@@ -75,6 +75,10 @@ object ClockLimits {
             "[ \$i -lt 3 ] || { $clears; exit 1; }; sleep 0.3; done; " +
             "settings put system $key \"$value \$(cat $BOOT_ID)\" || { $clears; exit 1; }"
 
+    /** The command for a switch that a restart ends. */
+    internal fun untilRestart(key: String, on: Boolean): String =
+        if (on) "settings put system $key \"1 \$(cat $BOOT_ID)\"" else "settings put system $key 0"
+
     /** The value of a key that a restart ends. A key of another start of the console counts as 0. */
     fun read(text: String?, bootId: String?): Int? {
         val parts = text?.trim()?.split(' ') ?: return None

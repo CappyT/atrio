@@ -10,7 +10,7 @@ import sh.cappyt.atrio.input.Outcome
 enum class PanelRow { Performance, Fan, Brightness, Volume }
 
 /** The function tiles, in the order of the panel. The Command Tiles follow them. */
-enum class FunctionTile { Leds, RefreshRate, ChargeLimit, PerformanceBar }
+enum class FunctionTile { Leds, RefreshRate, ChargeLimit, PerformanceBar, Mouse }
 
 sealed interface PanelFocus {
     data class OnRow(val row: PanelRow) : PanelFocus
@@ -48,6 +48,12 @@ fun tileCount(commands: Int): Int = FunctionTile.entries.size + commands
 
 /** The place of the tile of the performance bar: 1 while the bar is on. */
 fun barPlace(on: Boolean): Place = Place(if (on) 1 else 0, 1)
+
+/**
+ * The place of the tile of the mouse mode. While the mode cannot work, the tile has only the place that turns it off: a
+ * mode that is on must always have a way out.
+ */
+fun mousePlace(on: Boolean, usable: Boolean): Place = if (usable || on) Place(if (on) 1 else 0, 1) else Place(0, 0)
 
 /** The tile indexes of each row of [columns] tiles. The last row holds the tiles that are left, and no empty row exists. */
 fun tileRows(count: Int, columns: Int): List<IntRange> =

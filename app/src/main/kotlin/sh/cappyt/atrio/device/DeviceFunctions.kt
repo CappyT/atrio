@@ -157,9 +157,33 @@ class DeviceFunctions(
     val triggerMode = control(DeviceFunctionTable.TriggerMode)
     val screenBrightness = control(DeviceFunctionTable.ScreenBrightness)
 
+    val fanCurve = control(DeviceFunctionTable.FanShares)
+    val buttonM1 = control(DeviceFunctionTable.button(ExtraButton.M1))
+    val buttonM2 = control(DeviceFunctionTable.button(ExtraButton.M2))
+    val buttonBack = control(DeviceFunctionTable.button(ExtraButton.Back))
+    val leftStickZone = control(DeviceFunctionTable.LeftStickZone)
+    val rightStickZone = control(DeviceFunctionTable.RightStickZone)
+    val l2Zone = control(DeviceFunctionTable.L2Zone)
+    val r2Zone = control(DeviceFunctionTable.R2Zone)
+    val mouse = control(DeviceFunctionTable.mouse(bootId))
+    val mouseSpeed = control(DeviceFunctionTable.MouseSpeed)
+    val mouseScroll = control(DeviceFunctionTable.MouseScroll)
+    val mouseStick = control(DeviceFunctionTable.MouseStick)
+    val slowCharge = control(DeviceFunctionTable.SlowCharge)
+    val keepAwake = control(DeviceFunctionTable.keepAwake(bootId))
+    val forceLandscape = control(DeviceFunctionTable.ForceLandscape)
+    val networkSpeed = control(DeviceFunctionTable.NetworkSpeed)
+    val vibration = control(DeviceFunctionTable.Vibration)
+    val equalizer = control(DeviceFunctionTable.Equalizer)
+    val equalizerPreset = control(DeviceFunctionTable.EqualizerPreset)
+    val equalizerCurve = control(DeviceFunctionTable.EqualizerCurve)
+    val swapFile = control(DeviceFunctionTable.SwapFile)
+
     private val controls: List<FunctionControl<*>> = listOf(
         performanceMode, cpuLimit, gpuLimit, fanMode, fanSpeed, fanSource, ledsOn, ledColour, ledBrightness, chargeLimit,
-        chargeSeparation, refreshRate, controllerStyle, triggerMode, screenBrightness,
+        chargeSeparation, refreshRate, controllerStyle, triggerMode, screenBrightness, fanCurve, buttonM1, buttonM2, buttonBack,
+        leftStickZone, rightStickZone, l2Zone, r2Zone, mouse, mouseSpeed, mouseScroll, mouseStick, slowCharge, keepAwake,
+        forceLandscape, networkSpeed, vibration, equalizer, equalizerPreset, equalizerCurve, swapFile,
     )
 
     /** Reads each function once and follows the settings until [stop]. A write that waits does not depend on it. */
