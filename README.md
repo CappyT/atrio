@@ -28,6 +28,22 @@ There is also a page for the fan, stick lights, charge limit, controller layout 
 
 Available in English, Italian, German, French, Spanish, Portuguese, Czech, Slovak, Polish and Danish.
 
+## It can replace the stock apps
+
+Atrio can take over from three of the apps that come with the console:
+
+| Stock app | What Atrio does instead |
+|---|---|
+| **Launcher** | Atrio is the home screen. |
+| **Game Assistant** | Settings over the game, screenshots, recording, performance bar and touch controls. |
+| **Handheld Settings** | Fan, charging, stick lights, vibration, controller and memory swap. Atrio controls the hardware by itself. |
+
+You decide how far to go. Out of the box Atrio is only the home screen, and the other two apps keep working next to it. You turn off Game Assistant from the settings of Atrio, and you can remove Handheld Settings with one command. Both can come back at any time.
+
+Without Handheld Settings you lose a few things that Atrio doesn't have: the editor for the fan curve, button remapping, stick calibration, the equalizer and the mouse mode. Video output to a TV isn't tested yet.
+
+[How to replace them](docs/usage.md#replace-the-stock-apps), step by step.
+
 ## Will it work on my device?
 
 Only on a **Retroid Pocket 6** with the stock Android 13 firmware. It controls the hardware of that console directly, so don't install it on anything else.
@@ -60,11 +76,7 @@ adb shell cmd role add-role-holder android.app.role.HOME com.android.launcher3
 adb uninstall sh.cappyt.atrio
 ```
 
-If you removed the Handheld Settings app to let Atrio control the fan, bring it back **before** you uninstall, then restart the console. Without either of them, nothing controls the fan.
-
-```sh
-adb shell cmd package install-existing --user 0 com.rp.settings
-```
+If you removed Handheld Settings, [bring it back](docs/usage.md#go-back) **before** you uninstall Atrio. Without either of them, nothing controls the fan. If you turned off Game Assistant, turn it on again too.
 
 ## License
 

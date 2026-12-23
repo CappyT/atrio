@@ -54,3 +54,37 @@ A limit never goes above the factory speed, and it goes away when you restart th
 ## Your own commands
 
 On the settings page, under Commands, you can write a shell command and get a button for it in the quick settings. It runs as root and Atrio doesn't check it, so only use commands you understand. It is stopped after 30 seconds.
+
+## Replace the stock apps
+
+You don't have to do this. Atrio works next to the stock apps.
+
+**Game Assistant.** In the settings of Atrio, under Overlay, turn off "Game Assistant". Its floating icon goes away at the next restart.
+
+**Handheld Settings.** This app controls the fan, the charging and the lights. When it isn't there, Atrio does that job. You need a computer with `adb`.
+
+1. In the settings of Atrio, under Overlay, check that "Overlay service" is on. Atrio can't control the fan without it.
+2. Write down what you changed in Handheld Settings, such as the fan curve or the button mapping. Removing the app deletes its settings.
+3. Remove it, wait 15 seconds, and restart the console:
+
+```sh
+adb shell pm uninstall -k --user 0 com.rp.settings
+sleep 15
+adb reboot
+```
+
+4. Open the settings page of Atrio, go to Fan and choose "Sport". You should hear the fan speed up. If you don't, go back as below.
+
+If Atrio ever stops working, a small safety process turns the fan on by itself.
+
+### Go back
+
+This works even if Atrio doesn't start:
+
+```sh
+adb shell cmd package install-existing --user 0 com.rp.settings
+sleep 15
+adb reboot
+```
+
+Game Assistant comes back from the same switch in the settings of Atrio, or with `adb shell pm enable com.rp.gameassistant`. Restart the console to see its icon again.
