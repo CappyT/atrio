@@ -2,6 +2,10 @@
 
 Research of 2026-12-23 on Reddit and the web, by two agents. No clock above the factory value and no voltage was written on the console. First-hand reports are not measures of ours.
 
+## Decision
+
+The owner decided on 2026-12-23: no overclock and no undervolt. The gain is below 2 %, and it needs a changed boot partition with no official image to go back to.
+
 ## Result
 
 - No source shows an overclock of the CPU or the GPU on a Retroid Pocket 6.
