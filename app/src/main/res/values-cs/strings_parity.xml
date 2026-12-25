@@ -63,7 +63,7 @@
     <string name="parity_section_tv">TV</string>
     <string name="parity_tv_mode">Rozlišení</string>
     <string name="parity_tv_auto">Automaticky</string>
-    <string name="parity_tv_mode_line">Po změně odpojte a znovu připojte kabel. Není obraz? Vraťte se na Automaticky</string>
+    <string name="parity_tv_mode_line">Znovu připojte kabel. Není obraz? Zpět na Automaticky</string>
     <string name="parity_tv_audio">Zvuk do TV</string>
     <string name="parity_tv_screen_off">Vypnout obrazovku konzole</string>
     <string name="parity_tv_awake">Neuspávat konzoli</string>
@@ -73,7 +73,7 @@
     <string name="parity_hide_home_bar">Skrýt domovskou lištu</string>
     <string name="parity_charge_fan">Ventilátor Smart při nabíjení</string>
     <string name="parity_sticks_off">Vypnout páčky</string>
-    <string name="parity_sticks_off_line">Pro rozbitou páčku, do restartu. Směrový kříž funguje dál</string>
+    <string name="parity_sticks_off_line">Do restartu. Směrový kříž funguje dál</string>
     <string name="parity_process_limit">Aplikace na pozadí</string>
     <string name="parity_process_limit_line">Při malém počtu se aplikace častěji spouštějí znovu</string>
     <string name="parity_boot_music">Hudba při startu</string>

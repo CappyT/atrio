@@ -63,7 +63,7 @@
     <string name="parity_section_tv">TV</string>
     <string name="parity_tv_mode">Risoluzione</string>
     <string name="parity_tv_auto">Automatica</string>
-    <string name="parity_tv_mode_line">Dopo una modifica, scollega e ricollega il cavo. Se non vedi nulla, torna ad Automatica</string>
+    <string name="parity_tv_mode_line">Ricollega il cavo. Nessuna immagine? Torna ad Automatica</string>
     <string name="parity_tv_audio">Audio sulla TV</string>
     <string name="parity_tv_screen_off">Spegni lo schermo della console</string>
     <string name="parity_tv_awake">Tieni attiva la console</string>
@@ -73,7 +73,7 @@
     <string name="parity_hide_home_bar">Nascondi la barra home</string>
     <string name="parity_charge_fan">Ventola Smart durante la carica</string>
     <string name="parity_sticks_off">Disattiva le levette</string>
-    <string name="parity_sticks_off_line">Per una levetta rotta, fino al riavvio. La croce direzionale funziona ancora</string>
+    <string name="parity_sticks_off_line">Fino al riavvio. La croce direzionale funziona ancora</string>
     <string name="parity_process_limit">App tenute in background</string>
     <string name="parity_process_limit_line">Con un numero basso, le app si riavviano più spesso</string>
     <string name="parity_boot_music">Musica all\'avvio</string>

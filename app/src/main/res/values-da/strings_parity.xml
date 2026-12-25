@@ -63,7 +63,7 @@
     <string name="parity_section_tv">TV</string>
     <string name="parity_tv_mode">Opløsning</string>
     <string name="parity_tv_auto">Automatisk</string>
-    <string name="parity_tv_mode_line">Tag kablet ud og sæt det i igen efter en ændring. Intet billede? Gå tilbage til Automatisk</string>
+    <string name="parity_tv_mode_line">Sæt kablet i igen. Intet billede? Tilbage til Automatisk</string>
     <string name="parity_tv_audio">Lyd på TV\'et</string>
     <string name="parity_tv_screen_off">Sluk konsollens skærm</string>
     <string name="parity_tv_awake">Hold konsollen vågen</string>
@@ -73,7 +73,7 @@
     <string name="parity_hide_home_bar">Skjul hjemmelinjen</string>
     <string name="parity_charge_fan">Smart-blæser under opladning</string>
     <string name="parity_sticks_off">Slå sticks fra</string>
-    <string name="parity_sticks_off_line">Til et defekt stick, indtil genstart. D-pad virker stadig</string>
+    <string name="parity_sticks_off_line">Indtil genstart. D-pad virker stadig</string>
     <string name="parity_process_limit">Apps i baggrunden</string>
     <string name="parity_process_limit_line">Med et lavt tal starter apps oftere forfra</string>
     <string name="parity_boot_music">Musik ved opstart</string>

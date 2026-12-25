@@ -63,7 +63,7 @@
     <string name="parity_section_tv">TV</string>
     <string name="parity_tv_mode">Resolução</string>
     <string name="parity_tv_auto">Automática</string>
-    <string name="parity_tv_mode_line">Depois de mudar, desligue e volte a ligar o cabo. Sem imagem? Volte a Automática</string>
+    <string name="parity_tv_mode_line">Volte a ligar o cabo. Sem imagem? Volte a Automática</string>
     <string name="parity_tv_audio">Som na TV</string>
     <string name="parity_tv_screen_off">Desligar o ecrã da consola</string>
     <string name="parity_tv_awake">Manter a consola ativa</string>
@@ -73,7 +73,7 @@
     <string name="parity_hide_home_bar">Ocultar a barra de início</string>
     <string name="parity_charge_fan">Ventoinha Smart durante a carga</string>
     <string name="parity_sticks_off">Desativar os analógicos</string>
-    <string name="parity_sticks_off_line">Para um analógico avariado, até reiniciar. A cruzeta continua a funcionar</string>
+    <string name="parity_sticks_off_line">Até reiniciar. A cruzeta continua a funcionar</string>
     <string name="parity_process_limit">Apps em segundo plano</string>
     <string name="parity_process_limit_line">Com um número baixo, as apps reiniciam mais vezes</string>
     <string name="parity_boot_music">Música ao ligar</string>

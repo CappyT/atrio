@@ -63,7 +63,7 @@
     <string name="parity_section_tv">TV</string>
     <string name="parity_tv_mode">Resolution</string>
     <string name="parity_tv_auto">Automatic</string>
-    <string name="parity_tv_mode_line">After a change, unplug the cable and plug it in again. No picture? Go back to Automatic</string>
+    <string name="parity_tv_mode_line">Reconnect the cable. No picture? Go back to Automatic</string>
     <string name="parity_tv_audio">Sound on the TV</string>
     <string name="parity_tv_screen_off">Turn off the console screen</string>
     <string name="parity_tv_awake">Keep the console awake</string>
@@ -73,7 +73,7 @@
     <string name="parity_hide_home_bar">Hide the home bar</string>
     <string name="parity_charge_fan">Smart fan while charging</string>
     <string name="parity_sticks_off">Turn off the sticks</string>
-    <string name="parity_sticks_off_line">For a broken stick, until a restart. The D-pad still works</string>
+    <string name="parity_sticks_off_line">Until a restart. The D-pad still works</string>
     <string name="parity_process_limit">Apps kept in the background</string>
     <string name="parity_process_limit_line">With a low number, apps start again more often</string>
     <string name="parity_boot_music">Music at startup</string>
