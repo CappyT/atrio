@@ -62,7 +62,7 @@ Preset gains, from `../resources/assets/equalizer_config/*.json`. The 32, 62 and
 - **Only a device measure shows:** the band count, frequencies and level range on the RP6, whether session 0 works there, and its effect on each output.
 
 ### 3. Inventory
-Pages shown on the RP6: Power saving, Connect TV, Charging, Vibration, USB, Status bar, Input, Mouse, Google, Advanced (`D1/f.java:120-139`). "Missing" means no code for it in the Atrio sources.
+Pages shown on the RP6: Power saving, Connect TV, Charging, Vibration, USB, Status bar, Input, Mouse, Google, Advanced (`D1/f.java:120-139`). "Missing" means that Atrio had no code for it before the change `add-vendor-parity`. The table "Rows, keys and who applies them" in the `design.md` of that change has the rows that Atrio offers.
 
 **Missing**
 
@@ -119,7 +119,7 @@ Pages shown on the RP6: Power saving, Connect TV, Charging, Vibration, USB, Stat
 - Joystick calibration: the row exists, but no decoded app handles its action (already in `handheld-settings.md`).
 
 **Only a device measure shows**
-- Whether "OLED Ultra Black Mode" appears. It needs `/sys/class/enhance_color_class/enhance_color_device/enhance_color` or `persist.has.oled.mura.filter` (`P/advanced/OLEDMuraFilterPreference.java:33-35`). Quick taps on the category title are meant to show it for 10 s (`:84-101`).
+- The effect of "OLED Ultra Black Mode" on the picture. Its node `/sys/class/enhance_color_class/enhance_color_device/enhance_color` exists on the RP6 and reads 0 (measured on 2026-12-25), so the vendor row shows (`P/advanced/OLEDMuraFilterPreference.java:33-35`).
 - The effect of the `persist.vendor.dp.*` modes, the takeover mode, the boot music and the key focus list. Their consumers are native or were not found.
 
 ## Buttons, sticks and mouse mode

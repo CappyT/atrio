@@ -16,7 +16,7 @@ A row that only the driver of Atrio can apply SHALL show only while Handheld Set
 
 #### Scenario: Handheld Settings is installed
 - **WHEN** Handheld Settings is installed and the owner opens the Device Page
-- **THEN** the rows for the fan curve, the buttons, the dead zones, the gyroscope, the mouse mode, the vibration strength, the charge power, the forced landscape and the swap file do not show
+- **THEN** the rows for the fan curve, the buttons, the dead zones, the gyroscope, the mouse mode, the vibration strength, the charge power, the forced landscape, the swap file, the TV, Ultra Black, the smart fan while charging, the sticks off, the limit of cached apps and the music at startup do not show
 
 ### Requirement: Fan curve
 The owner SHALL be able to set the fan share at 25, 45, 65, 85 and 105 C, from 20 to 100% in steps of 5, and at least 70% at 105 C. A point SHALL NOT be lower than the point before it. The owner SHALL be able to restore the default curve. The curve SHALL apply to the Smart mode at once, and SHALL NOT weaken the guard at 90 C, which SHALL follow the hotter of the CPU and the GPU.
@@ -86,6 +86,36 @@ The Device Page SHALL offer the vibration strength in four steps, the swap file,
 #### Scenario: Not enough space
 - **WHEN** the owner turns the swap file on with less than 6 GB free
 - **THEN** a message says so, and the switch goes back to off
+
+### Requirement: External display
+The Device Page SHALL offer the resolution of the external display in eight modes, and switches for its sound, the internal screen, the standby and the landscape. The four switches SHALL be on until the owner turns them off, and the resolution SHALL be automatic. While a display is connected and its landscape switch is on, Atrio SHALL force the landscape.
+
+#### Scenario: Cable in and out
+- **WHEN** the owner connects a display with the landscape switch on and "Force landscape" off, and removes it later
+- **THEN** the landscape is forced only while the display is connected, and "Force landscape" stays off
+
+#### Scenario: Sound on the console
+- **WHEN** the owner turns the sound on the TV off
+- **THEN** the sound of a connected display stays on the console
+
+### Requirement: Panel, sticks and background
+The Device Page SHALL offer OLED Ultra Black, the hidden home bar, the smart fan while charging, the sticks off, the limit of cached apps from 0 to 4 or the default, and the music at startup. A row that does nothing on the console SHALL NOT show. A function that the owner never set SHALL change nothing.
+
+#### Scenario: Sticks off
+- **WHEN** the owner turns the sticks off and moves a stick in a game
+- **THEN** the game gets no motion, and the buttons and the D-pad still work
+
+#### Scenario: Sticks after a restart
+- **WHEN** the sticks are off and the console restarts, or Atrio stops
+- **THEN** the sticks work
+
+#### Scenario: Default limit
+- **WHEN** the owner sets the limit of cached apps back to the default
+- **THEN** Android has its own limit again
+
+#### Scenario: Charge without the smart fan
+- **WHEN** the switch of the smart fan is off and a charge starts
+- **THEN** the fan keeps the mode of the owner
 
 ### Requirement: Equalizer
 The owner SHALL be able to turn an equalizer on, with six presets and one curve of their own, from -10 to 10 for each band that the console reports. It SHALL be off by default, and while it is off or the Overlay service is off, Atrio SHALL hold no audio effect. It SHALL NOT take the sound from the equalizer app of the owner.

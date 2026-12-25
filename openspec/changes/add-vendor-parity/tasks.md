@@ -7,4 +7,6 @@
 - [x] 3 Device Page and Device Panel, with `M/design/{MenuPage,Tile,CurveEditor}.kt` and `M/settings`: the sections, `Kind.Choice`, the curve page, the tile, the calibration row. Check: tests for each row, the focus and the rows with and without Handheld Settings.
 - [x] 4 Independent code review and its fixes.
 - [x] 5 The device checks. Writes: `verification.md`.
-- [ ] 6 Owner session: the points under "Not checked" in `verification.md`.
+- [x] 6 The external display and the switches of "Panel, sticks and background". Check: JVM tests for each command, each default and each stop.
+- [ ] 7 The device checks 12 to 16, with the owner. Writes: `verification.md`.
+- [ ] 8 Owner session: the points under "Not checked" in `verification.md`.

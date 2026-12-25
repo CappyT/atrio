@@ -12,11 +12,13 @@ An owner who removes Handheld Settings loses screens that Atrio does not have. T
 - A mouse mode: the left stick moves a pointer.
 - The gyroscope as a stick.
 - Switches: vibration strength, swap file, charge power, network speed in the status bar, forced landscape, screen always on.
+- A section for the TV: the resolution, the sound, the internal screen, no standby, and the landscape while a display is connected.
+- Switches: OLED Ultra Black, the home bar, the smart fan while charging, the sticks off, the limit of cached apps, the music at startup.
 - An equalizer. Handheld Settings has the code, but it never runs on this console. The owner asked for it when it works for games.
 
-Out of scope, decided by the owner on 2026-12-23: the remap of external controllers, and the resolution and audio of the video output.
+Out of scope, decided by the owner: the remap of external controllers and the takeover mode.
 
-Out of scope, because they are not for the owner of a console: the factory tests, the log copy, the Google registration, the SELinux switch, the boot music, the whitelist of the framework.
+Out of scope, because they are not for the owner of a console: the factory tests, the log copy, the Google registration, the SELinux switch, the whitelist of the framework.
 
 ## Capabilities
 
@@ -31,6 +33,7 @@ Out of scope, because they are not for the owner of a console: the factory tests
 ## Impact
 
 - New permission `MODIFY_AUDIO_SETTINGS`, for the equalizer.
+- One key of System UI in `Settings.Global`: `hide_nav_bar`.
 - New keys of Atrio in `Settings.System`, listed in `design.md`.
 - The guard at 90 C and the watchdog also read the GPU.
 - With Handheld Settings installed, the rows that need the driver of Atrio do not show.

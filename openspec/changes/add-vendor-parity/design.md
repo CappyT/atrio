@@ -39,8 +39,18 @@ The vendor behaviour is in `docs/device/vendor-parity.md` and `docs/device/vendo
 | Sound | Equalizer, preset | `atrio_equalizer`: 0 or 1. `atrio_equalizer_preset`: 1 to 7 | 0, 1 | always | the Overlay service |
 | Sound | Own curve, for preset 7 | `atrio_equalizer_curve`: ten gains from -10 to 10 | zeros | always | the Overlay service |
 | Performance | Swap file | `virtual_memory_mode`: 0 or 1 | 0 | Driver | `HardwareDriver` |
+| Performance | Apps kept in the background | `process_limit`: -1 to 4 | -1 | Driver | `HardwareDriver` |
+| Fan | Smart fan while charging | `atrio_charge_fan`: 0 or 1 | 1 | Driver | `HardwareDriver` |
+| Sticks | Turn off the sticks | `atrio_sticks_off`: `1 <boot id>` or `0` | off | Driver | `HardwareDriver` |
+| Screen | Hide the home bar | `hide_nav_bar` in `Settings.Global`: 0 or 1 | 0 | always, with gestures | System UI |
+| Screen | Ultra black | `atrio_ultra_black`: 0 or 1 | 0 | Driver, with the node | `HardwareDriver` |
+| TV | Resolution | `atrio_tv_mode`: 0 to 7 | 0 | Driver | the command |
+| TV | Sound | `atrio_tv_audio`: 0 or 1 | 1 | Driver | `HardwareDriver` |
+| TV | Internal screen off, no standby | `close_screen_when_output_video`, `no_auto_sleep_when_output_video` | 1 | Driver | `HardwareDriver` |
+| TV | Force landscape | `force_landscape_when_output_video` | 1 | Driver | the Overlay service |
+| Sound | Music at startup | `atrio_boot_music`: 0 or 1 | 0 | Driver | the command |
 
-A switch whose key is absent goes to on at the first press.
+The first press of a switch whose key is absent changes the value of "When absent".
 
 ### Page
 
@@ -108,6 +118,22 @@ The tile of the mouse mode is always in the Device Panel, so the focus of the pa
 - `Equalizer(-1, 0)`, the priority of the vendor, so an equalizer app of the owner wins. Atrio writes all bands at each change and when it gets the control back, makes the effect again after an error, and releases it at off and at the stop of the service. Without control the page says that another app has the sound.
 - A band takes the gain of the nearest of the ten frequencies from 32 Hz to 16 kHz. Gain 10 is the limit that the effect reports.
 
+### External display
+
+- `force_landscape_when_output_video`, `close_screen_when_output_video` and `no_auto_sleep_when_output_video` are the vendor keys. An absent key is on, as in Handheld Settings.
+- The landscape is `VideoRules.landscape`: the key `force_landscape`, or a connected display with the switch on. The vendor writes `force_landscape` at the cable and restores it later. Atrio derives it, so a stop with the cable in leaves no wrong key.
+- The sound is the node `extcon-demo/state`: 0 for the display, 1 for the console. The vendor keeps the choice in its app, so Atrio has the key `atrio_tv_audio`.
+- The resolution is a place in `TvMode.All`, the list of the vendor. The command writes `persist.vendor.dp.*` and then `atrio_tv_mode`, so the key never names a mode that is not written. The console reads the properties at the cable. A mode that the display does not have can give no picture, and the row says how to go back.
+
+### Panel, sticks and background
+
+- Ultra Black is the node `enhance_color`, written again 0.5 s after each screen on. The row shows only when the node exists.
+- The home bar is `Settings.Global` `hide_nav_bar`, which System UI observes. `VendorKeys.HideHomeBar` has the prefix `global:`. The row shows only with the gesture navigation.
+- The sticks off are a listener at the Controller Driver, code 2, which takes each event of `LEFT_JOYSTICK` and `RIGHT_JOYSTICK`. The Controller Driver drops the listener of a process that died. The key has the boot id, as the screen that stays on, so an owner cannot lose the sticks for good.
+- The limit of cached apps is `device_config` `activity_manager/max_cached_processes`. The vendor calls `setProcessLimit`, which a shell command does not reach. An absent key changes nothing, and -1 deletes the flag.
+- The music at startup is `persist.sys.bootanimation.audio`, with the copy `atrio_boot_music` for the page.
+- The smart fan while charging is `FanMachine.chargeSmart`, with the key `atrio_charge_fan`.
+
 ## Device checks
 
 1. The equalizer with a track of low latency, with headphones and with Bluetooth. When it does not reach a track of low latency, the page says that some games do not use it.
@@ -121,6 +147,11 @@ The tile of the mouse mode is always in the Device Panel, so the focus of the pa
 9. The screen that stays on after a screen off and after a restart.
 10. The list of the effects of the system with the equalizer off.
 11. The mouse mode on the lock screen and after a restart.
+12. Ultra Black: the node after the switch and after a screen on.
+13. The home bar: gone and back.
+14. The limit of cached apps: the flag, and no flag after the default.
+15. The sticks off with a virtual pad, and back.
+16. With a display: each switch of the TV, the resolution, the sound and the landscape.
 
 ## Risks
 

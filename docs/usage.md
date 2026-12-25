@@ -60,6 +60,18 @@ These are on the settings page. They show up only after you remove Handheld Sett
 - **Sticks:** dead zones, calibration, and the gyroscope. With the gyroscope on, hold the button you chose and turn the console to move a stick.
 - **Performance > Swap file:** 4 GB of extra, slower memory for heavy games. It needs 6 GB free and takes about a minute to turn on.
 
+- **Sticks > Turn off the sticks:** for a stick that moves by itself. They work again after a restart.
+- **Performance > Apps kept in the background:** a low number leaves more memory to a game, but the other apps start from zero more often.
+- **Fan > Smart fan while charging:** turn it off to keep your own fan mode while the console charges.
+- **Screen > Ultra black:** fewer blotches when the brightness is very low.
+- **Screen > Hide the home bar:** removes the line at the bottom of the screen. The gestures still work.
+
+## TV or monitor
+
+On the settings page, under TV. These also show up only without Handheld Settings. When you connect a display, the console screen goes off, the sound goes to the TV and everything stays in landscape. You can turn off each of these.
+
+After you change the resolution, unplug the cable and plug it in again. If the TV shows nothing, go back to "Automatic".
+
 ## Mouse mode
 
 For apps that need a pointer. Turn it on from the "Mouse" button in the quick settings. It needs Game Assistant and Handheld Settings out of the way.

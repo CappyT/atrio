@@ -22,3 +22,5 @@ The code review gave 6 findings, 3 of them important. All are fixed, with a test
 - The mouse mode on the lock screen and after a restart. The JVM tests cover both.
 - The charge power, and the network speed in the status bar.
 - The memory of Atrio before and after this phase.
+- The device checks 12 to 16: Ultra Black, the home bar, the limit of cached apps, the sticks off, and everything under TV.
+- The smart fan while charging, off, with a real charge. The music at startup, with a restart.
