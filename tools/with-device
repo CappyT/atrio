@@ -24,4 +24,5 @@ if [[ -z "$serial" ]]; then
 fi
 export ANDROID_SERIAL="$serial"
 export ATRIO_DEVICE_LOCK=1
-exec flock "$scratch/device.lock" "$@"
+# -o: an adb server that starts inside the command must not keep the lock after its end.
+exec flock -o "$scratch/device.lock" "$@"
