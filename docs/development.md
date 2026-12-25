@@ -47,6 +47,8 @@ To publish a release:
 1. Raise `versionName` and `versionCode` in `app/build.gradle.kts`, and commit.
 2. Push a tag with the same version: `git tag v0.2.0 && git push origin v0.2.0`.
 
+A version with a suffix, such as `0.2.0-beta.1`, becomes a pre-release: the link to the latest release in the README stays on the stable one. A beta tag can be on a branch.
+
 The workflow `release.yml` runs the tests, builds, checks the fingerprint of the key and publishes the APK with its checksum. `ci.yml` runs the tests at each push to `main` and at each pull request, with no secret.
 
 ## Install and start
