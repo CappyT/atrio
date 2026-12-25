@@ -101,4 +101,12 @@ class NodeRulesTest {
         assertEquals(listOf(0.05f, 0.05f), InputRules.stickDeadZones(none))
         assertEquals(listOf(0.15f, 0.3f), InputRules.triggerDeadZones(InputKeys(l2DeadZone = 4f, r2DeadZone = 0.3f)))
     }
+
+    @Test
+    fun theDisplayTurnsTheScreenUnlessTheOwnerSaysNo() {
+        assertTrue(VideoRules.landscape(forced = null, onVideo = null, connected = true))
+        assertFalse(VideoRules.landscape(forced = null, onVideo = 0, connected = true))
+        assertFalse(VideoRules.landscape(forced = 0, onVideo = 1, connected = false))
+        assertTrue(VideoRules.landscape(forced = 1, onVideo = 0, connected = false))
+    }
 }

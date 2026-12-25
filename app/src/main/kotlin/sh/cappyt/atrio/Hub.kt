@@ -3,6 +3,7 @@ package sh.cappyt.atrio
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +19,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
+import java.io.File
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,10 +59,12 @@ import sh.cappyt.atrio.device.DeviceState
 import sh.cappyt.atrio.device.ModeValue
 import sh.cappyt.atrio.device.VendorSettings
 import sh.cappyt.atrio.device.Volume
+import sh.cappyt.atrio.devicepage.Control
 import sh.cappyt.atrio.devicepage.DeviceStart
 import sh.cappyt.atrio.devicepage.DeviceStartRequest
 import sh.cappyt.atrio.devicepage.GyroAccess
 import sh.cappyt.atrio.devicepage.Section
+import sh.cappyt.atrio.driver.PanelRules
 import sh.cappyt.atrio.feedback.Feedback
 import sh.cappyt.atrio.icons.DeviceIconSources
 import sh.cappyt.atrio.icons.IconResolver
@@ -78,6 +82,9 @@ import sh.cappyt.atrio.profiles.ProfileEditorTexts
 import sh.cappyt.atrio.profiles.ProfileValue
 import sh.cappyt.atrio.setup.OverlaySetup
 import sh.cappyt.atrio.setup.homeSetup
+
+/** The value of `navigation_mode` for the gestures. */
+private const val GESTURES = 2
 
 /** The id of the stack entry whose page is composing. The activity provides it, and [Hub.ActionHandler] reads it. */
 internal val LocalPageId = compositionLocalOf { -1 }
@@ -135,6 +142,12 @@ class Hub(context: Context, val pages: PageStack, clock: () -> LocalDateTime) : 
     /** The vendor apps whose screens do not open: not installed for this user, or off. */
     fun missingVendorApps(): Set<String> = setOf(HardwareDriver.HANDHELD_SETTINGS, GAME_ASSISTANT, FACTORY_TEST)
         .filterTo(mutableSetOf()) { packageInfo(appContext.packageManager, it)?.enabled != true }
+
+    /** The rows that do nothing here: no node on this panel, or no bar because Android has no gesture navigation. */
+    fun missingControls(): Set<Control> = buildSet {
+        if (!File(PanelRules.ULTRA_BLACK).exists()) add(Control.UltraBlack)
+        if (Settings.Secure.getInt(appContext.contentResolver, "navigation_mode", 0) != GESTURES) add(Control.HideHomeBar)
+    }
 
     /** Whether the driver of Atrio owns the hardware: Handheld Settings is not installed. */
     val driverWorks: StateFlow<Boolean> = ProcessWide.vendorInstalled(appContext).let { vendor ->

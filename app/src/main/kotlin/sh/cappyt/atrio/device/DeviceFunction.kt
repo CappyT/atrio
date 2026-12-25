@@ -154,6 +154,49 @@ object DeviceFunctionTable {
     val SwapFile = onOff("swap_file", VendorKeys.SwapMode, absent = false)
     val Equalizer = onOff("equalizer", VendorKeys.Equalizer, absent = false)
 
+    /** The switches of the TV are on until the owner turns them off, as in Handheld Settings. */
+    val TvLandscape = onOff("tv_landscape", VendorKeys.LandscapeOnVideo, absent = true)
+    val TvScreenOff = onOff("tv_screen_off", VendorKeys.CloseScreenOnVideo, absent = true)
+    val TvAwake = onOff("tv_awake", VendorKeys.AwakeOnVideo, absent = true)
+    val TvAudio = onOff("tv_audio", VendorKeys.TvAudio, absent = true)
+    val ChargeFan = onOff("charge_fan", VendorKeys.ChargeFan, absent = true)
+    val UltraBlack = onOff("ultra_black", VendorKeys.UltraBlack, absent = false)
+
+    val HideHomeBar = DeviceFunction(
+        name = "hide_home_bar",
+        readKey = VendorKeys.HideHomeBar,
+        valuesOf = { listOf(false, true) },
+        commandOf = { "settings put global hide_nav_bar ${if (it) 1 else 0}" },
+        readWith = { number(it, VendorKeys.HideHomeBar) == 1 },
+    )
+
+    /** The property survives a restart. The key is the copy that the page can read. */
+    val BootMusic = DeviceFunction(
+        name = "boot_music",
+        readKey = VendorKeys.BootMusic,
+        valuesOf = { listOf(false, true) },
+        commandOf = { on -> (if (on) 1 else 0).let { "setprop persist.sys.bootanimation.audio $it && $SET ${VendorKeys.BootMusic} $it" } },
+        readWith = { number(it, VendorKeys.BootMusic) == 1 },
+    )
+
+    /** The cached apps that Android keeps: -1 is its own limit. */
+    val ProcessLimit = DeviceFunction(
+        name = "process_limit",
+        readKey = VendorKeys.ProcessLimit,
+        valuesOf = { (-1..4).toList() },
+        commandOf = { "$SET ${VendorKeys.ProcessLimit} $it" },
+        readWith = { if (text(it, VendorKeys.ProcessLimit) == null) -1 else number(it, VendorKeys.ProcessLimit) },
+    )
+
+    /** A place in [TvMode.All]. The properties survive a restart, and the key is written last. */
+    val TvOutput = DeviceFunction(
+        name = "tv_mode",
+        readKey = VendorKeys.TvMode,
+        valuesOf = { TvMode.All.indices.toList() },
+        commandOf = { (TvMode.commands(TvMode.All[it]) + "$SET ${VendorKeys.TvMode} $it").joinToString(" && ") },
+        readWith = { if (text(it, VendorKeys.TvMode) == null) 0 else number(it, VendorKeys.TvMode) },
+    )
+
     /** The Smart curve. The page writes any valid curve, and [FanCurve] is always a valid one. */
     val FanShares = DeviceFunction(
         name = "fan_curve",
@@ -201,6 +244,8 @@ object DeviceFunctionTable {
     fun mouse(bootId: () -> String?) = untilRestart("mouse", VendorKeys.Mouse, bootId)
 
     fun keepAwake(bootId: () -> String?) = untilRestart("keep_awake", VendorKeys.KeepAwake, bootId)
+
+    fun sticksOff(bootId: () -> String?) = untilRestart("sticks_off", VendorKeys.SticksOff, bootId)
 
     private fun mouseSpeed(name: String, key: String, absent: Int) = DeviceFunction(
         name = name,

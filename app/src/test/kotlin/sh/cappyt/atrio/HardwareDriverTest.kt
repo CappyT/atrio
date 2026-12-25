@@ -83,12 +83,14 @@ class HardwareDriverTest {
     private class FakeInput : InputClient {
         val sent = mutableListOf<InputKeys>()
         var refuse = 0
+        var sticksOff: Boolean? = null
         var opened = false
         val config = GyroConfig(sensitivity = 70)
         val live = object : InputConnection {
             override fun sendInput(keys: InputKeys): Boolean = if (refuse > 0) { refuse--; false } else { sent += keys; true }
             override fun gyro(): GyroConfig? = config
             override fun setGyro(config: GyroConfig): Boolean = true
+            override fun turnSticks(off: Boolean): Boolean { sticksOff = off; return true }
         }
         override val connection = MutableStateFlow<InputConnection?>(null)
         override fun open() { opened = true; connection.value = live }
@@ -100,7 +102,7 @@ class HardwareDriverTest {
         val keys = FakeKeys()
         val input = FakeInput()
         val installed = MutableStateFlow(installed)
-        val driver = HardwareDriver(hardware, keys, this.installed, input, scope.backgroundScope) {}
+        val driver = HardwareDriver(hardware, keys, this.installed, input, scope.backgroundScope, bootId = { "boot" }) {}
 
         val notices = mutableListOf<DriverNotice>()
 
@@ -127,6 +129,66 @@ class HardwareDriverTest {
             pass(120_000)
             assertTrue(rig.nothing(), "for $installed")
         }
+    }
+
+    @Test
+    fun theSticksAreOffOnlyInTheStartOfTheKeyAndComeBack() = runTest {
+        val rig = rig { keys.set("atrio_sticks_off", "1 older") }
+        assertEquals(null, rig.input.sticksOff)
+        rig.keys.set("atrio_sticks_off", "1 boot")
+        runCurrent()
+        assertEquals(true, rig.input.sticksOff)
+        rig.keys.set("atrio_sticks_off", "0 boot")
+        runCurrent()
+        assertEquals(false, rig.input.sticksOff)
+    }
+
+    @Test
+    fun theVendorAppThatReturnsGivesTheSticksBack() = runTest {
+        val rig = rig { keys.set("atrio_sticks_off", "1 boot") }
+        assertEquals(true, rig.input.sticksOff)
+        rig.installed.value = true
+        runCurrent()
+        assertEquals(false, rig.input.sticksOff)
+    }
+
+    @Test
+    fun theSoundGoesToTheDisplayUntilTheOwnerTurnsItOff() = runTest {
+        val rig = rig()
+        val node = "/sys/devices/platform/soc/soc:extcon-demo/state"
+        assertTrue("echo 0 > $node" in rig.hardware.commands)
+        rig.keys.set("atrio_tv_audio", "0")
+        runCurrent()
+        assertEquals("echo 1 > $node", rig.hardware.commands.last())
+    }
+
+    @Test
+    fun ultraBlackIsWrittenAgainAtEachScreenOn() = runTest {
+        val rig = rig()
+        fun writes() = rig.hardware.commands.count { it.endsWith("/enhance_color") }
+        pass(1_000)
+        assertEquals(0, writes())
+        rig.keys.set("atrio_ultra_black", "1")
+        pass(1_000)
+        assertEquals(1, writes())
+        rig.hardware.power.value = Power(screenOn = false, charging = false, level = 50)
+        pass(1_000)
+        rig.hardware.power.value = Power(screenOn = true, charging = false, level = 50)
+        pass(1_000)
+        assertEquals(2, writes())
+    }
+
+    @Test
+    fun theProcessLimitChangesNothingUntilTheOwnerSetsIt() = runTest {
+        val rig = rig()
+        fun last() = rig.hardware.commands.lastOrNull { "max_cached_processes" in it }
+        assertEquals(null, last())
+        rig.keys.set("process_limit", "2")
+        runCurrent()
+        assertEquals("device_config put activity_manager max_cached_processes 2", last())
+        rig.keys.set("process_limit", "-1")
+        runCurrent()
+        assertEquals("device_config delete activity_manager max_cached_processes", last())
     }
 
     @Test

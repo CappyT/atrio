@@ -60,4 +60,21 @@
     <string name="parity_preset_clear">Nítido</string>
     <string name="parity_preset_treble">Agudos</string>
     <string name="parity_preset_own">Propio</string>
+    <string name="parity_section_tv">TV</string>
+    <string name="parity_tv_mode">Resolución</string>
+    <string name="parity_tv_auto">Automática</string>
+    <string name="parity_tv_mode_line">Tras un cambio, desconecta y vuelve a conectar el cable. ¿Sin imagen? Vuelve a Automática</string>
+    <string name="parity_tv_audio">Sonido en la TV</string>
+    <string name="parity_tv_screen_off">Apagar la pantalla de la consola</string>
+    <string name="parity_tv_awake">Mantener activa la consola</string>
+    <string name="parity_tv_landscape">Forzar horizontal</string>
+    <string name="parity_ultra_black">Negro profundo</string>
+    <string name="parity_ultra_black_line">Menos manchas con muy poco brillo</string>
+    <string name="parity_hide_home_bar">Ocultar la barra de inicio</string>
+    <string name="parity_charge_fan">Ventilador Smart durante la carga</string>
+    <string name="parity_sticks_off">Desactivar los sticks</string>
+    <string name="parity_sticks_off_line">Para un stick roto, hasta reiniciar. La cruceta sigue funcionando</string>
+    <string name="parity_process_limit">Apps en segundo plano</string>
+    <string name="parity_process_limit_line">Con un número bajo, las apps se reinician más a menudo</string>
+    <string name="parity_boot_music">Música al encender</string>
 </resources>

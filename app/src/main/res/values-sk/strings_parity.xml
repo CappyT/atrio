@@ -60,4 +60,21 @@
     <string name="parity_preset_clear">Čistý</string>
     <string name="parity_preset_treble">Výšky</string>
     <string name="parity_preset_own">Vlastný</string>
+    <string name="parity_section_tv">TV</string>
+    <string name="parity_tv_mode">Rozlíšenie</string>
+    <string name="parity_tv_auto">Automaticky</string>
+    <string name="parity_tv_mode_line">Po zmene odpojte a znova pripojte kábel. Nie je obraz? Vráťte sa na Automaticky</string>
+    <string name="parity_tv_audio">Zvuk do TV</string>
+    <string name="parity_tv_screen_off">Vypnúť obrazovku konzoly</string>
+    <string name="parity_tv_awake">Neuspávať konzolu</string>
+    <string name="parity_tv_landscape">Vynútiť na šírku</string>
+    <string name="parity_ultra_black">Hlboká čierna</string>
+    <string name="parity_ultra_black_line">Menej škvŕn pri veľmi nízkom jase</string>
+    <string name="parity_hide_home_bar">Skryť domovskú lištu</string>
+    <string name="parity_charge_fan">Ventilátor Smart pri nabíjaní</string>
+    <string name="parity_sticks_off">Vypnúť páčky</string>
+    <string name="parity_sticks_off_line">Pre pokazenú páčku, do reštartu. Smerový kríž funguje ďalej</string>
+    <string name="parity_process_limit">Aplikácie na pozadí</string>
+    <string name="parity_process_limit_line">Pri malom počte sa aplikácie častejšie spúšťajú znova</string>
+    <string name="parity_boot_music">Hudba pri štarte</string>
 </resources>

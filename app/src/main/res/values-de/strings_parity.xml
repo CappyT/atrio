@@ -60,4 +60,21 @@
     <string name="parity_preset_clear">Klar</string>
     <string name="parity_preset_treble">Höhen</string>
     <string name="parity_preset_own">Eigene</string>
+    <string name="parity_section_tv">TV</string>
+    <string name="parity_tv_mode">Auflösung</string>
+    <string name="parity_tv_auto">Automatisch</string>
+    <string name="parity_tv_mode_line">Nach einer Änderung das Kabel ab- und wieder anstecken. Kein Bild? Zurück zu Automatisch</string>
+    <string name="parity_tv_audio">Ton über den TV</string>
+    <string name="parity_tv_screen_off">Display der Konsole ausschalten</string>
+    <string name="parity_tv_awake">Konsole wach halten</string>
+    <string name="parity_tv_landscape">Querformat erzwingen</string>
+    <string name="parity_ultra_black">Tiefes Schwarz</string>
+    <string name="parity_ultra_black_line">Weniger Flecken bei sehr geringer Helligkeit</string>
+    <string name="parity_hide_home_bar">Home-Leiste ausblenden</string>
+    <string name="parity_charge_fan">Smart-Lüfter beim Laden</string>
+    <string name="parity_sticks_off">Sticks ausschalten</string>
+    <string name="parity_sticks_off_line">Für einen defekten Stick, bis zum Neustart. Das Steuerkreuz funktioniert weiter</string>
+    <string name="parity_process_limit">Apps im Hintergrund</string>
+    <string name="parity_process_limit_line">Bei einer kleinen Zahl starten Apps öfter neu</string>
+    <string name="parity_boot_music">Musik beim Start</string>
 </resources>

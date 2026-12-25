@@ -60,4 +60,21 @@
     <string name="parity_preset_clear">Clair</string>
     <string name="parity_preset_treble">Aigus</string>
     <string name="parity_preset_own">Perso</string>
+    <string name="parity_section_tv">TV</string>
+    <string name="parity_tv_mode">Résolution</string>
+    <string name="parity_tv_auto">Automatique</string>
+    <string name="parity_tv_mode_line">Après un changement, débranchez puis rebranchez le câble. Pas d\'image ? Revenez à Automatique</string>
+    <string name="parity_tv_audio">Son sur la TV</string>
+    <string name="parity_tv_screen_off">Éteindre l\'écran de la console</string>
+    <string name="parity_tv_awake">Garder la console active</string>
+    <string name="parity_tv_landscape">Forcer le paysage</string>
+    <string name="parity_ultra_black">Noir profond</string>
+    <string name="parity_ultra_black_line">Moins de taches à très faible luminosité</string>
+    <string name="parity_hide_home_bar">Masquer la barre d\'accueil</string>
+    <string name="parity_charge_fan">Ventilateur Smart pendant la charge</string>
+    <string name="parity_sticks_off">Désactiver les sticks</string>
+    <string name="parity_sticks_off_line">Pour un stick cassé, jusqu\'au redémarrage. La croix directionnelle fonctionne encore</string>
+    <string name="parity_process_limit">Applis gardées en arrière-plan</string>
+    <string name="parity_process_limit_line">Avec un petit nombre, les applis redémarrent plus souvent</string>
+    <string name="parity_boot_music">Musique au démarrage</string>
 </resources>

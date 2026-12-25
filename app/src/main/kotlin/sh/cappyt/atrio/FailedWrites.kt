@@ -23,7 +23,9 @@ private val failedWriteTexts: Map<String, Int> = mapOf(
     "right_stick_zone", "l2_zone", "r2_zone", "mouse", "mouse_speed",
     "mouse_scroll", "mouse_stick", "slow_charge", "keep_awake", "force_landscape",
     "network_speed", "vibration", "equalizer", "equalizer_preset", "equalizer_curve",
-    "swap_file",
+    "swap_file", "tv_landscape", "tv_screen_off", "tv_awake", "tv_audio",
+    "tv_mode", "ultra_black", "hide_home_bar", "charge_fan", "process_limit",
+    "boot_music", "sticks_off",
 ).associateWith { R.string.parity_not_changed }
 
 /** The message of a write that did not reach the device, by the name of its Device Function. Null for an unknown name. */

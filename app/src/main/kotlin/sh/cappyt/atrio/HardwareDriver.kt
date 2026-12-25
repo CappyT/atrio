@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import sh.cappyt.atrio.device.ClockLimits
 import sh.cappyt.atrio.device.FanCurve
 import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSource
@@ -28,6 +30,8 @@ import sh.cappyt.atrio.driver.GyroConfig
 import sh.cappyt.atrio.driver.HapticRules
 import sh.cappyt.atrio.driver.InputKeys
 import sh.cappyt.atrio.driver.LedRules
+import sh.cappyt.atrio.driver.PanelRules
+import sh.cappyt.atrio.driver.ProcessRules
 import sh.cappyt.atrio.driver.VideoRules
 
 /** The power state. [charging] is the state of the battery, not of the cable. */
@@ -78,6 +82,9 @@ interface InputConnection {
     fun gyro(): GyroConfig?
 
     fun setGyro(config: GyroConfig): Boolean
+
+    /** While [off], no app gets the sticks. The buttons still work. */
+    fun turnSticks(off: Boolean): Boolean
 }
 
 /** A bind to the Controller Driver for the input settings. */
@@ -100,12 +107,16 @@ class HardwareDriver(
     private val vendorInstalled: StateFlow<Boolean?>,
     private val input: InputClient,
     private val scope: CoroutineScope,
+    private val bootId: () -> String? = ClockLimits::bootId,
     private val log: (String) -> Unit,
 ) {
     private var job: Job? = null
 
     @Volatile
     private var notice: (DriverNotice) -> Unit = {}
+
+    /** True while the external display is connected, also while the driver does not work. */
+    val display: Flow<Boolean> get() = hardware.display
 
     /** The connection to the Controller Driver, null while the driver does not work. */
     val controller: StateFlow<InputConnection?> get() = input.connection
@@ -145,9 +156,12 @@ class HardwareDriver(
                 part("leds") { leds() }
                 part("haptics") { haptics() }
                 part("input") { inputSettings() }
-                part("audio") { rootUntilDone(VideoRules.AUDIO) }
+                part("sticks") { sticks() }
+                part("audio") { audio() }
                 part("video") { video() }
                 part("display power") { displayPower() }
+                part("ultra black") { ultraBlack() }
+                part("process limit") { processLimit() }
                 part("swap") { swap() }
                 part("vendor mouse") { endVendorMouse() }
             }
@@ -201,7 +215,7 @@ class HardwareDriver(
 
     private suspend fun fan() {
         var machine: FanMachine? = null
-        val stored = observe(VendorKeys.FanMode, VendorKeys.FanSpeed, VendorKeys.FanSource, VendorKeys.FanCurve)
+        val stored = observe(VendorKeys.FanMode, VendorKeys.FanSpeed, VendorKeys.FanSource, VendorKeys.FanCurve, VendorKeys.ChargeFan)
         val power = hardware.power.map { it.copy(level = 0) }.distinctUntilChanged()
         combine(stored, power, ::Pair).collectLatest { (values, now) ->
             // A charge that runs when the driver starts is not a new one: the mode of the owner stays.
@@ -213,7 +227,7 @@ class HardwareDriver(
                     FanCurve.of(values[VendorKeys.FanCurve]),
                 )
                 .withCharging(now.charging && !now.shutdown)
-                .copy(screenOn = now.screenOn && !now.shutdown)
+                .copy(screenOn = now.screenOn && !now.shutdown, chargeSmart = values.int(VendorKeys.ChargeFan) != 0)
             machine = next
             if (wakes) delay(AfterScreenOn)
             while (true) {
@@ -309,6 +323,37 @@ class HardwareDriver(
             }
             log("the controller driver refused the input settings")
         }
+    }
+
+    /** The end of the block gives the sticks back, also when the driver stops. */
+    private suspend fun sticks() {
+        val off = observe(VendorKeys.SticksOff).map { ClockLimits.read(it[VendorKeys.SticksOff], bootId()) == 1 }
+        combine(off, input.connection, ::Pair).distinctUntilChanged().collectLatest { (off, connection) ->
+            if (!off || connection == null) return@collectLatest
+            try {
+                while (!connection.turnSticks(off = true)) delay(1.seconds)
+                awaitCancellation()
+            } finally {
+                connection.turnSticks(off = false)
+            }
+        }
+    }
+
+    private suspend fun audio() = observe(VendorKeys.TvAudio).collectLatest {
+        rootUntilDone(VideoRules.audio(onDisplay = it.int(VendorKeys.TvAudio) != 0))
+    }
+
+    /** Again at each screen on: the panel starts anew. */
+    private suspend fun ultraBlack() = combine(observe(VendorKeys.UltraBlack), screen(), ::Pair).collectLatest { (values, on) ->
+        val command = PanelRules.ultraBlack(values.int(VendorKeys.UltraBlack))
+        if (on && command != null) {
+            delay(AfterScreenOn)
+            rootUntilDone(command)
+        }
+    }
+
+    private suspend fun processLimit() = observe(VendorKeys.ProcessLimit).collectLatest {
+        ProcessRules.limit(it.int(VendorKeys.ProcessLimit))?.let { command -> rootUntilDone(command) }
     }
 
     private suspend fun video() {

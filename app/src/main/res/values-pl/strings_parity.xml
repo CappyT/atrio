@@ -60,4 +60,21 @@
     <string name="parity_preset_clear">Czysty</string>
     <string name="parity_preset_treble">Soprany</string>
     <string name="parity_preset_own">Własny</string>
+    <string name="parity_section_tv">TV</string>
+    <string name="parity_tv_mode">Rozdzielczość</string>
+    <string name="parity_tv_auto">Automatycznie</string>
+    <string name="parity_tv_mode_line">Po zmianie odłącz i ponownie podłącz kabel. Brak obrazu? Wróć do opcji Automatycznie</string>
+    <string name="parity_tv_audio">Dźwięk na TV</string>
+    <string name="parity_tv_screen_off">Wyłącz ekran konsoli</string>
+    <string name="parity_tv_awake">Nie usypiaj konsoli</string>
+    <string name="parity_tv_landscape">Wymuś poziomo</string>
+    <string name="parity_ultra_black">Głęboka czerń</string>
+    <string name="parity_ultra_black_line">Mniej plam przy bardzo niskiej jasności</string>
+    <string name="parity_hide_home_bar">Ukryj pasek ekranu głównego</string>
+    <string name="parity_charge_fan">Wentylator Smart podczas ładowania</string>
+    <string name="parity_sticks_off">Wyłącz gałki</string>
+    <string name="parity_sticks_off_line">Przy zepsutej gałce, do ponownego uruchomienia. Krzyżak nadal działa</string>
+    <string name="parity_process_limit">Aplikacje w tle</string>
+    <string name="parity_process_limit_line">Przy małej liczbie aplikacje częściej uruchamiają się od nowa</string>
+    <string name="parity_boot_music">Muzyka przy starcie</string>
 </resources>

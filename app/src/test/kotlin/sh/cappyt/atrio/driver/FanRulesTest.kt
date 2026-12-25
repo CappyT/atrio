@@ -74,6 +74,7 @@ class FanRulesTest {
         assertEquals(12_000, charging.withKeys(1, null, null).order(at(55.0)).duty)
         assertFalse(charging.withKeys(0, 40, null).smartForCharge)
         assertFalse(charging.withKeys(1, null, null).withCharging(true).smartForCharge)
+        assertEquals(0, charging.copy(chargeSmart = false).order(at(55.0)).duty)
     }
 
     @Test

@@ -24,8 +24,8 @@ class DevicePageModelTest {
     @Test
     fun eachSectionHasItsControlsInTheOrderOfTheTable() {
         val expected = mapOf(
-            Section.Performance to listOf(Control.PerformanceMode, Control.CpuLimit, Control.GpuLimit, Control.SwapFile),
-            Section.Fan to listOf(Control.FanMode, Control.FanSpeed, Control.FanSource, Control.SmartCurve, Control.FanCurve),
+            Section.Performance to listOf(Control.PerformanceMode, Control.CpuLimit, Control.GpuLimit, Control.SwapFile, Control.ProcessLimit),
+            Section.Fan to listOf(Control.FanMode, Control.FanSpeed, Control.FanSource, Control.SmartCurve, Control.FanCurve, Control.ChargeFan),
             Section.Lights to listOf(Control.LedsOn, Control.LedColour, Control.LedHue, Control.LedSaturation, Control.LedBrightness),
             Section.Battery to listOf(Control.ChargeLimit, Control.ChargeSeparation, Control.SlowCharge),
             Section.Controller to listOf(
@@ -34,15 +34,26 @@ class DevicePageModelTest {
             ),
             Section.Sticks to listOf(
                 Control.LeftStickZone, Control.RightStickZone, Control.L2Zone, Control.R2Zone, Control.Calibration, Control.GyroOn,
-                Control.GyroButton, Control.GyroStick, Control.GyroSensitivity, Control.GyroDeadZone,
+                Control.GyroButton, Control.GyroStick, Control.GyroSensitivity, Control.GyroDeadZone, Control.SticksOff,
             ),
             Section.Mouse to listOf(Control.MouseMode, Control.MouseSpeed, Control.MouseScroll, Control.MouseStick),
-            Section.Screen to listOf(Control.RefreshRate, Control.ScreenBrightness, Control.KeepAwake, Control.ForceLandscape, Control.NetworkSpeed),
-            Section.Sound to listOf(Control.Vibration, Control.Equalizer, Control.EqualizerPreset, Control.EqualizerCurve),
+            Section.Screen to listOf(
+                Control.RefreshRate, Control.ScreenBrightness, Control.KeepAwake, Control.ForceLandscape, Control.NetworkSpeed,
+                Control.HideHomeBar, Control.UltraBlack,
+            ),
+            Section.Tv to listOf(Control.TvMode, Control.TvAudio, Control.TvScreenOff, Control.TvAwake, Control.TvLandscape),
+            Section.Sound to listOf(Control.Vibration, Control.Equalizer, Control.EqualizerPreset, Control.EqualizerCurve, Control.BootMusic),
             Section.Commands to emptyList(),
             Section.AppProfiles to emptyList(),
         )
         assertEquals(expected, Section.entries.associateWith { controls(it, everything) })
+    }
+
+    @Test
+    fun aRowThatDoesNothingOnThisConsoleDoesNotShow() {
+        val shown = controls(Section.Screen, everything.copy(hidden = setOf(Control.UltraBlack)))
+        assertFalse(Control.UltraBlack in shown)
+        assertTrue(Control.HideHomeBar in shown)
     }
 
     @Test

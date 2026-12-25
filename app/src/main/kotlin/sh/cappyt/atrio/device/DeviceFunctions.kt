@@ -178,12 +178,24 @@ class DeviceFunctions(
     val equalizerPreset = control(DeviceFunctionTable.EqualizerPreset)
     val equalizerCurve = control(DeviceFunctionTable.EqualizerCurve)
     val swapFile = control(DeviceFunctionTable.SwapFile)
+    val tvLandscape = control(DeviceFunctionTable.TvLandscape)
+    val tvScreenOff = control(DeviceFunctionTable.TvScreenOff)
+    val tvAwake = control(DeviceFunctionTable.TvAwake)
+    val tvAudio = control(DeviceFunctionTable.TvAudio)
+    val tvMode = control(DeviceFunctionTable.TvOutput)
+    val ultraBlack = control(DeviceFunctionTable.UltraBlack)
+    val hideHomeBar = control(DeviceFunctionTable.HideHomeBar)
+    val chargeFan = control(DeviceFunctionTable.ChargeFan)
+    val processLimit = control(DeviceFunctionTable.ProcessLimit)
+    val bootMusic = control(DeviceFunctionTable.BootMusic)
+    val sticksOff = control(DeviceFunctionTable.sticksOff(bootId))
 
     private val controls: List<FunctionControl<*>> = listOf(
         performanceMode, cpuLimit, gpuLimit, fanMode, fanSpeed, fanSource, ledsOn, ledColour, ledBrightness, chargeLimit,
         chargeSeparation, refreshRate, controllerStyle, triggerMode, screenBrightness, fanCurve, buttonM1, buttonM2, buttonBack,
         leftStickZone, rightStickZone, l2Zone, r2Zone, mouse, mouseSpeed, mouseScroll, mouseStick, slowCharge, keepAwake,
         forceLandscape, networkSpeed, vibration, equalizer, equalizerPreset, equalizerCurve, swapFile,
+        tvLandscape, tvScreenOff, tvAwake, tvAudio, tvMode, ultraBlack, hideHomeBar, chargeFan, processLimit, bootMusic, sticksOff,
     )
 
     /** Reads each function once and follows the settings until [stop]. A write that waits does not depend on it. */

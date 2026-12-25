@@ -50,7 +50,8 @@ object FanRules {
 
 /**
  * What decides the fan. [mode], [speed] and [source] are the stored keys, null when they are absent or do not parse.
- * [smartForCharge] is true from the start of a charge until its end or until the owner changes the mode.
+ * [smartForCharge] is true from the start of a charge until its end or until the owner changes the mode. It counts only
+ * while [chargeSmart], the choice of the owner, is true.
  */
 data class FanMachine(
     val mode: Int? = null,
@@ -60,6 +61,7 @@ data class FanMachine(
     val screenOn: Boolean = true,
     val charging: Boolean = false,
     val smartForCharge: Boolean = false,
+    val chargeSmart: Boolean = true,
 ) {
     fun withKeys(mode: Int?, speed: Int?, source: String?, curve: FanCurve = FanCurve.Default): FanMachine = copy(
         mode = mode,
@@ -75,7 +77,7 @@ data class FanMachine(
     /** The order for this moment. [temperature] gives the mean of the zones `cpu` or `gpu`. */
     fun order(temperature: (String) -> Double?): FanOrder {
         if (!screenOn && !charging) return FanOrder(0, 0, null)
-        val active = if (smartForCharge) FanRules.Smart else mode ?: FanRules.Quiet
+        val active = if (smartForCharge && chargeSmart) FanRules.Smart else mode ?: FanRules.Quiet
         val zones = if (source == null || source == "CPU") CPU else GPU
         val degrees = mapOf(CPU to temperature(CPU), GPU to temperature(GPU))
         val asked = FanRules.duty(active, speed, curve) { degrees[zones] }

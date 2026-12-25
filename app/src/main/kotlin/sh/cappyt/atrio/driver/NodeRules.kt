@@ -66,8 +66,11 @@ object VideoRules {
     private const val PANEL = "/sys/class/gpio5_pwm2/en_backlight"
     private const val DP = "/sys/class/dp_control/dp_state/state"
 
-    /** Gives the DP audio to the display. The vendor runs it once per start. */
-    const val AUDIO = "echo 0 > /sys/devices/platform/soc/soc:extcon-demo/state"
+    /** Gives the DP audio to the display, or keeps it on the console. */
+    fun audio(onDisplay: Boolean): String = "echo ${if (onDisplay) 0 else 1} > /sys/devices/platform/soc/soc:extcon-demo/state"
+
+    /** [forced] is `force_landscape`, and [onVideo] is `force_landscape_when_output_video`. */
+    fun landscape(forced: Int?, onVideo: Int?, connected: Boolean): Boolean = forced == 1 || (connected && onVideo != 0)
 
     fun connected(status: String?): Boolean = status?.trim() == "connected"
 
@@ -86,4 +89,23 @@ object VideoRules {
     }
 
     fun power(on: Boolean): String = "echo ${if (on) 1 else 0} > $DP"
+}
+
+/** The mode of the vendor against uneven colours of the OLED at a very low brightness. */
+object PanelRules {
+    const val ULTRA_BLACK = "/sys/class/enhance_color_class/enhance_color_device/enhance_color"
+
+    /** The command for `atrio_ultra_black`. A key that is absent leaves the panel as it is. */
+    fun ultraBlack(key: Int?): String? = if (key == 0 || key == 1) "echo 0x$key > $ULTRA_BLACK" else null
+}
+
+object ProcessRules {
+    private const val FLAG = "activity_manager max_cached_processes"
+
+    /** The command for `process_limit`. A key that is absent changes nothing, and -1 gives the limit back to Android. */
+    fun limit(key: Int?): String? = when (key) {
+        -1 -> "device_config delete $FLAG"
+        in 0..4 -> "device_config put $FLAG $key"
+        else -> null
+    }
 }

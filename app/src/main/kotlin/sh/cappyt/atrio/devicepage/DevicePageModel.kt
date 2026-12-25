@@ -16,6 +16,7 @@ enum class Section(val title: Int) {
     Sticks(R.string.parity_section_sticks),
     Mouse(R.string.parity_section_mouse),
     Screen(R.string.devicepage_section_screen),
+    Tv(R.string.parity_section_tv),
     Sound(R.string.parity_section_sound),
     Commands(R.string.devicepage_section_commands),
     AppProfiles(R.string.profiles_section),
@@ -33,11 +34,13 @@ enum class Control(val section: Section, val kind: Kind, val driver: Boolean = f
     CpuLimit(Section.Performance, Kind.Segment),
     GpuLimit(Section.Performance, Kind.Segment),
     SwapFile(Section.Performance, Kind.Switch, driver = true),
+    ProcessLimit(Section.Performance, Kind.Choice, driver = true),
     FanMode(Section.Fan, Kind.Segment),
     FanSpeed(Section.Fan, Kind.Slider),
     FanSource(Section.Fan, Kind.Segment),
     SmartCurve(Section.Fan, Kind.Row),
     FanCurve(Section.Fan, Kind.Row, driver = true),
+    ChargeFan(Section.Fan, Kind.Switch, driver = true),
     LedsOn(Section.Lights, Kind.Switch),
     LedColour(Section.Lights, Kind.Colors),
     LedHue(Section.Lights, Kind.Slider),
@@ -64,6 +67,7 @@ enum class Control(val section: Section, val kind: Kind, val driver: Boolean = f
     GyroStick(Section.Sticks, Kind.Segment, driver = true),
     GyroSensitivity(Section.Sticks, Kind.Slider, driver = true),
     GyroDeadZone(Section.Sticks, Kind.Slider, driver = true),
+    SticksOff(Section.Sticks, Kind.Switch, driver = true),
     MouseMode(Section.Mouse, Kind.Switch, driver = true),
     MouseSpeed(Section.Mouse, Kind.Slider, driver = true),
     MouseScroll(Section.Mouse, Kind.Slider, driver = true),
@@ -73,21 +77,30 @@ enum class Control(val section: Section, val kind: Kind, val driver: Boolean = f
     KeepAwake(Section.Screen, Kind.Switch),
     ForceLandscape(Section.Screen, Kind.Switch, driver = true),
     NetworkSpeed(Section.Screen, Kind.Switch),
+    HideHomeBar(Section.Screen, Kind.Switch),
+    UltraBlack(Section.Screen, Kind.Switch, driver = true),
+    TvMode(Section.Tv, Kind.Choice, driver = true),
+    TvAudio(Section.Tv, Kind.Switch, driver = true),
+    TvScreenOff(Section.Tv, Kind.Switch, driver = true),
+    TvAwake(Section.Tv, Kind.Switch, driver = true),
+    TvLandscape(Section.Tv, Kind.Switch, driver = true),
     Vibration(Section.Sound, Kind.Segment, driver = true),
     Equalizer(Section.Sound, Kind.Switch),
     EqualizerPreset(Section.Sound, Kind.Choice),
     EqualizerCurve(Section.Sound, Kind.Row),
+    BootMusic(Section.Sound, Kind.Switch, driver = true),
 }
 
 /**
  * What decides which rows show. A row that opens a screen of an app in [missing] would open nothing. [driver] is true
- * while Atrio drives the hardware, and [ownCurve] while the preset of the equalizer is the curve of the owner.
+ * while Atrio drives the hardware, and [ownCurve] while the preset of the equalizer is the curve of the owner. The rows in
+ * [hidden] do nothing on this console.
  */
-data class Shown(val missing: Set<String> = emptySet(), val driver: Boolean = false, val ownCurve: Boolean = false)
+data class Shown(val missing: Set<String> = emptySet(), val driver: Boolean = false, val ownCurve: Boolean = false, val hidden: Set<Control> = emptySet())
 
 fun controls(section: Section, shown: Shown = Shown()): List<Control> = Control.entries.filter {
     it.section == section && vendorScreen(it)?.packageName !in shown.missing && (shown.driver || !it.driver) &&
-        (shown.ownCurve || it != Control.EqualizerCurve)
+        (shown.ownCurve || it != Control.EqualizerCurve) && it !in shown.hidden
 }
 
 /** A section with no row does not show. The rows of the commands and of the profiles are not controls. */

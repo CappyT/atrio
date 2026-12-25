@@ -26,6 +26,31 @@ class DeviceFunctionTest {
     }
 
     @Test
+    fun theTvModeWritesItsPropertiesAndTheKeyLast() {
+        val t = DeviceFunctionTable.TvOutput
+        assertEquals(
+            "setprop persist.vendor.dp.hdisplay 1920 && setprop persist.vendor.dp.vdisplay 1080 && setprop persist.vendor.dp.fps 240 && " +
+                "setprop persist.panel.rds.orientation 0 && setprop persist.vendor.dp.select 1 && $set atrio_tv_mode 7",
+            t.command(7),
+        )
+        assertTrue("setprop persist.panel.rds.orientation 270 && setprop persist.vendor.dp.select 1" in t.command(1))
+        assertEquals("setprop persist.panel.rds.orientation 0 && setprop persist.vendor.dp.select 0 && $set atrio_tv_mode 0", t.command(0))
+        assertEquals(0, t.read(none))
+    }
+
+    @Test
+    fun theSwitchesOfTheTvAreOnUntilTheOwnerTurnsThemOff() {
+        val t = DeviceFunctionTable
+        for (function in listOf(t.TvLandscape, t.TvScreenOff, t.TvAwake, t.TvAudio, t.ChargeFan)) assertEquals(true, function.read(none), function.name)
+        for (function in listOf(t.UltraBlack, t.HideHomeBar, t.BootMusic)) assertEquals(false, function.read(none), function.name)
+        assertEquals(false, t.TvLandscape.readOf("force_landscape_when_output_video", "0"))
+        assertEquals("settings put global hide_nav_bar 1", t.HideHomeBar.command(true))
+        assertEquals(true, t.HideHomeBar.readOf("global:hide_nav_bar", "1"))
+        assertEquals(-1, t.ProcessLimit.read(none))
+        assertEquals("$set process_limit -1", t.ProcessLimit.command(-1))
+    }
+
+    @Test
     fun eachValueOfTheTableHasItsCommand() {
         val t = DeviceFunctionTable
         assertEquals(listOf(0, 1, 4, 5, 6).map { "$set fan_mode $it" }, listOf(0, 1, 4, 5, 6).map(t.FanMode::command))

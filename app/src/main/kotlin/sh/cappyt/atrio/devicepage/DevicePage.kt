@@ -81,6 +81,7 @@ import sh.cappyt.atrio.device.DeviceFunctions
 import sh.cappyt.atrio.device.FanCurve
 import sh.cappyt.atrio.device.FunctionControl
 import sh.cappyt.atrio.device.StickColour
+import sh.cappyt.atrio.device.TvMode
 import sh.cappyt.atrio.device.VendorModes
 import sh.cappyt.atrio.device.cpuLimitText
 import sh.cappyt.atrio.device.gpuLimitText
@@ -118,6 +119,7 @@ private val Section.glyph: ImageVector
         Section.Sticks -> Glyphs.Ring
         Section.Mouse -> Glyphs.Pointer
         Section.Screen -> Glyphs.Screen
+        Section.Tv -> Glyphs.Tv
         Section.Sound -> Glyphs.Wave
         Section.Commands -> Glyphs.Terminal
         Section.AppProfiles -> Glyphs.Sliders
@@ -231,6 +233,17 @@ private fun DeviceFunctions.of(control: Control): FunctionControl<*>? = when (co
     Control.Equalizer -> equalizer
     Control.EqualizerPreset -> equalizerPreset
     Control.EqualizerCurve -> equalizerCurve
+    Control.TvMode -> tvMode
+    Control.ProcessLimit -> processLimit
+    Control.TvLandscape -> tvLandscape
+    Control.TvScreenOff -> tvScreenOff
+    Control.TvAwake -> tvAwake
+    Control.TvAudio -> tvAudio
+    Control.UltraBlack -> ultraBlack
+    Control.HideHomeBar -> hideHomeBar
+    Control.ChargeFan -> chargeFan
+    Control.BootMusic -> bootMusic
+    Control.SticksOff -> sticksOff
     Control.SmartCurve, Control.ControllerTest, Control.KeyMapping, Control.ControllerSettings, Control.Calibration,
     Control.GyroOn, Control.GyroButton, Control.GyroStick, Control.GyroSensitivity, Control.GyroDeadZone,
     -> null
@@ -247,6 +260,15 @@ private fun DeviceFunctions.switchOf(control: Control): FunctionControl<Boolean>
     Control.ForceLandscape -> forceLandscape
     Control.NetworkSpeed -> networkSpeed
     Control.Equalizer -> equalizer
+    Control.TvLandscape -> tvLandscape
+    Control.TvScreenOff -> tvScreenOff
+    Control.TvAwake -> tvAwake
+    Control.TvAudio -> tvAudio
+    Control.UltraBlack -> ultraBlack
+    Control.HideHomeBar -> hideHomeBar
+    Control.ChargeFan -> chargeFan
+    Control.BootMusic -> bootMusic
+    Control.SticksOff -> sticksOff
     else -> null
 }
 
@@ -278,14 +300,16 @@ fun DevicePage(hub: Hub) {
         mutableStateOf(start?.let { MenuFocus(it.section.ordinal, inContent = true) } ?: MenuFocus())
     }
     var missing by remember { mutableStateOf(hub.missingVendorApps()) }
+    var hidden by remember { mutableStateOf(hub.missingControls()) }
     LifecycleResumeEffect(hub) {
         missing = hub.missingVendorApps()
+        hidden = hub.missingControls()
         hub.gyro.refresh()
         onPauseOrDispose {}
     }
     val driver by hub.driverWorks.collectAsState()
     val preset by functions.equalizerPreset.state.collectAsState()
-    val shown = Shown(missing, driver, ownCurve = preset == OWN_PRESET)
+    val shown = Shown(missing, driver, ownCurve = preset == OWN_PRESET, hidden = hidden)
     val visible = sections(shown)
     val section = Section.entries[skipHidden(focus, focus, shown).entry.coerceIn(Section.entries.indices)]
     val rows = controls(section, shown)
@@ -734,6 +758,17 @@ private val Control.label: Int
         Control.Equalizer -> R.string.parity_equalizer
         Control.EqualizerPreset -> R.string.parity_equalizer_preset
         Control.EqualizerCurve -> R.string.parity_equalizer_curve
+        Control.TvMode -> R.string.parity_tv_mode
+        Control.ProcessLimit -> R.string.parity_process_limit
+        Control.TvLandscape -> R.string.parity_tv_landscape
+        Control.TvScreenOff -> R.string.parity_tv_screen_off
+        Control.TvAwake -> R.string.parity_tv_awake
+        Control.TvAudio -> R.string.parity_tv_audio
+        Control.UltraBlack -> R.string.parity_ultra_black
+        Control.HideHomeBar -> R.string.parity_hide_home_bar
+        Control.ChargeFan -> R.string.parity_charge_fan
+        Control.BootMusic -> R.string.parity_boot_music
+        Control.SticksOff -> R.string.parity_sticks_off
     }
 
 /** The preset of the equalizer that is the curve of the owner. */
@@ -790,6 +825,18 @@ private fun ChoiceItem(functions: DeviceFunctions, control: Control, focused: Bo
             val preset by functions.equalizerPreset.state.collectAsState()
             preset?.let { PresetNames.getOrNull(it - 1) }?.let { stringResource(it) }
         }
+        Control.TvMode -> {
+            val mode by functions.tvMode.state.collectAsState()
+            mode?.let { tvModeText(it) }
+        }
+        Control.ProcessLimit -> {
+            val limit by functions.processLimit.state.collectAsState()
+            when (limit) {
+                -1 -> stringResource(R.string.parity_default)
+                0 -> stringResource(R.string.parity_none)
+                else -> limit?.toString()
+            }
+        }
         else -> {
             val button = when (control) {
                 Control.ButtonM1 -> functions.buttonM1
@@ -800,7 +847,22 @@ private fun ChoiceItem(functions: DeviceFunctions, control: Control, focused: Bo
             code?.let { functionText(it, button.function.values.first()) }
         }
     }
-    ValueRow(stringResource(control.label), text ?: "-", focused, { onStep(-1) }, { onStep(1) }, Modifier.fillMaxWidth())
+    val line = when (control) {
+        Control.TvMode -> R.string.parity_tv_mode_line
+        Control.ProcessLimit -> R.string.parity_process_limit_line
+        else -> null
+    }
+    Column {
+        ValueRow(stringResource(control.label), text ?: "-", focused, { onStep(-1) }, { onStep(1) }, Modifier.fillMaxWidth())
+        line?.let { Line(stringResource(it)) }
+    }
+}
+
+@Composable
+private fun tvModeText(place: Int): String? {
+    if (place !in TvMode.All.indices) return null
+    val mode = TvMode.All[place] ?: return stringResource(R.string.parity_tv_auto)
+    return "${mode.height}p, ${mode.hertz} Hz" + if (mode.rds) " (RDS)" else ""
 }
 
 /** The rows of the gyroscope that are not sliders. The Controller Driver stores them, and not a settings key. */
@@ -850,6 +912,8 @@ private fun SwitchItem(hub: Hub, functions: DeviceFunctions, control: Control, f
         control == Control.MouseMode -> if (usable) R.string.parity_mouse_line else R.string.parity_mouse_needs_off
         control == Control.KeepAwake -> R.string.parity_keep_awake_line
         control == Control.SwapFile -> R.string.parity_swap_line
+        control == Control.UltraBlack -> R.string.parity_ultra_black_line
+        control == Control.SticksOff -> R.string.parity_sticks_off_line
         control == Control.Equalizer && held -> R.string.parity_equalizer_held
         control == Control.ChargeLimit -> R.string.devicepage_charge_limit_line
         control == Control.ChargeSeparation -> R.string.devicepage_charge_separation_line

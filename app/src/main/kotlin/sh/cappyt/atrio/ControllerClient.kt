@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.os.Binder
 import android.os.IBinder
 import android.os.Parcel
 import android.util.Log
@@ -22,9 +23,12 @@ import sh.cappyt.atrio.schemes.SchemeParcel
 
 private const val TAG = "AtrioSchemes"
 private const val DESCRIPTOR = "com.ro.mapping.sdk.IServerApi"
+private const val LISTENER = "com.ro.mapping.sdk.listener.OnInputEventListener"
 private const val ACTION = "com.ro.mapping.action.MAPPING_SERVICE"
 private const val PACKAGE = "com.rp.mapping"
 private const val GET_VERSION = 1
+private const val ADD_LISTENER = 2
+private const val REMOVE_LISTENER = 3
 private const val SET_SCHEME = 4
 private const val SET_FALLBACK = 6
 private const val CLEAR_INPUTS = 7
@@ -165,6 +169,11 @@ class ControllerClient(context: Context, private val scope: CoroutineScope) : Sc
             config.write(Sink(it))
         }
 
+        override fun turnSticks(off: Boolean): Boolean = set(if (off) ADD_LISTENER else REMOVE_LISTENER) {
+            it.writeStrongBinder(StickSink)
+            if (off) it.writeStringArray(arrayOf("LEFT_JOYSTICK", "RIGHT_JOYSTICK"))
+        }
+
         private fun sendFallback(keys: InputKeys): Boolean = call("set fallback") { data ->
             data.writeInt(1)
             SchemeParcel.write(InputRules.fallback(keys), InputRules.header(keys), null, Sink(data))
@@ -175,6 +184,20 @@ class ControllerClient(context: Context, private val scope: CoroutineScope) : Sc
             write(data)
             withReply { reply -> binder.transact(code, data, reply, 0).also { reply.readException() } }
         } ?: false
+    }
+
+    /** An input listener that takes each event, so the Controller Driver gives it to nobody else. */
+    private object StickSink : Binder() {
+        init {
+            attachInterface(null, LISTENER)
+        }
+
+        override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+            if (code != FIRST_CALL_TRANSACTION) return super.onTransact(code, data, reply, flags)
+            reply?.writeNoException()
+            reply?.writeInt(1)
+            return true
+        }
     }
 
     private class Source(private val parcel: Parcel) : ParcelSource {

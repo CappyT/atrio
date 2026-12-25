@@ -50,6 +50,7 @@ import sh.cappyt.atrio.device.HomeHandover
 import sh.cappyt.atrio.device.VendorKeys
 import sh.cappyt.atrio.device.VendorSettings
 import sh.cappyt.atrio.driver.MouseSettings
+import sh.cappyt.atrio.driver.VideoRules
 import sh.cappyt.atrio.input.Outcome
 import sh.cappyt.atrio.overlay.ACTION_DEVICE_PAGE
 import sh.cappyt.atrio.overlay.Foreground
@@ -216,7 +217,9 @@ class OverlayService : AccessibilityService() {
             val mouseOn = isOn(vendor.read(VendorKeys.Mouse))
             if (stored.profileState != null || stored.schemes.isNotEmpty() || mouseOn) scope.launch { readFirstFront() }
             scope.launch {
-                combine(vendor.observeInt(VendorKeys.ForceLandscape), vendorInstalled) { on, there -> on == 1 && there == false }
+                combine(
+                    vendor.observeInt(VendorKeys.ForceLandscape), vendor.observeInt(VendorKeys.LandscapeOnVideo), hardware.display, vendorInstalled,
+                ) { forced, onVideo, connected, there -> there == false && VideoRules.landscape(forced, onVideo, connected) }
                     .distinctUntilChanged().collect(windows::forceLandscape)
             }
             work.launch { ProcessWide.equalizer(this@OverlayService).run() }

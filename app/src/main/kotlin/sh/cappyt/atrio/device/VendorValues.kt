@@ -29,6 +29,7 @@ object VendorKeys {
     const val GpuLimit = "atrio_gpu_limit"
     const val Mouse = "atrio_mouse"
     const val KeepAwake = "atrio_keep_awake"
+    const val SticksOff = "atrio_sticks_off"
 
     /** Keys of Atrio that survive a restart. */
     const val MouseSpeed = "atrio_mouse_speed"
@@ -38,6 +39,14 @@ object VendorKeys {
     const val Equalizer = "atrio_equalizer"
     const val EqualizerPreset = "atrio_equalizer_preset"
     const val EqualizerCurve = "atrio_equalizer_curve"
+    const val ChargeFan = "atrio_charge_fan"
+    const val TvAudio = "atrio_tv_audio"
+    const val TvMode = "atrio_tv_mode"
+    const val UltraBlack = "atrio_ultra_black"
+    const val BootMusic = "atrio_boot_music"
+
+    /** In `Settings.Global`: System UI reads it. */
+    const val HideHomeBar = "global:hide_nav_bar"
 
     const val ForceLandscape = "force_landscape"
     const val NetworkSpeed = "status_bar_network_speed"
@@ -52,7 +61,9 @@ object VendorKeys {
     const val R2DeadZone = "r2_dead_zone_radius"
     const val CloseScreenOnVideo = "close_screen_when_output_video"
     const val AwakeOnVideo = "no_auto_sleep_when_output_video"
+    const val LandscapeOnVideo = "force_landscape_when_output_video"
     const val SwapMode = "virtual_memory_mode"
+    const val ProcessLimit = "process_limit"
 }
 
 /** [name] is a stable identifier that a page turns into text. It is null for a value that has no name: show [value]. */
